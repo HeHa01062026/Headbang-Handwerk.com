@@ -7,8 +7,11 @@ import type { User } from 'firebase/auth';
 import * as db from '@/lib/boerse/firebase-board';
 import {
   composePayText,
+  employmentTypeMatchesFilter,
   employmentTypes,
-  internshipTypes,
+  internshipKindFromLegacyType,
+  internshipKinds,
+  normalizeEmploymentType,
   payFieldLabel,
   payUnits,
   unpaidHint,
@@ -20,7 +23,9 @@ import {
   entryDisplayName,
   experienceLabel,
   experienceYears,
+  legalForms,
   normalizePrivateProfile,
+  validateOrgProfile,
   validatePrivateProfile,
 } from '@/lib/boerse/profile';
 import type { BoerseAccount, BoerseEntry, BoerseReport, BoerseSection, BoerseThread } from '@/lib/boerse/types';
@@ -112,6 +117,9 @@ export function createBoerseBoard(root: HTMLElement): () => void {
     }
   }
 
+  // Rollenbasierte Sichtbarkeit (ohne manuelle Vereinsfreigabe):
+  // Fachkräfteprofile sehen Organisationen und die Moderation.
+  const orgRole = () => Boolean(account && ['Festivalveranstalter', 'Unternehmen'].includes(account.role));
   const allActive = () =>
     records().filter(
       (item) =>
@@ -119,7 +127,7 @@ export function createBoerseBoard(root: HTMLElement): () => void {
         (item.section !== 'fachkraefte' ||
           item.demo ||
           item.owner === account?.id ||
-          account?.approved ||
+          orgRole() ||
           account?.role === 'Vereinsadmin')
     );
   const data = (name: string, value: string) => ' data-' + name + '="' + escape(value) + '"';
@@ -283,7 +291,7 @@ export function createBoerseBoard(root: HTMLElement): () => void {
     const items = allActive().filter((item) => {
       if (view !== 'suche' && item.section !== view) return false;
       if (query.sector && item.section !== query.sector) return false;
-      if (query.type && item.type !== query.type) return false;
+      if (query.type && !employmentTypeMatchesFilter(item.type, query.type)) return false;
       if (query.trade && item.trade !== query.trade) return false;
       if (query.place && !norm(item.place).includes(norm(query.place))) return false;
       if (query.start) {
@@ -344,6 +352,72 @@ export function createBoerseBoard(root: HTMLElement): () => void {
     );
   }
 
+  // Organisationsfelder: getrennter Organisationsname und freiwillige
+  // Rechtsform; „Sonstige“ erlaubt eine eigene Bezeichnung.
+  function orgFields(initial: Partial<BoerseAccount> = {}) {
+    const stored = (initial.legalForm || '').trim();
+    const isCustom = Boolean(stored) && !legalForms.some((form) => form !== 'Sonstige' && form === stored);
+    const selected = stored ? (isCustom ? 'Sonstige' : stored) : '';
+    return (
+      field('Name der Organisation', 'orgName', initial.orgName || '', 'text', true) +
+      select('Rechtsform (freiwillig)', 'legalForm', [...legalForms], selected, 'Keine Angabe') +
+      '<div id="legal-custom"' + (selected === 'Sonstige' ? '' : ' hidden') + '>' +
+      field('Eigene Bezeichnung der Rechtsform', 'legalFormCustom', isCustom ? stored : '') +
+      '</div>' +
+      '<p class="note">Die Rechtsform wird in der Anzeige nur ergänzt, wenn sie nicht bereits im Organisationsnamen steht.</p>'
+    );
+  }
+
+  function orgProfileFromForm(form: FormValues) {
+    const choice = (form.legalForm || '').trim();
+    const legalForm = choice === 'Sonstige' ? (form.legalFormCustom || '').trim() : choice;
+    return { orgName: (form.orgName || '').trim(), ...(legalForm ? { legalForm } : {}) };
+  }
+
+  // Freiwilliger Bild-Upload im Konto (Logo bzw. privates Profilbild).
+  function imageSection(kind: db.BoerseImageKind) {
+    if (!db.storageConfigured) return '';
+    const label = kind === 'logo' ? 'Logo' : 'Profilbild';
+    return (
+      '<div class="stack"><p class="eyebrow">' + label + ' (freiwillig)</p>' +
+      '<img id="konto-image" class="boerse-image-preview" alt="' + label + '-Vorschau" hidden>' +
+      '<label>' + label + ' auswählen oder ändern (JPG, PNG oder WebP, max. 2 MB)' +
+      '<input type="file" name="imageFile" accept="image/jpeg,image/png,image/webp"></label>' +
+      '<div class="actions"><button class="btn light" type="button" id="konto-image-remove" hidden>' + label + ' entfernen</button></div>' +
+      (kind === 'avatar'
+        ? '<p class="note">Dein Profilbild bleibt privat und erscheint nur in Einträgen, für die du es ausdrücklich mitfreigibst.</p>'
+        : '<p class="note">Das Logo erscheint mit dem Organisationsnamen in deinem Profil und in den Detailansichten deiner Einträge.</p>') +
+      '</div>'
+    );
+  }
+
+  function bindImageSection(kind: db.BoerseImageKind, active: BoerseAccount) {
+    const img = $<HTMLImageElement>('#konto-image');
+    const removeBtn = $<HTMLButtonElement>('#konto-image-remove');
+    if (!img || !removeBtn) return;
+    void db.loadBoerseImage(kind, active.id).then((url) => {
+      if (!url) return;
+      img.src = url;
+      img.hidden = false;
+      removeBtn.hidden = false;
+    });
+    removeBtn.addEventListener('click', () =>
+      void perform(async () => {
+        await db.removeBoerseImage(kind, active);
+        img.hidden = true;
+        img.removeAttribute('src');
+        removeBtn.hidden = true;
+        notify((kind === 'logo' ? 'Logo' : 'Profilbild') + ' entfernt.');
+      }, removeBtn)
+    );
+  }
+
+  async function maybeUploadImage(kind: db.BoerseImageKind, formEl: HTMLFormElement, active: BoerseAccount) {
+    const input = formEl.querySelector<HTMLInputElement>('input[name=imageFile]');
+    const file = input?.files?.[0];
+    if (file) await db.uploadBoerseImage(kind, file, active);
+  }
+
   function accountPanel() {
     if (!authUser) {
       login();
@@ -365,7 +439,7 @@ export function createBoerseBoard(root: HTMLElement): () => void {
         'Kontotyp festlegen',
         '<form class="stack">' +
           select('Kontotyp', 'role', roles, '', 'Rolle auswählen', true) +
-          '<div class="stack" id="role-fields">' + field('Anzeigename', 'name', '', 'text', true) + '</div>' +
+          '<div class="stack" id="role-fields">' + orgFields() + '</div>' +
           submit('Profil anlegen') +
           '<div>' + button('Abmelden', 'logout') + '</div></form>',
         async (form) => {
@@ -376,25 +450,33 @@ export function createBoerseBoard(root: HTMLElement): () => void {
               notify(problem);
               return;
             }
-            await db.createProfile('Privatperson', '', personal);
+            await db.createProfile('Privatperson', undefined, personal);
           } else {
-            const name = (form.name || '').trim();
-            if (name.length < 1 || name.length > 80) {
-              notify('Der Anzeigename muss 1 bis 80 Zeichen haben.');
+            const org = orgProfileFromForm(form);
+            const problem = validateOrgProfile(org);
+            if (problem) {
+              notify(problem);
               return;
             }
-            await db.createProfile(form.role, name);
+            await db.createProfile(form.role, org);
           }
           close();
           await sync();
+          notify('Dein Konto wurde erstellt. Du kannst die Börse sofort nutzen.');
         }
       );
-      const roleSelect = $<HTMLSelectElement>('#boerse-modal-content select[name=role]');
+      const createForm = $<HTMLFormElement>('#boerse-modal-content form');
       const holder = $('#role-fields');
-      if (roleSelect && holder) {
-        roleSelect.addEventListener('change', () => {
-          holder.innerHTML =
-            roleSelect.value === 'Privatperson' ? privateFields() : field('Anzeigename', 'name', '', 'text', true);
+      if (createForm && holder) {
+        createForm.addEventListener('change', (event) => {
+          const target = event.target as HTMLSelectElement;
+          if (target.name === 'role') {
+            holder.innerHTML = target.value === 'Privatperson' ? privateFields() : orgFields();
+          }
+          if (target.name === 'legalForm') {
+            const custom = $('#legal-custom');
+            if (custom) custom.hidden = target.value !== 'Sonstige';
+          }
         });
       }
       return;
@@ -405,34 +487,104 @@ export function createBoerseBoard(root: HTMLElement): () => void {
         'Mein Konto',
         '<form class="stack"><p>' + escape(active.name) + ' · Privatperson</p>' +
           privateFields(active) +
+          imageSection('avatar') +
           submit('Angaben speichern') +
-          '<div class="actions">' + button('Abmelden', 'logout') + '</div></form>',
-        async (form) => {
+          '<div class="actions">' + button('Abmelden', 'logout') + button('Konto löschen', 'accountDelete', '', 'danger') + '</div></form>',
+        async (form, formEl) => {
           const personal = normalizePrivateProfile(form);
           const problem = validatePrivateProfile(personal);
           if (problem) {
             notify(problem);
             return;
           }
+          await maybeUploadImage('avatar', formEl, active);
           await db.savePrivateProfile(personal, active);
           close();
           await sync();
           notify('Konto aktualisiert.');
         }
       );
+      bindImageSection('avatar', active);
       return;
     }
-    const status =
-      account.role !== 'Vereinsadmin'
-        ? '<p>' + (account.approved ? 'Organisation freigegeben.' : 'Deine Organisation wartet auf Freigabe durch den Verein.') + '</p>'
-        : '';
+    if (account.role === 'Vereinsadmin') {
+      modal(
+        'Mein Konto',
+        '<div class="stack"><p>' + escape(account.name) + ' · Vereinsadmin</p><div class="actions">' +
+          '<a class="btn dark" id="admin-link" href="#admin">Verwaltung</a>' +
+          button('Abmelden', 'logout') +
+          '</div></div>'
+      );
+      return;
+    }
+    const active = account;
     modal(
       'Mein Konto',
-      '<div class="stack"><p>' + escape(account.name) + ' · ' + escape(account.role) + '</p>' + status +
-        '<div class="actions">' +
-        (account.role === 'Vereinsadmin' ? '<a class="btn dark" id="admin-link" href="#admin">Verwaltung</a>' : '') +
-        button('Abmelden', 'logout') +
-        '</div></div>'
+      '<form class="stack"><p>' + escape(active.name) + ' · ' + escape(active.role) + '</p>' +
+        orgFields(active) +
+        imageSection('logo') +
+        submit('Angaben speichern') +
+        '<div class="actions">' + button('Abmelden', 'logout') + button('Konto löschen', 'accountDelete', '', 'danger') + '</div></form>',
+      async (form, formEl) => {
+        const org = orgProfileFromForm(form);
+        const problem = validateOrgProfile(org);
+        if (problem) {
+          notify(problem);
+          return;
+        }
+        await maybeUploadImage('logo', formEl, active);
+        await db.saveOrgProfile(org, active);
+        close();
+        await sync();
+        notify('Konto aktualisiert.');
+      }
+    );
+    bindImageSection('logo', active);
+    const orgForm = $<HTMLFormElement>('#boerse-modal-content form');
+    orgForm?.addEventListener('change', (event) => {
+      const target = event.target as HTMLSelectElement;
+      if (target.name === 'legalForm') {
+        const custom = $('#legal-custom');
+        if (custom) custom.hidden = target.value !== 'Sonstige';
+      }
+    });
+  }
+
+  // Bestätigung vor der endgültigen Kontolöschung. Der Umfang wird klar
+  // benannt; die Löschung läuft serverseitig über /api/boerse/delete-account.
+  function confirmAccountDelete() {
+    if (!account || account.role === 'Vereinsadmin') return;
+    const active = account;
+    const imageLabel = active.role === 'Privatperson' ? 'Profilbild' : 'Logo';
+    modal(
+      'Konto löschen',
+      '<form class="stack"><p>Dein Börsenkonto wird endgültig gelöscht. Entfernt werden:</p>' +
+        '<ul class="note"><li>dein Börsenprofil einschließlich ' + imageLabel + '</li>' +
+        '<li>sämtliche eigenen Einträge – Entwürfe, aktive und archivierte</li>' +
+        '<li>die hinterlegten Kontaktadressen deiner Einträge</li>' +
+        '<li>deine Börsen-Anmeldung (E-Mail/Passwort); sie wird ausschließlich für die Festivalbörse genutzt</li></ul>' +
+        '<p class="note">Unterhaltungen und Antworten anderer Konten bleiben erhalten und werden mit „Eintrag gelöscht“ gekennzeichnet. Während der Löschung sind keine neuen Einträge möglich.</p>' +
+        '<label>Passwort zur Bestätigung (frische Anmeldung)<input type="password" name="password" required autocomplete="current-password"></label>' +
+        '<p class="form-error" id="account-delete-error" hidden></p>' +
+        '<div class="actions">' + button('Abbrechen', 'cancel') +
+        '<button class="btn danger" type="submit">Konto endgültig löschen</button></div></form>',
+      async (form) => {
+        const errorEl = $('#account-delete-error');
+        try {
+          await db.reauthenticate(form.password || '');
+          await db.deleteAccount();
+        } catch (error) {
+          if (errorEl) {
+            const hasCode = typeof error === 'object' && error !== null && 'code' in error;
+            errorEl.textContent = !hasCode && error instanceof Error && error.message ? error.message : errorLabel(error);
+            errorEl.hidden = false;
+          }
+          return;
+        }
+        close();
+        notify('Dein Börsenkonto wurde gelöscht.');
+        go('start');
+      }
     );
   }
 
@@ -459,9 +611,9 @@ export function createBoerseBoard(root: HTMLElement): () => void {
   // Sichtbarkeit der freiwilligen Kontaktadresse je Bereich (siehe Firestore-Regeln).
   const contactAudience: Record<BoerseSection, string> = {
     jobs: 'angemeldete Privatpersonen',
-    auftraege: 'freigegebene Unternehmen',
-    dienstleister: 'freigegebene Festivalveranstalter',
-    fachkraefte: 'freigegebene Veranstalter und Unternehmen',
+    auftraege: 'angemeldete Unternehmen',
+    dienstleister: 'angemeldete Festivalveranstalter',
+    fachkraefte: 'angemeldete Veranstalter und Unternehmen',
   };
   const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -474,8 +626,14 @@ export function createBoerseBoard(root: HTMLElement): () => void {
       isJob = section === 'jobs';
     const types = active.role === 'Unternehmen' ? ['Ausbildung'] : jobs;
     const title = sections[section][2];
+    // Ältere Beschäftigungsarten werden, soweit eindeutig, auf die aktuellen
+    // abgebildet; die Praktikumsart wandert in das Unterfeld.
+    const normalizedType = normalizeEmploymentType(initial.type || '');
+    const initialKind = extra.Praktikumsart || internshipKindFromLegacyType(initial.type || '');
     // Bestehende freiwillige Kontaktadresse (nur für den Eigentümer lesbar).
     const existingEmail = item ? await db.getEntryContact(item.id) : null;
+    // Privates Profilbild für die optionale Freigabe je Eintrag.
+    const avatarUrl = personal ? await db.loadBoerseImage('avatar', active.id) : null;
     const hasFullName = Boolean(active.firstName && active.lastName);
     const experience = experienceYears(active.professionSince);
     const special: Record<BoerseSection, () => string> = {
@@ -494,13 +652,16 @@ export function createBoerseBoard(root: HTMLElement): () => void {
     // Vergütungsangaben einer Stellenanzeige: Betrag oder Spanne mit Einheit,
     // „Unvergütet“ nur bei Praktika mit Angabe der gesetzlichen Ausnahme.
     const payBlock = isJob
-      ? '<div class="two">' +
-        '<label><span id="pay-label">' + escape(payFieldLabel(initial.type || '')) + '</span> – Betrag oder von' +
+      ? '<div class="two" id="internship-kind"' + (normalizedType === 'Praktikum' ? '' : ' hidden') + '>' +
+        select('Praktikumsart', 'internshipKind', [...internshipKinds], initialKind, 'Art auswählen') +
+        '</div>' +
+        '<div class="two">' +
+        '<label><span id="pay-label">' + escape(payFieldLabel(normalizedType)) + '</span> – Betrag oder von' +
         '<input name="payFrom" type="text" maxlength="40" placeholder="z. B. 2.400" value="' + escape(extra.VergütungVon) + '"></label>' +
         field('bis (optional, für eine Spanne)', 'payTo', extra.VergütungBis) +
         '</div>' +
         select('Einheit (brutto)', 'payUnit', [...payUnits], extra.VergütungEinheit || '', 'Einheit auswählen') +
-        '<div class="stack" id="unpaid-block"' + ((internshipTypes as readonly string[]).includes(initial.type || '') ? '' : ' hidden') + '>' +
+        '<div class="stack" id="unpaid-block"' + (normalizedType === 'Praktikum' ? '' : ' hidden') + '>' +
         '<label class="check"><input type="checkbox" name="unpaid"' + (extra.VergütungAusnahme ? ' checked' : '') + '>Unvergütet (nur bei Praktika möglich)</label>' +
         field('Ausnahme, z. B. Pflichtpraktikum laut Studienordnung', 'unpaidReason', extra.VergütungAusnahme) +
         '<p class="note">' + escape(unpaidHint) + '</p>' +
@@ -522,16 +683,24 @@ export function createBoerseBoard(root: HTMLElement): () => void {
               ? '<label class="check"><input type="checkbox" name="fullName"' + (initial.fullName ? ' checked' : '') +
                 '>Vollständigen Namen anzeigen (' + escape(active.firstName + ' ' + active.lastName) + ')</label>'
               : '<p class="note">Hinterlege Vor- und Nachnamen unter „Konto“, um sie optional freizugeben.</p>') +
-            '<p class="note">Standardmäßig wird dein Anzeigename gezeigt. Beruf und Berufserfahrung kommen aus deinem Konto und sind hier schreibgeschützt.</p></div>'
+            (avatarUrl
+              ? '<label class="check"><input type="checkbox" name="photo"' + (initial.photo ? ' checked' : '') +
+                '>Profilbild in diesem Eintrag anzeigen</label>' +
+                '<img id="entry-photo-preview" class="boerse-image-preview small" src="' + escape(avatarUrl) +
+                '" alt="Profilbild-Vorschau"' + (initial.photo ? '' : ' hidden') + '>'
+              : db.storageConfigured
+                ? '<p class="note">Lade unter „Konto“ ein Profilbild hoch, um es optional je Eintrag mitfreizugeben.</p>'
+                : '') +
+            '<p class="note">Standardmäßig wird dein Anzeigename ohne Bild gezeigt. Beruf und Berufserfahrung kommen aus deinem Konto und sind hier schreibgeschützt.</p></div>'
           : field(isJob ? 'Arbeitgeber bzw. Veranstalter' : 'Veranstalter oder Unternehmen', 'name', initial.name || active.name, 'text', true)) +
         '<div class="two">' +
         field(isJob ? 'Einsatzort' : 'Ort oder Region', 'place', initial.place, 'text', true) +
         select('Gewerk', 'trade', trades, initial.trade, 'Gewerk auswählen', true) +
         '</div>' +
         (isJob
-          ? select('Beschäftigungsart', 'type', types, initial.type || (types.length === 1 ? 'Ausbildung' : ''), 'Art auswählen', true)
+          ? select('Beschäftigungsart', 'type', types, normalizedType || (types.length === 1 ? 'Ausbildung' : ''), 'Art auswählen', true)
           : personal
-            ? select('Gesuchte Einsatzart', 'type', personalTypes, initial.type)
+            ? select('Gesuchte Einsatzart', 'type', personalTypes, normalizedType)
             : '') +
         '<div class="two">' + special[section]() + '</div><div class="two" id="training" hidden></div>' +
         payBlock +
@@ -554,11 +723,11 @@ export function createBoerseBoard(root: HTMLElement): () => void {
               'Status auswählen',
               true
             )) +
-        '<p class="note">Ein aktiver Eintrag wird in der Börse angezeigt. Entwürfe dürfen unvollständig bleiben; Pflichtfelder werden beim Veröffentlichen geprüft. Organisationen benötigen für die Veröffentlichung eine Freigabe.</p>' +
+        '<p class="note">Ein aktiver Eintrag wird in der Börse angezeigt. Entwürfe dürfen unvollständig bleiben; Pflichtfelder werden beim Veröffentlichen geprüft.</p>' +
         submit('Eintrag speichern') +
         '</form>',
       async (form) => {
-        const unpaid = Boolean(form.unpaid) && (internshipTypes as readonly string[]).includes(form.type || '');
+        const unpaid = Boolean(form.unpaid) && form.type === 'Praktikum';
         const details: Record<string, string | undefined> = {
           Beruf: isJob ? form.trainingProfession : personal ? active.profession : undefined,
           'Im Beruf seit': personal ? active.professionSince : undefined,
@@ -566,6 +735,7 @@ export function createBoerseBoard(root: HTMLElement): () => void {
           Beginn: form.begin || form.desiredStart,
           Dauer: form.duration,
           Arbeitszeitmodell: form.worktime,
+          Praktikumsart: isJob && form.type === 'Praktikum' ? form.internshipKind : '',
           VergütungVon: unpaid ? '' : (form.payFrom || '').trim(),
           VergütungBis: unpaid ? '' : (form.payTo || '').trim(),
           VergütungEinheit: unpaid || !(form.payFrom || '').trim() ? '' : form.payUnit,
@@ -592,7 +762,12 @@ export function createBoerseBoard(root: HTMLElement): () => void {
           description: form.description.trim(),
           state: personal ? (form.visible ? 'Aktiv' : 'Entwurf') : form.state,
           extra: Object.fromEntries(Object.entries(details).filter(([, v]) => v)) as Record<string, string>,
-          ...(personal ? { fullName: Boolean(form.fullName) && hasFullName } : {}),
+          ...(personal
+            ? {
+                fullName: Boolean(form.fullName) && hasFullName,
+                photo: Boolean(form.photo) && Boolean(avatarUrl),
+              }
+            : {}),
         };
         if (!record.title || !record.name || !record.place || !record.description) {
           notify('Bitte fülle die Pflichtfelder aus.');
@@ -632,6 +807,12 @@ export function createBoerseBoard(root: HTMLElement): () => void {
         namePreview.textContent = entryDisplayName(active, fullNameToggle.checked);
       });
     }
+    // Vorschau zeigt, ob das private Profilbild in diesem Eintrag sichtbar ist.
+    const photoToggle = $<HTMLInputElement>('#boerse-modal-content input[name=photo]');
+    const photoPreview = $('#entry-photo-preview');
+    if (photoToggle && photoPreview) {
+      photoToggle.addEventListener('change', () => (photoPreview.hidden = !photoToggle.checked));
+    }
     const typeInput = $<HTMLSelectElement>('#boerse-modal-content select[name=type]');
     if (!typeInput) return;
     const training = $('#training');
@@ -654,8 +835,11 @@ export function createBoerseBoard(root: HTMLElement): () => void {
       }
       const payLabel = $('#pay-label');
       if (payLabel) payLabel.textContent = payFieldLabel(value);
+      // Praktikumsart und „Unvergütet“ gibt es nur bei Praktika.
+      const kindBlock = $('#internship-kind');
+      if (kindBlock) kindBlock.hidden = value !== 'Praktikum';
       const unpaidBlock = $('#unpaid-block');
-      if (unpaidBlock) unpaidBlock.hidden = !(internshipTypes as readonly string[]).includes(value);
+      if (unpaidBlock) unpaidBlock.hidden = value !== 'Praktikum';
     }
     typeInput.addEventListener('change', showFields);
     showFields();
@@ -664,19 +848,19 @@ export function createBoerseBoard(root: HTMLElement): () => void {
   function contactAllowed(item: BoerseEntry) {
     if (!account || item.owner === account.id) return false;
     if (item.section === 'jobs') return account.role === 'Privatperson';
-    if (item.section === 'auftraege') return account.role === 'Unternehmen' && account.approved;
-    if (item.section === 'dienstleister') return account.role === 'Festivalveranstalter' && account.approved;
-    return Boolean(account.approved) && ['Festivalveranstalter', 'Unternehmen'].includes(account.role);
+    if (item.section === 'auftraege') return account.role === 'Unternehmen';
+    if (item.section === 'dienstleister') return account.role === 'Festivalveranstalter';
+    return orgRole();
   }
 
   async function detail(item?: BoerseEntry) {
     if (!item) return;
     const protectedProfile =
-      item.section === 'fachkraefte' && item.owner !== account?.id && !(account?.approved || account?.role === 'Vereinsadmin');
+      item.section === 'fachkraefte' && item.owner !== account?.id && !(orgRole() || account?.role === 'Vereinsadmin');
     if (protectedProfile) {
       modal(
         'Fachkräfteprofil',
-        '<p class="note">Vollständige Profile sind für Veranstalter und Unternehmen freigegeben.</p><p style="margin-top:12px">' +
+        '<p class="note">Vollständige Profile sind für angemeldete Veranstalter und Unternehmen sichtbar.</p><p style="margin-top:12px">' +
           button('Mein Konto', 'account') + '</p>'
       );
       return;
@@ -690,12 +874,28 @@ export function createBoerseBoard(root: HTMLElement): () => void {
       contactEmail = await db.getEntryContact(item.id);
     }
     const payText = item.section === 'jobs' ? composePayText(item.extra) : null;
+    // Bilder: Organisations-Logo bei allen Einträgen der Organisation; das
+    // private Profilbild nur, wenn es für diesen Eintrag mitfreigegeben wurde
+    // (Zugriff zusätzlich über die Storage-Regeln begrenzt).
+    let imageUrl: string | null = null;
+    if (!item.demo) {
+      if (item.section === 'fachkraefte') {
+        if (item.photo === true) imageUrl = await db.loadBoerseImage('avatar', item.owner);
+      } else {
+        imageUrl = await db.loadBoerseImage('logo', item.owner);
+      }
+    }
     const hiddenKeys = ['VergütungVon', 'VergütungBis', 'VergütungEinheit', 'VergütungAusnahme', 'Im Beruf seit', ...(personal ? ['Beruf'] : [])];
     modal(
       item.title,
       '<div class="stack"><div class="badges"><span class="badge">' + escape(item.type || sections[item.section][0]) + '</span>' +
         (item.demo ? '<span class="badge demo">Beispieleintrag</span>' : '') +
-        '</div><p>' + escape(item.name) + ' · ' + escape(item.place) + ' · ' + escape(item.trade) +
+        '</div>' +
+        (imageUrl
+          ? '<p class="boerse-entry-identity"><img class="boerse-image-preview small" src="' + escape(imageUrl) +
+            '" alt="' + (item.section === 'fachkraefte' ? 'Profilbild' : 'Logo') + ' von ' + escape(item.name) + '"></p>'
+          : '') +
+        '<p>' + escape(item.name) + ' · ' + escape(item.place) + ' · ' + escape(item.trade) +
         '</p>' + (personal ? entryFacts(item) : '') +
         '<p class="description">' + escape(item.description) + '</p>' +
         Object.entries(item.extra)
@@ -908,6 +1108,7 @@ export function createBoerseBoard(root: HTMLElement): () => void {
       if (item) void editor(item.section, item);
     },
     delete: (id) => confirmDelete(itemById(id)),
+    accountDelete: confirmAccountDelete,
     cancel: close,
     contact: (id) => compose(itemById(id)),
     archive: (id) =>

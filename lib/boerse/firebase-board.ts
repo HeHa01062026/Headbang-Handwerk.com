@@ -6,9 +6,11 @@ import { getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   browserSessionPersistence,
   createUserWithEmailAndPassword,
+  EmailAuthProvider,
   getAuth,
   getIdToken,
   onAuthStateChanged,
+  reauthenticateWithCredential,
   reload,
   sendEmailVerification,
   sendPasswordResetEmail,
@@ -37,11 +39,13 @@ import {
   type Firestore,
   type QueryConstraint,
 } from 'firebase/firestore';
+import { deleteObject, getBlob, getStorage, ref, uploadBytes } from 'firebase/storage';
 import { firebaseConfig } from './firebase-config';
-import { entryDisplayName } from './profile';
+import { buildOrgDisplayName, entryDisplayName, validateImageFile } from './profile';
 import type {
   BoerseAccount,
   BoerseEntry,
+  BoerseOrgProfile,
   BoersePrivateProfile,
   BoerseReport,
   BoerseRole,
@@ -156,7 +160,20 @@ function entryFieldsFromAccount(personal: BoersePrivateProfile, entry: BoerseEnt
   };
 }
 
-export async function createProfile(role: string, name: string, personal?: BoersePrivateProfile): Promise<void> {
+// Kontodokument einer Organisation: Anzeigename wird aus Organisationsname
+// und (sofern nicht enthaltener) Rechtsform zusammengesetzt.
+function orgUserDoc(role: string, org: BoerseOrgProfile): DocumentData {
+  const orgName = org.orgName.trim();
+  const legalForm = (org.legalForm || '').trim();
+  return {
+    name: buildOrgDisplayName(orgName, legalForm),
+    role,
+    orgName,
+    ...(legalForm ? { legalForm } : {}),
+  };
+}
+
+export async function createProfile(role: string, org?: BoerseOrgProfile, personal?: BoersePrivateProfile): Promise<void> {
   const user = requireAuth().currentUser;
   if (!user?.emailVerified || !roles.includes(role as BoerseRole)) {
     throw Error('Bitte bestätige zuerst deine E-Mail-Adresse.');
@@ -166,8 +183,18 @@ export async function createProfile(role: string, name: string, personal?: Boers
     await setDoc(path('boerseUsers', user.uid), privateUserDoc(personal));
     return;
   }
-  if (!name.trim()) throw Error('Bitte gib einen Anzeigenamen an.');
-  await setDoc(path('boerseUsers', user.uid), { name: name.trim(), role });
+  if (!org?.orgName.trim()) throw Error('Bitte gib den Namen der Organisation an.');
+  await setDoc(path('boerseUsers', user.uid), orgUserDoc(role, org));
+}
+
+// Aktualisiert das Organisationsprofil (Name und Rechtsform). Die Rolle bleibt
+// unverändert; Freigaben oder Rechte entstehen dadurch nicht.
+export async function saveOrgProfile(org: BoerseOrgProfile, account: BoerseAccount): Promise<void> {
+  const user = requireAuth().currentUser;
+  if (!user || user.uid !== account.id || !['Festivalveranstalter', 'Unternehmen'].includes(account.role)) {
+    throw Error('Nur das eigene Organisationskonto kann bearbeitet werden.');
+  }
+  await setDoc(path('boerseUsers', user.uid), orgUserDoc(account.role, org));
 }
 
 // Aktualisiert das Privatkonto und spiegelt Anzeigename bzw. freigegebenen
@@ -189,11 +216,7 @@ export async function savePrivateProfile(personal: BoersePrivateProfile, account
 
 export async function getAccount(user: User | null): Promise<BoerseAccount | null> {
   if (!user?.emailVerified) return null;
-  const [profile, approval, admin] = await Promise.all([
-    data('boerseUsers', user.uid),
-    data('boerseApprovals', user.uid),
-    data('boerseAdmins', user.uid),
-  ]);
+  const [profile, admin] = await Promise.all([data('boerseUsers', user.uid), data('boerseAdmins', user.uid)]);
   if (admin?.enabled === true) {
     return { id: user.uid, name: (profile?.name as string) || 'Vereinsadmin', role: 'Vereinsadmin' };
   }
@@ -202,18 +225,23 @@ export async function getAccount(user: User | null): Promise<BoerseAccount | nul
     id: user.uid,
     name: profile.name as string,
     role: profile.role as BoerseRole,
-    approved: approval?.role === profile.role,
     firstName: profile.firstName as string | undefined,
     lastName: profile.lastName as string | undefined,
     profession: profile.profession as string | undefined,
     professionSince: profile.professionSince as string | undefined,
+    orgName: profile.orgName as string | undefined,
+    legalForm: profile.legalForm as string | undefined,
   };
 }
+
+const orgRoles: BoerseRole[] = ['Festivalveranstalter', 'Unternehmen'];
 
 export async function listEntries(account: BoerseAccount | null): Promise<BoerseEntry[]> {
   const active = where('state', '==', 'Aktiv');
   const groups = ['jobs', 'auftraege', 'dienstleister'];
-  if (account?.approved || account?.role === 'Vereinsadmin') groups.push('fachkraefte');
+  // Fachkräfteprofile sind rollenbasiert für Organisationen und die
+  // Moderation sichtbar; eine manuelle Vereinsfreigabe gibt es nicht mehr.
+  if (account && (orgRoles.includes(account.role) || account.role === 'Vereinsadmin')) groups.push('fachkraefte');
   const lists = await Promise.all([
     ...groups.map((section) => rows<BoerseEntry>('boerseEntries', active, where('section', '==', section))),
     ...(account ? [rows<BoerseEntry>('boerseEntries', where('owner', '==', account.id))] : []),
@@ -326,3 +354,77 @@ export const reportEntry = (item: BoerseEntry, reason: string, account: BoerseAc
     createdAt: serverTimestamp(),
   });
 export const resolveReport = (id: string) => updateDoc(path('boerseReports', id), { status: 'Bearbeitet' });
+
+// --- Logos und Profilbilder -------------------------------------------------
+// Bilder liegen im Firebase Storage unter boerse/logos/{uid} (öffentlich
+// lesbar, erscheint in Einträgen) bzw. boerse/avatars/{uid} (privat; lesbar
+// nur für Kontoinhaber und Organisationsrollen, siehe
+// docs/boerse-storage-rules.fragment). Gelesen wird über das SDK (getBlob),
+// nicht über frei abrufbare Download-URLs; Dateityp und -größe erzwingen die
+// Storage-Regeln serverseitig.
+
+export type BoerseImageKind = 'logo' | 'avatar';
+
+export const storageConfigured = configured && Boolean(firebaseConfig.storageBucket);
+
+function imageRef(kind: BoerseImageKind, uid: string) {
+  const app = getApp();
+  if (!app || !firebaseConfig.storageBucket) throw Error('Der Storage-Bucket der Börse ist nicht konfiguriert.');
+  return ref(getStorage(app), 'boerse/' + (kind === 'logo' ? 'logos' : 'avatars') + '/' + uid);
+}
+
+export async function uploadBoerseImage(kind: BoerseImageKind, file: File, account: BoerseAccount): Promise<void> {
+  const problem = validateImageFile(file);
+  if (problem) throw Error(problem);
+  await uploadBytes(imageRef(kind, account.id), file, { contentType: file.type });
+}
+
+export async function removeBoerseImage(kind: BoerseImageKind, account: BoerseAccount): Promise<void> {
+  try {
+    await deleteObject(imageRef(kind, account.id));
+  } catch (error) {
+    if ((error as { code?: string })?.code === 'storage/object-not-found') return;
+    throw error;
+  }
+}
+
+// Liefert eine Objekt-URL für die Anzeige oder null, wenn kein Bild vorhanden
+// oder der Zugriff laut Storage-Regeln nicht erlaubt ist.
+export async function loadBoerseImage(kind: BoerseImageKind, uid: string): Promise<string | null> {
+  if (!storageConfigured) return null;
+  try {
+    const blob = await getBlob(imageRef(kind, uid));
+    return URL.createObjectURL(blob);
+  } catch {
+    return null;
+  }
+}
+
+// --- Börsenkonto löschen ----------------------------------------------------
+
+// Frische Anmeldung für die Kontolöschung (Passwort wird nur an Firebase
+// übergeben, nie an den Vereinsserver).
+export async function reauthenticate(password: string): Promise<void> {
+  const user = requireAuth().currentUser;
+  if (!user?.email) throw Error('Keine angemeldete Nutzerin oder kein angemeldeter Nutzer.');
+  await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
+}
+
+// Stößt die serverseitige Löschung an. Der Endpunkt leitet die UID
+// ausschließlich aus dem verifizierten ID-Token ab; der Browser übergibt
+// keine Ziel-UID. Nach Erfolg wird die Börsensitzung beendet.
+export async function deleteAccount(): Promise<void> {
+  const user = requireAuth().currentUser;
+  if (!user) throw Error('Keine angemeldete Nutzerin oder kein angemeldeter Nutzer.');
+  const token = await getIdToken(user, true);
+  const response = await fetch('/api/boerse/delete-account', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token },
+  });
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { error?: string } | null;
+    throw Error(body?.error || 'Das Konto konnte nicht gelöscht werden. Bitte versuche es erneut.');
+  }
+  // Der Auth-Nutzer wurde serverseitig entfernt; lokale Sitzung beenden.
+  await signOut(requireAuth()).catch(() => {});
+}

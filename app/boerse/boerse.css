@@ -703,3 +703,27 @@
 .boerse-footer a:hover {
   color: var(--accent-gold);
 }
+
+/* Logo- und Profilbild-Vorschau (Konto, Editor und Detailansicht) */
+.boerse-app .boerse-image-preview {
+  display: block;
+  max-width: 180px;
+  max-height: 180px;
+  border-radius: 0.9rem;
+  border: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.25);
+  object-fit: contain;
+}
+
+.boerse-app .boerse-image-preview.small {
+  max-width: 110px;
+  max-height: 110px;
+}
+
+.boerse-app .boerse-entry-identity {
+  margin-top: 4px;
+}
+
+.boerse-app input[type='file'] {
+  padding: 7px 10px;
+}

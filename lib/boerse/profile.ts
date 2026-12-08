@@ -74,3 +74,55 @@ export function canDeleteEntry(
 ): boolean {
   return Boolean(accountId) && entry.owner === accountId && !entry.demo;
 }
+
+/** Auswahl der Rechtsformen; „Sonstige“ erlaubt eine eigene Bezeichnung. */
+export const legalForms = [
+  'Einzelunternehmen',
+  'GbR',
+  'GmbH',
+  'UG (haftungsbeschränkt)',
+  'GmbH & Co. KG',
+  'AG',
+  'e. V.',
+  'Sonstige',
+] as const;
+
+/**
+ * Anzeigename einer Organisation: Die Rechtsform wird nur angehängt, wenn sie
+ * nicht bereits im eingegebenen Organisationsnamen enthalten ist.
+ */
+export function buildOrgDisplayName(orgName: string, legalForm?: string): string {
+  const name = orgName.trim();
+  const form = (legalForm || '').trim();
+  if (!form) return name;
+  if (name.toLocaleLowerCase('de').includes(form.toLocaleLowerCase('de'))) return name;
+  return name + ' ' + form;
+}
+
+/** Prüft die Kontoangaben einer Organisation; liefert eine Fehlermeldung oder null. */
+export function validateOrgProfile(input: { orgName: string; legalForm?: string }): string | null {
+  const name = input.orgName.trim();
+  if (!name || name.length > 100) {
+    return 'Der Name der Organisation muss 1 bis 100 Zeichen haben.';
+  }
+  if ((input.legalForm || '').trim().length > 60) {
+    return 'Die Rechtsform darf höchstens 60 Zeichen haben.';
+  }
+  return null;
+}
+
+/** Zulässige Bildformate für Logos und Profilbilder (zusätzlich in den Storage-Regeln erzwungen). */
+export const imageTypes = ['image/jpeg', 'image/png', 'image/webp'] as const;
+
+export const maxImageBytes = 2 * 1024 * 1024;
+
+/** Client-Vorprüfung eines Bild-Uploads; die Storage-Regeln prüfen serverseitig erneut. */
+export function validateImageFile(file: Pick<File, 'type' | 'size'>): string | null {
+  if (!(imageTypes as readonly string[]).includes(file.type)) {
+    return 'Bitte wähle ein Bild im Format JPG, PNG oder WebP.';
+  }
+  if (file.size > maxImageBytes) {
+    return 'Das Bild darf höchstens 2 MB groß sein.';
+  }
+  return null;
+}

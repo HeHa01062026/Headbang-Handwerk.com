@@ -1,17 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { isFreshLogin } from '@/lib/boerse/delete-account';
 import {
   composePayText,
+  employmentTypeMatchesFilter,
+  internshipKindFromLegacyType,
+  normalizeEmploymentType,
   payFieldLabel,
   validateJobPublication,
 } from '@/lib/boerse/jobs';
 import {
+  buildOrgDisplayName,
   canDeleteEntry,
   displayName,
   entryDisplayName,
   experienceLabel,
   experienceYears,
   normalizePrivateProfile,
+  validateImageFile,
+  validateOrgProfile,
   validatePrivateProfile,
 } from '@/lib/boerse/profile';
 
@@ -66,7 +73,7 @@ test('Loeschen ist nur fuer den gespeicherten Ersteller erlaubt', () => {
 
 function buildJob(overrides: { type?: string; extra?: Record<string, string> } = {}) {
   return {
-    type: overrides.type ?? 'Festanstellung',
+    type: overrides.type ?? 'Festanstellung (unbefristet)',
     extra: {
       Beginn: '2026-03-01',
       Arbeitszeitmodell: 'Vollzeit',
@@ -78,16 +85,36 @@ function buildJob(overrides: { type?: string; extra?: Record<string, string> } =
   };
 }
 
+test('aeltere Beschaeftigungsarten werden auf die aktuellen abgebildet', () => {
+  assert.equal(normalizeEmploymentType('Festanstellung'), 'Festanstellung (unbefristet)');
+  assert.equal(normalizeEmploymentType('Pflichtpraktikum'), 'Praktikum');
+  assert.equal(normalizeEmploymentType('Freiwilliges Praktikum'), 'Praktikum');
+  // Nicht eindeutige Altwerte bleiben unveraendert (Neuauswahl beim Veroeffentlichen).
+  assert.equal(normalizeEmploymentType('Projektbezogene Anstellung'), 'Projektbezogene Anstellung');
+  assert.equal(internshipKindFromLegacyType('Pflichtpraktikum'), 'Pflichtpraktikum');
+  assert.equal(internshipKindFromLegacyType('Festanstellung'), '');
+  // Filter: Eintraege mit Altwerten zaehlen zur passenden neuen Art.
+  assert.equal(employmentTypeMatchesFilter('Festanstellung', 'Festanstellung (unbefristet)'), true);
+  assert.equal(employmentTypeMatchesFilter('Pflichtpraktikum', 'Praktikum'), true);
+  assert.equal(employmentTypeMatchesFilter('Ausbildung', 'Praktikum'), false);
+  assert.equal(employmentTypeMatchesFilter('Ausbildung', ''), true);
+});
+
 test('vollstaendige Stellenanzeige darf veroeffentlicht werden', () => {
   assert.equal(validateJobPublication(buildJob()), null);
   assert.equal(
     validateJobPublication(buildJob({ extra: { VergütungBis: '3800', Arbeitszeitmodell: 'Vollzeit oder Teilzeit' } })),
     null
   );
+  assert.equal(
+    validateJobPublication(buildJob({ type: 'Praktikum', extra: { Praktikumsart: 'Freiwilliges Praktikum' } })),
+    null
+  );
 });
 
 test('Pflichtfelder werden beim Veroeffentlichen geprueft', () => {
   assert.match(validateJobPublication(buildJob({ type: 'Projektbezogene Anstellung' })) || '', /Beschäftigungsart/);
+  assert.match(validateJobPublication(buildJob({ type: 'Praktikum' })) || '', /Praktikumsart/);
   assert.match(validateJobPublication(buildJob({ extra: { Beginn: '' } })) || '', /Beginn/);
   assert.match(validateJobPublication(buildJob({ extra: { Arbeitszeitmodell: '' } })) || '', /Arbeitszeitmodell/);
   assert.match(validateJobPublication(buildJob({ extra: { Bewerbungsweg: '' } })) || '', /Bewerbungsweg/);
@@ -97,8 +124,9 @@ test('Pflichtfelder werden beim Veroeffentlichen geprueft', () => {
 
 test('Unverguetet nur bei Praktika mit Ausnahme', () => {
   const unpaid = {
-    type: 'Pflichtpraktikum',
+    type: 'Praktikum',
     extra: {
+      Praktikumsart: 'Pflichtpraktikum',
       Beginn: '2026-03-01',
       Arbeitszeitmodell: 'Teilzeit',
       VergütungAusnahme: 'Pflichtpraktikum laut Studienordnung',
@@ -107,8 +135,8 @@ test('Unverguetet nur bei Praktika mit Ausnahme', () => {
   };
   assert.equal(validateJobPublication(unpaid), null);
   assert.match(
-    validateJobPublication({ ...unpaid, type: 'Festanstellung' }) || '',
-    /nur bei Pflichtpraktika/
+    validateJobPublication({ ...unpaid, type: 'Festanstellung (unbefristet)' }) || '',
+    /nur bei Praktika/
   );
   assert.match(
     validateJobPublication({ ...unpaid, extra: { ...unpaid.extra, VergütungVon: '500' } }) || '',
@@ -126,4 +154,40 @@ test('Verguetungszeile wird aus Betrag, Spanne oder Ausnahme gebildet', () => {
   assert.equal(composePayText({}), null);
   assert.equal(payFieldLabel('Ausbildung'), 'Ausbildungsvergütung');
   assert.equal(payFieldLabel('Festanstellung'), 'Vergütung (brutto)');
+});
+
+test('Rechtsform wird nur ergaenzt, wenn sie nicht im Namen steht', () => {
+  assert.equal(buildOrgDisplayName('Bühnenbau Nord', 'GmbH'), 'Bühnenbau Nord GmbH');
+  assert.equal(buildOrgDisplayName('Bühnenbau Nord GmbH', 'GmbH'), 'Bühnenbau Nord GmbH');
+  assert.equal(buildOrgDisplayName('bühnenbau nord gmbh', 'GmbH'), 'bühnenbau nord gmbh');
+  assert.equal(buildOrgDisplayName('Festival e. V.', 'e. V.'), 'Festival e. V.');
+  assert.equal(buildOrgDisplayName('Bühnenbau Nord', ''), 'Bühnenbau Nord');
+  assert.equal(buildOrgDisplayName('Kollektiv Süd', 'Eingetragene Genossenschaft'), 'Kollektiv Süd Eingetragene Genossenschaft');
+});
+
+test('Organisationsprofil wird validiert', () => {
+  assert.equal(validateOrgProfile({ orgName: 'Bühnenbau Nord', legalForm: 'GmbH' }), null);
+  assert.equal(validateOrgProfile({ orgName: 'Bühnenbau Nord' }), null);
+  assert.match(validateOrgProfile({ orgName: '' }) || '', /Name der Organisation/);
+  assert.match(validateOrgProfile({ orgName: 'x'.repeat(101) }) || '', /Name der Organisation/);
+  assert.match(validateOrgProfile({ orgName: 'Ok', legalForm: 'x'.repeat(61) }) || '', /Rechtsform/);
+});
+
+test('Bild-Uploads erlauben nur JPG, PNG und WebP bis 2 MB', () => {
+  assert.equal(validateImageFile({ type: 'image/png', size: 1024 }), null);
+  assert.equal(validateImageFile({ type: 'image/jpeg', size: 2 * 1024 * 1024 }), null);
+  assert.equal(validateImageFile({ type: 'image/webp', size: 500 }), null);
+  assert.match(validateImageFile({ type: 'image/gif', size: 1024 }) || '', /JPG, PNG oder WebP/);
+  assert.match(validateImageFile({ type: 'application/pdf', size: 1024 }) || '', /JPG, PNG oder WebP/);
+  assert.match(validateImageFile({ type: 'image/png', size: 2 * 1024 * 1024 + 1 }) || '', /2 MB/);
+});
+
+test('Kontoloeschung verlangt eine frische Anmeldung', () => {
+  const now = 1_800_000_000;
+  assert.equal(isFreshLogin(now - 60, now), true);
+  assert.equal(isFreshLogin(now - 5 * 60, now), true);
+  assert.equal(isFreshLogin(now - 5 * 60 - 1, now), false);
+  assert.equal(isFreshLogin(now + 60, now), false);
+  assert.equal(isFreshLogin(undefined, now), false);
+  assert.equal(isFreshLogin('123', now), false);
 });

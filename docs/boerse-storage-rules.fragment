@@ -1,0 +1,50 @@
+// Storage-Regeln der Festivalbörse (Logos und Profilbilder).
+// In der Firebase-Konsole unter Storage → Rules innerhalb von
+//   service firebase.storage { match /b/{bucket}/o { … } }
+// einfügen und keine Regeln anderer Vereinsmodule ersetzen. Der Bucket muss
+// zur Web-App passen (NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET).
+//
+// Grundsätze:
+// - Hochladen, Ersetzen und Entfernen darf nur das jeweilige Konto
+//   (Pfad enthält die eigene UID), nur mit bestätigter E-Mail-Adresse.
+// - Dateityp (JPG, PNG, WebP) und Größe (max. 2 MB) werden serverseitig
+//   über diese Regeln erzwungen.
+// - Logos erscheinen in öffentlich sichtbaren Einträgen und sind lesbar.
+// - Private Profilbilder sind NICHT frei abrufbar: Lesen nur für den
+//   Kontoinhaber sowie angemeldete Veranstalter/Unternehmen (die Rolle wird
+//   per Cross-Service-Zugriff aus boerseUsers geprüft). Die Anwendung lädt
+//   Bilder über das SDK (getBlob), nicht über Download-URLs mit Token.
+
+function hhBoerseImage() {
+  return request.resource != null &&
+    request.resource.size <= 2 * 1024 * 1024 &&
+    request.resource.contentType.matches('image/(jpeg|png|webp)');
+}
+function hhBoerseOwner(uid) {
+  return request.auth != null &&
+    request.auth.token.email_verified == true &&
+    request.auth.uid == uid;
+}
+
+// Organisations-Logos: erscheinen mit dem Organisationsnamen in den
+// Detailansichten der Einträge (auch für nicht angemeldete Besucher).
+match /boerse/logos/{uid} {
+  allow read: if true;
+  allow create, update: if hhBoerseOwner(uid) && hhBoerseImage();
+  allow delete: if hhBoerseOwner(uid);
+}
+
+// Private Profilbilder von Privatpersonen: lesbar nur für den Kontoinhaber
+// und angemeldete Organisationen (Rollen aus boerseUsers). Ob das Bild in
+// einem Eintrag erscheint, entscheidet zusätzlich die Freigabe je Eintrag
+// (photo-Feld im Eintrag).
+match /boerse/avatars/{uid} {
+  allow read: if request.auth != null &&
+    request.auth.token.email_verified == true &&
+    (request.auth.uid == uid ||
+      (firestore.exists(/databases/(default)/documents/boerseUsers/$(request.auth.uid)) &&
+        firestore.get(/databases/(default)/documents/boerseUsers/$(request.auth.uid)).data.role
+          in ['Festivalveranstalter', 'Unternehmen']));
+  allow create, update: if hhBoerseOwner(uid) && hhBoerseImage();
+  allow delete: if hhBoerseOwner(uid);
+}

@@ -4,17 +4,48 @@
 // Veröffentlichen oder Reaktivieren. Reine Funktionen ohne Firebase.
 
 export const employmentTypes = [
-  'Festanstellung',
+  'Festanstellung (unbefristet)',
   'Befristete Beschäftigung',
+  'Praktikum',
   'Ausbildung',
-  'Pflichtpraktikum',
-  'Freiwilliges Praktikum',
 ] as const;
 
-/** Beschäftigungsarten älterer Einträge; nur noch für nicht aktive Zustände gültig. */
-export const legacyEmploymentTypes = ['Praktikum', 'Projektbezogene Anstellung'] as const;
+/** Bei „Praktikum“ wird die Art im Unterfeld „Praktikumsart“ erfasst. */
+export const internshipKinds = ['Pflichtpraktikum', 'Freiwilliges Praktikum'] as const;
 
-export const internshipTypes = ['Pflichtpraktikum', 'Freiwilliges Praktikum'] as const;
+/**
+ * Beschäftigungsarten älterer Einträge. Sie bleiben anzeig- und (in nicht
+ * aktiven Zuständen) speicherbar; beim Bearbeiten werden sie, soweit
+ * eindeutig, auf die aktuellen Arten abgebildet.
+ */
+export const legacyEmploymentTypes = [
+  'Festanstellung',
+  'Pflichtpraktikum',
+  'Freiwilliges Praktikum',
+  'Projektbezogene Anstellung',
+] as const;
+
+/**
+ * Bildet ältere Beschäftigungsarten für Formular und Filter auf die aktuellen
+ * ab. Nicht eindeutige Altwerte (z. B. „Projektbezogene Anstellung“) bleiben
+ * unverändert und müssen beim erneuten Veröffentlichen neu gewählt werden.
+ */
+export function normalizeEmploymentType(value: string): string {
+  if (value === 'Festanstellung') return 'Festanstellung (unbefristet)';
+  if (value === 'Pflichtpraktikum' || value === 'Freiwilliges Praktikum') return 'Praktikum';
+  return value;
+}
+
+/** Praktikumsart, die sich aus einer älteren Beschäftigungsart ergibt. */
+export function internshipKindFromLegacyType(value: string): string {
+  return value === 'Pflichtpraktikum' || value === 'Freiwilliges Praktikum' ? value : '';
+}
+
+/** Vergleich für den Beschäftigungsart-Filter; ältere Werte zählen zur neuen Art. */
+export function employmentTypeMatchesFilter(entryType: string, filterType: string): boolean {
+  if (!filterType) return true;
+  return normalizeEmploymentType(entryType) === normalizeEmploymentType(filterType);
+}
 
 export const workTimeModels = ['Vollzeit', 'Teilzeit', 'Vollzeit oder Teilzeit'] as const;
 
@@ -38,13 +69,16 @@ export function composePayText(extra: Record<string, string>): string | null {
 /**
  * Pflichtfelder beim Veröffentlichen einer Stellenanzeige. Stellenbezeichnung,
  * Arbeitgeber bzw. Veranstalter, Tätigkeit und Einsatzort prüft bereits das
- * Formular; hier folgen Beschäftigungsart, Beginn, Arbeitszeitmodell,
- * Vergütungsangabe und Bewerbungsweg.
+ * Formular; hier folgen Beschäftigungsart (inkl. Praktikumsart), Beginn,
+ * Arbeitszeitmodell, Vergütungsangabe und Bewerbungsweg.
  */
 export function validateJobPublication(input: { type: string; extra: Record<string, string> }): string | null {
   const { type, extra } = input;
   if (!(employmentTypes as readonly string[]).includes(type)) {
     return 'Bitte wähle für die Veröffentlichung eine aktuelle Beschäftigungsart.';
+  }
+  if (type === 'Praktikum' && !(internshipKinds as readonly string[]).includes(extra['Praktikumsart'] || '')) {
+    return 'Bitte wähle die Praktikumsart (Pflichtpraktikum oder Freiwilliges Praktikum).';
   }
   if (!extra['Beginn']) {
     return 'Bitte gib den Beginn bzw. Einsatzzeitraum an.';
@@ -53,8 +87,8 @@ export function validateJobPublication(input: { type: string; extra: Record<stri
     return 'Bitte wähle ein Arbeitszeitmodell (Vollzeit, Teilzeit oder Vollzeit oder Teilzeit).';
   }
   if (extra['VergütungAusnahme']) {
-    if (!(internshipTypes as readonly string[]).includes(type)) {
-      return '„Unvergütet“ ist nur bei Pflichtpraktika und freiwilligen Praktika mit Angabe der Ausnahme möglich.';
+    if (type !== 'Praktikum') {
+      return '„Unvergütet“ ist nur bei Praktika mit Angabe der Ausnahme möglich.';
     }
     if (extra['VergütungVon']) {
       return 'Bitte gib entweder eine Vergütung oder „Unvergütet“ mit Ausnahme an.';

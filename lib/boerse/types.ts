@@ -8,12 +8,14 @@ export interface BoerseAccount {
   id: string;
   name: string;
   role: BoerseRole;
-  approved?: boolean;
   /** Vor- und Nachname bleiben privat im Konto, bis sie je Eintrag freigegeben werden. */
   firstName?: string;
   lastName?: string;
   profession?: string;
   professionSince?: string;
+  /** Organisationen: getrennter Organisationsname und freiwillige Rechtsform. */
+  orgName?: string;
+  legalForm?: string;
 }
 
 /** Kontoangaben einer Privatperson (geschütztes Kontoprofil in boerseUsers). */
@@ -24,6 +26,13 @@ export interface BoersePrivateProfile {
   lastName?: string;
   profession?: string;
   professionSince?: string;
+}
+
+/** Kontoangaben einer Organisation (Unternehmen oder Festivalveranstalter). */
+export interface BoerseOrgProfile {
+  orgName: string;
+  /** Freiwillig; „Sonstige“ erlaubt eine eigene Bezeichnung. */
+  legalForm?: string;
 }
 
 export interface BoerseEntry {
@@ -45,6 +54,11 @@ export interface BoerseEntry {
    * vollständigen Namen statt des Anzeigenamens freigegeben hat.
    */
   fullName?: boolean;
+  /**
+   * Nur Fachkräfteprofile: true, wenn das private Profilbild für diesen
+   * Eintrag ausdrücklich mitfreigegeben wurde.
+   */
+  photo?: boolean;
 }
 
 export interface BoerseReply {
