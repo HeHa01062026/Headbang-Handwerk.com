@@ -19,7 +19,7 @@ function buildEvent(overrides: Partial<Event>): Event {
   };
 }
 
-test('Startseiten-Vorschau ist auf die naechsten drei Veranstaltungen begrenzt', () => {
+test('Limit-Option begrenzt die gelieferten Veranstaltungen auf die naechsten Termine', () => {
   const events = [
     buildEvent({ id: 'e1', title: 'Eins', startDate: '2027-01-10' }),
     buildEvent({ id: 'e2', title: 'Zwei', startDate: '2026-11-05' }),
@@ -75,4 +75,24 @@ test('mehrtaegige Veranstaltung ohne Enddatum gilt am Starttag als kommend', () 
   const eligible = getUpcomingEvents(events, { referenceDate: REFERENCE_DATE });
 
   assert.equal(eligible.length, 1);
+});
+
+test('Status-Filter liefert alle bestaetigten Veranstaltungen ohne Begrenzung und blendet andere Status aus', () => {
+  const events = [
+    buildEvent({ id: 'c2', startDate: '2026-11-02' }),
+    buildEvent({ id: 'c1', startDate: '2026-11-01' }),
+    buildEvent({ id: 'c3', startDate: '2026-11-03' }),
+    buildEvent({ id: 'c4', startDate: '2026-11-04' }),
+    buildEvent({ id: 'geplant', startDate: '2026-11-05', status: 'planned' }),
+    buildEvent({ id: 'abgeschlossen', startDate: '2026-11-06', status: 'completed' }),
+    buildEvent({ id: 'abgesagt', startDate: '2026-11-07', status: 'cancelled' }),
+  ];
+
+  const confirmed = getUpcomingEvents(events, { status: 'confirmed', referenceDate: REFERENCE_DATE });
+
+  // Mehr als drei bestaetigte Termine werden vollstaendig und sortiert geliefert.
+  assert.deepEqual(
+    confirmed.map((event) => event.id),
+    ['c1', 'c2', 'c3', 'c4']
+  );
 });

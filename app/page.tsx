@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { ArrowRight, CalendarDays, EyeOff, ImageIcon, MapPin, Newspaper, Users2 } from 'lucide-react';
+import { ArrowRight, EyeOff, ImageIcon, Newspaper, Users2 } from 'lucide-react';
 import { SiteNavigation } from '@/components/site-navigation';
 import { Footer } from '@/components/footer';
 import { groupPartners } from '@/lib/partners';
@@ -22,7 +22,7 @@ import {
 import { isAdminAuthenticated } from '@/lib/cms/auth';
 import { resolveLiveBoxStyle } from '@/lib/cms/live-editor';
 import { getCmsContent } from '@/lib/cms/storage';
-import { getUpcomingEvents, HOMEPAGE_EVENTS_PREVIEW_LIMIT } from '@/lib/events';
+import { getUpcomingEvents } from '@/lib/events';
 import {
   HOME_DISPLAY_SETTING_SPECS,
   getVisibleHomeNewsItems,
@@ -31,7 +31,6 @@ import {
   resolveHomeNewsPublishedLabel,
 } from '@/lib/home';
 import { isExternalUrl } from '@/lib/site';
-import { cn } from '@/lib/utils';
 import standBeispielKiImage from '../Stand Beispiel KI.png';
 import wackenBackgroundImage from '../Wacken Hintergrund Bild.png';
 import type { HomeDisplaySettings, HomeNewsItem, MediaAsset } from '@/lib/cms/schema';
@@ -97,30 +96,6 @@ function getHeroTitleStyles(settings: HomeDisplaySettings): CSSProperties {
   };
 }
 
-function getPreviewGridClasses(itemCount: number) {
-  if (itemCount <= 1) {
-    return 'mx-auto max-w-3xl grid grid-cols-1';
-  }
-
-  if (itemCount === 2) {
-    return 'mx-auto max-w-6xl grid grid-cols-1 md:grid-cols-2';
-  }
-
-  return 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3';
-}
-
-function getDesktopPreviewGridClasses(itemCount: number) {
-  if (itemCount <= 1) {
-    return 'md:mx-auto md:max-w-3xl md:grid md:grid-cols-1';
-  }
-
-  if (itemCount === 2) {
-    return 'md:mx-auto md:max-w-6xl md:grid md:grid-cols-2';
-  }
-
-  return 'md:grid md:grid-cols-2 lg:grid-cols-3';
-}
-
 function AdminPanel({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
   return (
     <section className="rounded-[1.6rem] border border-[#ff9d3c]/30 bg-[#130d09]/92 p-5 shadow-[0_18px_40px_rgba(0,0,0,0.28)] backdrop-blur-sm">
@@ -137,51 +112,30 @@ function AdminPanel({ title, description, children }: { title: string; descripti
 function HomeEventPreviewCard({
   event,
   imageHeight,
-  alignInGrid = false,
 }: {
   event: Awaited<ReturnType<typeof getCmsContent>>['site']['events'][number];
   imageHeight: number;
-  alignInGrid?: boolean;
 }) {
   const ctaHref = resolveHomeEventCtaHref(event.ctaUrl);
-  const ctaLabel = event.ctaText?.trim() || 'Zur Veranstaltungsübersicht';
-  const statusLabel = event.status === 'planned' ? 'Geplant' : event.status === 'confirmed' ? 'Bestätigt' : null;
+  const external = isExternalUrl(ctaHref);
 
-  // alignInGrid: Die Karte belegt sechs Zeilen des umgebenden Grids und übernimmt sie per Subgrid
-  // (Bild, Status, Titel, Datum/Ort, Beschreibung, Button). So stehen Datum/Ort und Buttons
-  // kartenübergreifend auf gleicher Höhe. Die Anzahl der direkten Kinder muss zu row-span-6
-  // passen – deshalb bleibt die Statuszeile auch ohne Status als leerer Platzhalter stehen.
-  // grid-cols-1 (= minmax(0, 1fr)) verhindert, dass ein langes Titelwort die Kartenspalte verbreitert.
-  // Nur setzen, wenn das Elternelement ein Grid ist: In Chrome lässt grid-rows-subgrid ohne
-  // Eltern-Grid den Bildrahmen (overflow-hidden) auf 1px zusammenfallen.
+  // Die Karte zeigt nur Bild und Titel; die bisherige Button-Verlinkung liegt jetzt auf der
+  // gesamten Karte, damit das vorhandene Linkziel (ctaUrl bzw. /veranstaltungen) erhalten bleibt.
   return (
-    <article
-      className={cn(
-        'group overflow-hidden rounded-[1.7rem] border border-white/10 bg-[linear-gradient(180deg,rgba(23,15,11,0.94)_0%,rgba(10,7,5,0.9)_100%)] shadow-[0_20px_50px_rgba(0,0,0,0.24)]',
-        alignInGrid && 'row-span-6 grid grid-cols-1 grid-rows-subgrid gap-y-0'
-      )}
+    <a
+      href={ctaHref}
+      target={external ? '_blank' : undefined}
+      rel={external ? 'noreferrer noopener' : undefined}
+      className="group block overflow-hidden rounded-[1.7rem] border border-white/10 bg-[linear-gradient(180deg,rgba(23,15,11,0.94)_0%,rgba(10,7,5,0.9)_100%)] shadow-[0_20px_50px_rgba(0,0,0,0.24)] transition hover:border-[color:var(--color-accent)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-accent)] focus:ring-offset-2 focus:ring-offset-black"
     >
       <div className="overflow-hidden border-b border-white/10 bg-black/30">
         <img src={event.imageUrl || EVENT_IMAGE_FALLBACK_SRC} alt={event.imageAlt || event.title} className="w-full object-cover transition duration-300 group-hover:scale-[1.02]" style={{ height: `${imageHeight}px` }} />
       </div>
-      <div className="px-6 pt-6">
-        {statusLabel ? <span className="inline-flex rounded-full border border-[color:var(--color-accent)]/40 bg-[color:var(--color-accent)]/10 px-3 py-1 text-xs font-black uppercase tracking-[0.18em] text-[color:var(--color-accent-soft)]">{statusLabel}</span> : null}
-      </div>
-      <h3 className="section-title mt-4 px-6 text-[1.55rem] leading-[0.98] text-white">{event.title}</h3>
-      <div className="mt-4 space-y-2 px-6 text-sm text-[#e7d7c5]">
-        <p className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-[color:var(--color-accent)]" />{event.date}</p>
-        <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-[color:var(--color-accent)]" />{event.location}</p>
-      </div>
-      <p className="body-copy mt-4 px-6 text-[#e7d7c5]">{event.description}</p>
-      <div className="mt-6 px-6 pb-6">
-        <Button href={ctaHref} variant="secondary" className="w-full justify-center" target={isExternalUrl(ctaHref) ? '_blank' : undefined} rel={isExternalUrl(ctaHref) ? 'noreferrer noopener' : undefined}>
-          {ctaLabel}
-          {/* Mehrere Karten haben denselben Buttontext – für Screenreader eindeutig machen. */}
-          <span className="sr-only">: {event.title}{isExternalUrl(ctaHref) ? ' (öffnet in neuem Tab)' : ''}</span>
-          <ArrowRight className="h-4 w-4" />
-        </Button>
-      </div>
-    </article>
+      <h3 className="section-title px-6 py-6 text-[1.55rem] leading-[0.98] text-white">
+        {event.title}
+        {external ? <span className="sr-only"> (öffnet in neuem Tab)</span> : null}
+      </h3>
+    </a>
   );
 }
 
@@ -226,10 +180,9 @@ export default async function HomePage({
   const heroImageSrc = getImagePreviewSrc(home.heroImage, standBeispielKiImage.src);
   const membershipImageSrc = home.membershipImage.assetUrl;
   const backgroundImageSrc = home.backgroundImage.assetUrl || wackenBackgroundImage.src;
-  // Startseiten-Vorschau: bewusst auf die naechsten drei kommenden Veranstaltungen begrenzt.
-  // Die vollstaendige Uebersicht auf /veranstaltungen nutzt diese Begrenzung nicht.
-  const upcomingEvents = getUpcomingEvents(cms.site.events, { limit: HOMEPAGE_EVENTS_PREVIEW_LIMIT });
-  const nextMobileEvent = upcomingEvents.slice(0, 1);
+  // Startseiten-Termine: alle kommenden Veranstaltungen mit Status "Bestätigt", ohne Begrenzung.
+  // Die vollstaendige Uebersicht auf /veranstaltungen bleibt davon unberuehrt.
+  const upcomingEvents = getUpcomingEvents(cms.site.events, { status: 'confirmed' });
   const visibleNewsItems = getVisibleHomeNewsItems(home.newsItems, 3);
   const savedMessage = getSavedMessage(params?.homeSaved);
   const layoutSettings = home.displaySettings;
@@ -604,14 +557,9 @@ export default async function HomePage({
                 </div>
                 <div className="flex flex-col gap-10 sm:gap-12">
                   {upcomingEvents.length ? (
-                    <>
-                      <div className="md:hidden" style={{ gap: `${layoutSettings.cardGap}px` }}>
-                        {nextMobileEvent.map((event) => <HomeEventPreviewCard key={event.id} event={event} imageHeight={layoutSettings.eventImageHeight} />)}
-                      </div>
-                      <div className={cn('hidden', getDesktopPreviewGridClasses(upcomingEvents.length))} style={{ gap: `${layoutSettings.cardGap}px` }}>
-                        {upcomingEvents.map((event) => <HomeEventPreviewCard key={event.id} event={event} imageHeight={layoutSettings.eventImageHeight} alignInGrid />)}
-                      </div>
-                    </>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3" style={{ gap: `${layoutSettings.cardGap}px` }}>
+                      {upcomingEvents.map((event) => <HomeEventPreviewCard key={event.id} event={event} imageHeight={layoutSettings.eventImageHeight} />)}
+                    </div>
                   ) : (
                     <div className="rounded-[1.7rem] border border-dashed border-white/15 bg-[linear-gradient(180deg,rgba(18,12,9,0.86)_0%,rgba(9,6,4,0.76)_100%)] px-6 py-7 text-[#ead9c5]">
                       <p className="body-copy whitespace-pre-line">{home.eventsEmptyText}</p>
@@ -636,7 +584,8 @@ export default async function HomePage({
                   {home.newsSectionIntro ? <p className="body-copy mt-4 whitespace-pre-line text-[#ecdbca]">{home.newsSectionIntro}</p> : null}
                 </div>
                 {visibleNewsItems.length ? (
-                  <div className={cn(getPreviewGridClasses(visibleNewsItems.length), visibleNewsItems.length === 1 ? 'items-start' : '')} style={{ gap: `${layoutSettings.cardGap}px` }}>
+                  // News untereinander: eine Karte pro Zeile in voller Inhaltsbreite, auf allen Bildschirmgroessen.
+                  <div className="grid grid-cols-1" style={{ gap: `${layoutSettings.cardGap}px` }}>
                     {visibleNewsItems.map((item) => <HomeNewsPreviewCard key={item.id} item={item} imageHeight={layoutSettings.newsImageHeight} />)}
                   </div>
                 ) : (
