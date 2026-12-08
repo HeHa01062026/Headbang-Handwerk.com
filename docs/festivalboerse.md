@@ -20,6 +20,9 @@ wäre eine separate Zugriffskontrolle nötig.
 - `app/boerse/boerse.css` – Börsenstile im Vereinsdesign, auf `.boerse-app` begrenzt.
 - `lib/boerse/firebase-board.ts` – Firebase Authentication (E-Mail/Passwort) und
   Cloud Firestore über das gebündelte `firebase`-Web-SDK.
+- `lib/boerse/profile.ts` – reine Hilfsfunktionen für Anzeigename, Alter in
+  vollendeten Jahren, Berufserfahrung und das abgeleitete öffentliche Profil
+  (getestet in `tests/boerse.test.ts`).
 - `lib/boerse/firebase-config.ts` – öffentliche Web-App-Konfiguration aus
   `NEXT_PUBLIC_FIREBASE_*`-Variablen (siehe `.env.example`).
 - `docs/boerse-rules.fragment` – Firestore-Regelfragment der Börse.
@@ -70,6 +73,46 @@ Firebase-Konsole. Die Adminansicht moderiert Einträge und Meldungen.
 Konto-Löschung und automatischer Ablauf von Angebotsfristen sind in dieser
 Ausbaustufe offen. Die Abfragen sind je Liste auf 100 Datensätze begrenzt.
 
+## Privatkonten und Fachkräfteeinträge
+
+Privatpersonen hinterlegen beim Vervollständigen ihres Kontos Vorname,
+Nachname und Geburtsdatum (Pflicht) sowie optional den erlernten Beruf und das
+Berufseinstiegsjahr („Im Beruf seit“). Die Angaben sind später unter „Konto“
+bearbeitbar; bestehende Privatkonten behalten Konto und Einträge und tragen die
+neuen Angaben dort nach. Der Anzeigename wird aus Vor- und Nachname abgeleitet
+und beim Speichern des Kontos in die eigenen Einträge übernommen.
+
+- `boerseUsers/{uid}` ist das geschützte Kontoprofil und nur für den
+  Kontoinhaber lesbar. **Nur hier** liegt das Geburtsdatum; es wird weder in
+  Börseneinträge kopiert noch an deren Betrachter ausgeliefert.
+- `boerseProfiles/{uid}` enthält die abgeleiteten Angaben, die über
+  freigegebene Fachkräfteeinträge sichtbar sind: Vorname, Nachname, Alter in
+  vollendeten Jahren, erlernter Beruf und Berufseinstiegsjahr. Lesbar sind sie
+  für den Kontoinhaber, freigegebene Organisationen und die Moderation;
+  schreiben darf nur der Kontoinhaber, und die Werte müssen zum Kontoprofil
+  passen. Das Alter wird vom Client des Kontoinhabers aktualisiert (beim
+  Speichern des Kontos und bei jedem Öffnen der Börse), damit es nach einem
+  Geburtstag aktuell bleibt. Die Berufserfahrung wird beim Anzeigen aus dem
+  Einstiegsjahr berechnet und wegen der Jahresgenauigkeit als „ca. X Jahre“
+  ausgewiesen.
+
+Im Fachkräfte-Editor und in der Vorschau sind diese Kontoangaben
+schreibgeschützt eingeblendet. Das Freitextfeld heißt „Zu meiner Person“
+(vorher „Fähigkeiten und Erfahrung“, gespeicherte Texte bleiben im Feld
+`description` erhalten). Profilüberschrift, Ort oder Region, Gewerk,
+Einsatzart, Verfügbarkeit und die Freigabe bleiben wie gehabt nutzbar.
+
+## Eigene Einträge löschen
+
+Unter „Meine Einträge“ gibt es neben Vorschau, Bearbeiten und Archivieren den
+Button „Löschen“ – auch für Entwürfe und archivierte Einträge. Vor dem Löschen
+erscheint eine Bestätigung mit dem Titel des Eintrags („Abbrechen“ /
+„Endgültig löschen“); Fehler werden direkt im Dialog angezeigt. Löschen darf
+laut Firestore-Regel nur der im Eintrag gespeicherte Ersteller. Verknüpfte
+Unterhaltungen (Bewerbungen, Angebote, Anfragen in `boerseThreads`) bleiben
+erhalten: Der Ersteller markiert sie vor dem Löschen mit `entryDeleted`, im
+Postfach beider Seiten erscheint der Hinweis „Eintrag gelöscht“.
+
 ## Abnahme vor dem Deployment
 
 Zuerst im Emulator oder einem separaten Testprojekt testen. Regeln und Anwendung
@@ -96,6 +139,20 @@ erst abgestimmt ins richtige Firebase-/Vercel-Vereinsprojekt einspielen.
 - Prüfen, dass eine Firma ohne Freigabe ihren Entwurf speichern kann, aber keine
   Anzeige aktiv schaltet. Bei freigegebenen Firmen sind Stellenanzeigen auf
   Ausbildung begrenzt. Festivalveranstalter können alle vier Jobarten einstellen.
+- Löschen prüfen: Als Ersteller einen aktiven Eintrag, einen Entwurf und einen
+  archivierten Eintrag über „Meine Einträge“ endgültig löschen – der Eintrag
+  verschwindet sofort aus Liste und Börse, verknüpfte Unterhaltungen bleiben
+  mit dem Hinweis „Eintrag gelöscht“ erhalten. Mit einem zweiten Konto das
+  Löschen eines fremden Eintrags direkt in Firestore versuchen; der Versuch
+  muss abgewiesen werden.
+- Privatkonto prüfen: Ein bestehendes Privatkonto (nur Anzeigename) meldet
+  sich an, behält Konto und Einträge und trägt unter „Konto“ Vorname, Nachname
+  und Geburtsdatum nach; Beruf und „Im Beruf seit“ bleiben optional. Alter vor
+  und nach dem Geburtstag kontrollieren (Geburtsdatum um den heutigen Tag herum
+  wählen). Mit einem freigegebenen Organisationskonto prüfen, dass im
+  freigegebenen Fachkräfteeintrag nur Name, Alter, Beruf und „ca. X Jahre“
+  Berufserfahrung erscheinen und weder `boerseUsers/{uid}` fremder Konten noch
+  ein Geburtsdatum in `boerseProfiles/{uid}` oder im Eintrag lesbar sind.
 - Moderation, Meldung, Archivierung, Suchfilter und mobile Ansicht prüfen.
   Abschließend den bestehenden Vereins-Build (`npm run build`) und die
   vorhandenen Tests (`npm test`) ausführen.

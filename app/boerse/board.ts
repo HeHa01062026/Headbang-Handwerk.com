@@ -5,7 +5,22 @@
 // Vereinswebsite unberührt bleiben.
 import type { User } from 'firebase/auth';
 import * as db from '@/lib/boerse/firebase-board';
-import type { BoerseAccount, BoerseEntry, BoerseReport, BoerseSection, BoerseThread } from '@/lib/boerse/types';
+import {
+  canDeleteEntry,
+  completedYears,
+  experienceLabel,
+  experienceYears,
+  normalizePrivateProfile,
+  validatePrivateProfile,
+} from '@/lib/boerse/profile';
+import type {
+  BoerseAccount,
+  BoerseEntry,
+  BoersePublicProfile,
+  BoerseReport,
+  BoerseSection,
+  BoerseThread,
+} from '@/lib/boerse/types';
 
 type FormValues = Record<string, string>;
 type SubmitHandler = (form: FormValues, formEl: HTMLFormElement) => void | Promise<void>;
@@ -81,6 +96,8 @@ export function createBoerseBoard(root: HTMLElement): () => void {
       entries = listings;
       render();
       if (next) {
+        // Abgeleitetes Profil (z. B. Alter nach einem Geburtstag) im Hintergrund aktualisieren.
+        db.refreshPublicProfile(next).catch(() => {});
         const conversations = await db.listMessages(next);
         const newReports = next.role === 'Vereinsadmin' ? await db.listReports() : [];
         if (context !== revision) return;
@@ -157,6 +174,50 @@ export function createBoerseBoard(root: HTMLElement): () => void {
     return (
       '<div class="intro"><a class="eyebrow line" href="#start">Festivalbörse</a><h1>' + escape(title) + '</h1><p>' +
       escape(description) + '</p></div>'
+    );
+  }
+
+  const yearOptions = () => {
+    const year = new Date().getFullYear();
+    return Array.from({ length: 81 }, (_, index) => String(year - index));
+  };
+
+  // Formularfelder des Privatkontos (Konto vervollständigen und bearbeiten).
+  function privateFields(initial: Partial<BoerseAccount> = {}) {
+    return (
+      '<div class="two">' +
+      field('Vorname', 'firstName', initial.firstName, 'text', true) +
+      field('Nachname', 'lastName', initial.lastName, 'text', true) +
+      '</div>' +
+      field('Geburtsdatum', 'birthdate', initial.birthdate, 'date', true) +
+      '<p class="note">Dein Geburtsdatum bleibt in deinem geschützten Konto und wird in Einträgen nur als Alter angezeigt.</p>' +
+      '<div class="two">' +
+      field('Erlernter Beruf', 'profession', initial.profession) +
+      select('Im Beruf seit', 'professionSince', yearOptions(), initial.professionSince || '', 'Jahr auswählen') +
+      '</div>'
+    );
+  }
+
+  // Abgeleitete Kontoangaben für eigene Ansichten (Editor und eigene Vorschau).
+  function accountFacts(current: BoerseAccount): BoersePublicProfile | null {
+    if (!current.firstName || !current.lastName || !current.birthdate) return null;
+    const age = completedYears(current.birthdate);
+    return {
+      firstName: current.firstName,
+      lastName: current.lastName,
+      ...(age != null ? { age } : {}),
+      ...(current.profession ? { profession: current.profession } : {}),
+      ...(current.professionSince ? { professionSince: current.professionSince } : {}),
+    };
+  }
+
+  function profileFacts(profile: BoersePublicProfile) {
+    const experience = experienceYears(profile.professionSince);
+    return (
+      '<p><strong>Name</strong> ' + escape(profile.firstName + ' ' + profile.lastName) + '</p>' +
+      (profile.age != null ? '<p><strong>Alter</strong> ' + escape(String(profile.age)) + ' Jahre</p>' : '') +
+      (profile.profession ? '<p><strong>Erlernter Beruf</strong> ' + escape(profile.profession) + '</p>' : '') +
+      (experience != null ? '<p><strong>Berufserfahrung</strong> ' + escape(experienceLabel(experience)) + '</p>' : '')
     );
   }
 
@@ -313,24 +374,66 @@ export function createBoerseBoard(root: HTMLElement): () => void {
       modal(
         'Kontotyp festlegen',
         '<form class="stack">' +
-          field('Anzeigename', 'name', '', 'text', true) +
           select('Kontotyp', 'role', roles, '', 'Rolle auswählen', true) +
+          '<div class="stack" id="role-fields">' + field('Anzeigename', 'name', '', 'text', true) + '</div>' +
           submit('Profil anlegen') +
           '<div>' + button('Abmelden', 'logout') + '</div></form>',
         async (form) => {
-          if (form.name.trim().length < 1 || form.name.trim().length > 80) {
-            notify('Der Anzeigename muss 1 bis 80 Zeichen haben.');
-            return;
+          if (form.role === 'Privatperson') {
+            const personal = normalizePrivateProfile(form);
+            const problem = validatePrivateProfile(personal);
+            if (problem) {
+              notify(problem);
+              return;
+            }
+            await db.createProfile('Privatperson', '', personal);
+          } else {
+            const name = (form.name || '').trim();
+            if (name.length < 1 || name.length > 80) {
+              notify('Der Anzeigename muss 1 bis 80 Zeichen haben.');
+              return;
+            }
+            await db.createProfile(form.role, name);
           }
-          await db.createProfile(form.name, form.role);
           close();
           await sync();
+        }
+      );
+      const roleSelect = $<HTMLSelectElement>('#boerse-modal-content select[name=role]');
+      const holder = $('#role-fields');
+      if (roleSelect && holder) {
+        roleSelect.addEventListener('change', () => {
+          holder.innerHTML =
+            roleSelect.value === 'Privatperson' ? privateFields() : field('Anzeigename', 'name', '', 'text', true);
+        });
+      }
+      return;
+    }
+    if (account.role === 'Privatperson') {
+      const active = account;
+      modal(
+        'Mein Konto',
+        '<form class="stack"><p>' + escape(active.name) + ' · Privatperson</p>' +
+          privateFields(active) +
+          submit('Angaben speichern') +
+          '<div class="actions">' + button('Abmelden', 'logout') + '</div></form>',
+        async (form) => {
+          const personal = normalizePrivateProfile(form);
+          const problem = validatePrivateProfile(personal);
+          if (problem) {
+            notify(problem);
+            return;
+          }
+          await db.savePrivateProfile(personal, active);
+          close();
+          await sync();
+          notify('Konto aktualisiert.');
         }
       );
       return;
     }
     const status =
-      account.role !== 'Privatperson' && account.role !== 'Vereinsadmin'
+      account.role !== 'Vereinsadmin'
         ? '<p>' + (account.approved ? 'Organisation freigegeben.' : 'Deine Organisation wartet auf Freigabe durch den Verein.') + '</p>'
         : '';
     modal(
@@ -382,13 +485,20 @@ export function createBoerseBoard(root: HTMLElement): () => void {
         field('Angebotsfrist', 'deadline', extra.Angebotsfrist, 'date') +
         field('Budgetrahmen', 'budget', extra.Budget),
       dienstleister: () => field('Einsatzgebiet', 'region', extra.Einsatzgebiet) + field('Referenzen', 'references', extra.Referenzen),
-      fachkraefte: () => field('Erlernter Beruf', 'profession', extra.Beruf) + field('Verfügbarkeit', 'available', extra.Verfügbarkeit),
+      fachkraefte: () => field('Verfügbarkeit', 'available', extra.Verfügbarkeit),
     };
+    const facts = personal ? accountFacts(account) : null;
     modal(
       item ? 'Eintrag bearbeiten' : title + ' erstellen',
       '<form class="stack">' +
         field(personal ? 'Profilüberschrift' : 'Titel', 'title', initial.title, 'text', true) +
-        field(personal ? 'Anzeigename' : 'Veranstalter oder Unternehmen', 'name', initial.name || account.name, 'text', true) +
+        (personal
+          ? '<div class="panel stack"><p class="eyebrow">Aus deinem Konto</p>' +
+            (facts
+              ? profileFacts(facts)
+              : '<p>' + escape(account.name) + '</p><p class="note">Vervollständige dein Konto, damit Alter, Beruf und Berufserfahrung angezeigt werden.</p>') +
+            '<p class="note">Diese Angaben kommen aus deinem Konto und sind im Eintrag schreibgeschützt. Du änderst sie unter „Konto“.</p></div>'
+          : field('Veranstalter oder Unternehmen', 'name', initial.name || account.name, 'text', true)) +
         '<div class="two">' +
         field('Ort oder Region', 'place', initial.place, 'text', true) +
         select('Gewerk', 'trade', trades, initial.trade, 'Gewerk auswählen', true) +
@@ -399,7 +509,7 @@ export function createBoerseBoard(root: HTMLElement): () => void {
             ? select('Gesuchte Einsatzart', 'type', [...jobs, 'Suche Ausbildungsplatz'], initial.type)
             : '') +
         '<div class="two">' + special[section]() + '</div><div class="two" id="training" hidden></div>' +
-        area(personal ? 'Fähigkeiten und Erfahrung' : 'Beschreibung', 'description', initial.description) +
+        area(personal ? 'Zu meiner Person' : 'Beschreibung', 'description', initial.description) +
         (personal
           ? '<label class="check"><input type="checkbox" name="visible" ' + (initial.state === 'Aktiv' ? 'checked' : '') +
             '>Profil für Veranstalter und Unternehmen freigeben</label>'
@@ -416,7 +526,7 @@ export function createBoerseBoard(root: HTMLElement): () => void {
         '</form>',
       async (form) => {
         const details: Record<string, string | undefined> = {
-          Beruf: form.profession || form.trainingProfession,
+          Beruf: form.trainingProfession,
           Wunschberuf: form.desired,
           Beginn: form.begin || form.desiredStart,
           Dauer: form.duration,
@@ -435,7 +545,7 @@ export function createBoerseBoard(root: HTMLElement): () => void {
           owner: account!.id,
           section,
           title: form.title.trim(),
-          name: form.name.trim(),
+          name: personal ? account!.name : form.name.trim(),
           place: form.place.trim(),
           trade: form.trade,
           type: form.type || '',
@@ -484,7 +594,7 @@ export function createBoerseBoard(root: HTMLElement): () => void {
     return Boolean(account.approved) && ['Festivalveranstalter', 'Unternehmen'].includes(account.role);
   }
 
-  function detail(item?: BoerseEntry) {
+  async function detail(item?: BoerseEntry) {
     if (!item) return;
     const protectedProfile =
       item.section === 'fachkraefte' && item.owner !== account?.id && !(account?.approved || account?.role === 'Vereinsadmin');
@@ -496,6 +606,11 @@ export function createBoerseBoard(root: HTMLElement): () => void {
       );
       return;
     }
+    const personal = item.section === 'fachkraefte' && !item.demo;
+    let facts: BoersePublicProfile | null = null;
+    if (personal) {
+      facts = account && item.owner === account.id ? accountFacts(account) : await db.getPublicProfile(item.owner);
+    }
     const act = { jobs: 'Bewerben', auftraege: 'Angebot abgeben', dienstleister: 'Anfrage schreiben', fachkraefte: 'Fachkraft anschreiben' }[
       item.section
     ];
@@ -504,8 +619,11 @@ export function createBoerseBoard(root: HTMLElement): () => void {
       '<div class="stack"><div class="badges"><span class="badge">' + escape(item.type || sections[item.section][0]) + '</span>' +
         (item.demo ? '<span class="badge demo">Beispieleintrag</span>' : '') +
         '</div><p>' + escape(item.name) + ' · ' + escape(item.place) + ' · ' + escape(item.trade) +
-        '</p><p class="description">' + escape(item.description) + '</p>' +
+        '</p>' + (facts ? '<div class="panel stack">' + profileFacts(facts) + '</div>' : '') +
+        '<p class="description">' + escape(item.description) + '</p>' +
         Object.entries(item.extra)
+          // Der erlernte Beruf kommt bei Fachkräfteprofilen aus dem Konto.
+          .filter(([key]) => !(personal && key === 'Beruf'))
           .map(([key, value]) => '<p><strong>' + escape(key) + '</strong> ' + escape(value) + '</p>')
           .join('') +
         '<div class="actions">' +
@@ -544,6 +662,34 @@ export function createBoerseBoard(root: HTMLElement): () => void {
     );
   }
 
+  // Bestätigung vor dem endgültigen Löschen; Fehler erscheinen direkt im Dialog.
+  function confirmDelete(item?: BoerseEntry) {
+    if (!item || !account || !canDeleteEntry(account.id, item)) return;
+    modal(
+      'Eintrag löschen',
+      '<form class="stack"><p>Soll der Eintrag <strong>„' + escape(item.title) + '“</strong> endgültig gelöscht werden?</p>' +
+        '<p class="note">Bestehende Unterhaltungen bleiben mit dem Hinweis „Eintrag gelöscht“ erhalten.</p>' +
+        '<p class="form-error" id="delete-error" hidden></p>' +
+        '<div class="actions">' + button('Abbrechen', 'cancel') +
+        '<button class="btn danger" type="submit">Endgültig löschen</button></div></form>',
+      async () => {
+        try {
+          await db.deleteEntry(item, account!);
+        } catch (error) {
+          const errorEl = $('#delete-error');
+          if (errorEl) {
+            errorEl.textContent = errorLabel(error);
+            errorEl.hidden = false;
+          }
+          return;
+        }
+        close();
+        await sync();
+        notify('Eintrag gelöscht.');
+      }
+    );
+  }
+
   function inbox() {
     return (
       intro('Nachrichten', 'Bewerbungen, Angebote und Direktanfragen.') +
@@ -553,7 +699,8 @@ export function createBoerseBoard(root: HTMLElement): () => void {
             .map(
               (m) =>
                 '<article class="panel stack"><p class="eyebrow">' + escape(m.action) + ' · ' +
-                (m.from === account!.id ? 'Gesendet' : 'Eingegangen') + '</p><h3>' + escape(m.title) +
+                (m.from === account!.id ? 'Gesendet' : 'Eingegangen') +
+                (m.entryDeleted ? ' · Eintrag gelöscht' : '') + '</p><h3>' + escape(m.title) +
                 '</h3><p class="description">' + escape(m.text) + '</p>' +
                 (m.price ? '<p>Preisrahmen ' + escape(m.price) + '</p>' : '') +
                 m.replies
@@ -583,6 +730,7 @@ export function createBoerseBoard(root: HTMLElement): () => void {
                 button('Vorschau', 'detail', item.id) +
                 button('Bearbeiten', 'edit', item.id) +
                 (item.state !== 'Archiviert' ? button('Archivieren', 'archive', item.id) : '') +
+                button('Löschen', 'delete', item.id, 'danger') +
                 '</div></article>'
             )
             .join('')
@@ -666,11 +814,13 @@ export function createBoerseBoard(root: HTMLElement): () => void {
     register: () => login(true),
     new: newItem,
     editNew: (section) => editor(section as BoerseSection),
-    detail: (id) => detail(itemById(id)),
+    detail: (id) => void detail(itemById(id)),
     edit: (id) => {
       const item = itemById(id);
       if (item) editor(item.section, item);
     },
+    delete: (id) => confirmDelete(itemById(id)),
+    cancel: close,
     contact: (id) => compose(itemById(id)),
     archive: (id) =>
       void perform(async () => {

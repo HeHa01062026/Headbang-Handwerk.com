@@ -21,6 +21,7 @@ import {
 import {
   addDoc,
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -37,7 +38,16 @@ import {
   type QueryConstraint,
 } from 'firebase/firestore';
 import { firebaseConfig } from './firebase-config';
-import type { BoerseAccount, BoerseEntry, BoerseReport, BoerseRole, BoerseThread } from './types';
+import { buildPublicProfile, displayName } from './profile';
+import type {
+  BoerseAccount,
+  BoerseEntry,
+  BoersePrivateProfile,
+  BoersePublicProfile,
+  BoerseReport,
+  BoerseRole,
+  BoerseThread,
+} from './types';
 
 const APP_NAME = 'headbang-festivalboerse';
 
@@ -119,12 +129,77 @@ export async function refreshUser(): Promise<User | null> {
   return user;
 }
 
-export async function createProfile(name: string, role: string): Promise<void> {
+// Geschütztes Kontodokument einer Privatperson. Das Geburtsdatum bleibt hier
+// und wird nie in Einträge oder das abgeleitete Profil kopiert.
+function privateUserDoc(personal: BoersePrivateProfile): DocumentData {
+  return {
+    name: displayName(personal.firstName, personal.lastName),
+    role: 'Privatperson',
+    firstName: personal.firstName,
+    lastName: personal.lastName,
+    birthdate: personal.birthdate,
+    ...(personal.profession ? { profession: personal.profession } : {}),
+    ...(personal.professionSince ? { professionSince: personal.professionSince } : {}),
+  };
+}
+
+export async function createProfile(role: string, name: string, personal?: BoersePrivateProfile): Promise<void> {
   const user = requireAuth().currentUser;
-  if (!user?.emailVerified || !roles.includes(role as BoerseRole) || !name.trim()) {
+  if (!user?.emailVerified || !roles.includes(role as BoerseRole)) {
     throw Error('Bitte bestätige zuerst deine E-Mail-Adresse.');
   }
+  if (role === 'Privatperson') {
+    if (!personal) throw Error('Die Kontoangaben fehlen.');
+    await setDoc(path('boerseUsers', user.uid), privateUserDoc(personal));
+    await setDoc(path('boerseProfiles', user.uid), { ...buildPublicProfile(personal), updatedAt: serverTimestamp() });
+    return;
+  }
+  if (!name.trim()) throw Error('Bitte gib einen Anzeigenamen an.');
   await setDoc(path('boerseUsers', user.uid), { name: name.trim(), role });
+}
+
+// Aktualisiert Konto und abgeleitetes Profil einer Privatperson und übernimmt
+// den Anzeigenamen in die eigenen Einträge (moderierte bleiben unverändert).
+export async function savePrivateProfile(personal: BoersePrivateProfile, account: BoerseAccount): Promise<void> {
+  const user = requireAuth().currentUser;
+  if (!user || user.uid !== account.id || account.role !== 'Privatperson') {
+    throw Error('Nur das eigene Privatkonto kann bearbeitet werden.');
+  }
+  const record = privateUserDoc(personal);
+  await setDoc(path('boerseUsers', user.uid), record);
+  await setDoc(path('boerseProfiles', user.uid), { ...buildPublicProfile(personal), updatedAt: serverTimestamp() });
+  const own = await rows<BoerseEntry>('boerseEntries', where('owner', '==', user.uid));
+  await Promise.all(
+    own
+      .filter((entry) => entry.state !== 'Ausgeblendet' && !entry.demo && entry.name !== record.name)
+      .map((entry) => updateDoc(path('boerseEntries', entry.id), { name: record.name, updatedAt: serverTimestamp() }))
+  );
+}
+
+// Hält das abgeleitete Profil aktuell, z. B. das Alter nach einem Geburtstag,
+// sobald die Kontoinhaberin oder der Kontoinhaber die Börse öffnet.
+export async function refreshPublicProfile(account: BoerseAccount): Promise<void> {
+  if (account.role !== 'Privatperson' || !account.firstName || !account.lastName || !account.birthdate) return;
+  const desired = buildPublicProfile({
+    firstName: account.firstName,
+    lastName: account.lastName,
+    birthdate: account.birthdate,
+    profession: account.profession,
+    professionSince: account.professionSince,
+  });
+  const existing = await data('boerseProfiles', account.id);
+  const fields: (keyof BoersePublicProfile)[] = ['firstName', 'lastName', 'age', 'profession', 'professionSince'];
+  if (existing && fields.every((key) => (existing[key] ?? null) === (desired[key] ?? null))) return;
+  await setDoc(path('boerseProfiles', account.id), { ...desired, updatedAt: serverTimestamp() });
+}
+
+export async function getPublicProfile(uid: string): Promise<BoersePublicProfile | null> {
+  try {
+    const record = await data('boerseProfiles', uid);
+    return record ? (record as BoersePublicProfile) : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function getAccount(user: User | null): Promise<BoerseAccount | null> {
@@ -143,6 +218,11 @@ export async function getAccount(user: User | null): Promise<BoerseAccount | nul
     name: profile.name as string,
     role: profile.role as BoerseRole,
     approved: approval?.role === profile.role,
+    firstName: profile.firstName as string | undefined,
+    lastName: profile.lastName as string | undefined,
+    birthdate: profile.birthdate as string | undefined,
+    profession: profile.profession as string | undefined,
+    professionSince: profile.professionSince as string | undefined,
   };
 }
 
@@ -169,6 +249,19 @@ export async function saveEntry(entry: BoerseEntry, isEdit: boolean): Promise<vo
 
 export const changeState = (id: string, state: string) =>
   updateDoc(path('boerseEntries', id), { state, updatedAt: serverTimestamp() });
+
+// Löscht einen eigenen Eintrag endgültig. Verknüpfte Unterhaltungen bleiben
+// erhalten und werden vorher als „Eintrag gelöscht“ markiert.
+export async function deleteEntry(entry: BoerseEntry, account: BoerseAccount): Promise<void> {
+  if (entry.owner !== account.id) throw Error('Nur eigene Einträge können gelöscht werden.');
+  const threads = await rows<BoerseThread>('boerseThreads', where('participants', 'array-contains', account.id));
+  await Promise.all(
+    threads
+      .filter((thread) => thread.entryId === entry.id && !thread.entryDeleted)
+      .map((thread) => updateDoc(path('boerseThreads', thread.id), { entryDeleted: true }))
+  );
+  await deleteDoc(path('boerseEntries', entry.id));
+}
 
 export async function listMessages(account: BoerseAccount | null): Promise<BoerseThread[]> {
   if (!account || account.role === 'Vereinsadmin') return [];

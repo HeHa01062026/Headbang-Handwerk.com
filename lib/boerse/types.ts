@@ -9,6 +9,35 @@ export interface BoerseAccount {
   name: string;
   role: BoerseRole;
   approved?: boolean;
+  firstName?: string;
+  lastName?: string;
+  /** Nur im geschützten Kontodokument (boerseUsers), nie in Einträgen. */
+  birthdate?: string;
+  profession?: string;
+  professionSince?: string;
+}
+
+/** Kontoangaben einer Privatperson (geschütztes Kontoprofil in boerseUsers). */
+export interface BoersePrivateProfile {
+  firstName: string;
+  lastName: string;
+  /** ISO-Datum JJJJ-MM-TT; bleibt im geschützten Konto. */
+  birthdate: string;
+  profession?: string;
+  professionSince?: string;
+}
+
+/**
+ * Abgeleitete Angaben in boerseProfiles, die über freigegebene
+ * Fachkräfteeinträge sichtbar sind. Enthält bewusst kein Geburtsdatum,
+ * sondern nur das Alter in vollendeten Jahren.
+ */
+export interface BoersePublicProfile {
+  firstName: string;
+  lastName: string;
+  age?: number;
+  profession?: string;
+  professionSince?: string;
 }
 
 export interface BoerseEntry {
@@ -46,6 +75,8 @@ export interface BoerseThread {
   price: string;
   createdAt?: { seconds?: number } | null;
   replies: BoerseReply[];
+  /** Vom Eigentümer beim Löschen des Eintrags gesetzt; Unterhaltung bleibt erhalten. */
+  entryDeleted?: boolean;
 }
 
 export interface BoerseReport {

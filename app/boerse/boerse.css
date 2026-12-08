@@ -191,6 +191,24 @@
   transform: none;
 }
 
+.boerse-app .btn.danger {
+  border-color: #b3362a;
+  background: color-mix(in srgb, #b3362a 18%, var(--surface));
+  color: #ffb4a8;
+  box-shadow: none;
+}
+
+.boerse-app .btn.danger:hover {
+  border-color: #e05243;
+  background: color-mix(in srgb, #b3362a 30%, var(--surface));
+}
+
+.boerse-app .form-error {
+  font-size: 0.9rem;
+  font-weight: 650;
+  color: #ffb4a8;
+}
+
 /* Hero der Börsen-Startseite */
 .boerse-app .hero {
   margin-top: 20px;

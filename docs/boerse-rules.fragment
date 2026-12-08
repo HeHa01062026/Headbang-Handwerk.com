@@ -32,6 +32,28 @@ function hhText(value, max) {
 function hhOptional(value, max) {
   return value is string && value.size() <= max;
 }
+// Kontodokument einer Organisation: nur Anzeigename und Rolle.
+function hhOrgUser(d) {
+  return d.keys().hasOnly(['name', 'role']) &&
+    hhText(d.name, 80) &&
+    d.role in ['Festivalveranstalter', 'Unternehmen'];
+}
+// Kontodokument einer Privatperson: Vorname, Nachname und Geburtsdatum sind
+// Pflicht, Beruf und Berufseinstiegsjahr optional. Das Geburtsdatum bleibt in
+// diesem nur für den Kontoinhaber lesbaren Dokument. Der Anzeigename wird aus
+// Vor- und Nachname abgeleitet.
+function hhPrivateUser(d) {
+  return d.keys().hasOnly(['name', 'role', 'firstName', 'lastName', 'birthdate', 'profession', 'professionSince']) &&
+    d.keys().hasAll(['name', 'role', 'firstName', 'lastName', 'birthdate']) &&
+    d.role == 'Privatperson' &&
+    hhText(d.firstName, 60) && hhText(d.lastName, 60) &&
+    d.name == d.firstName + ' ' + d.lastName &&
+    d.birthdate is string &&
+    d.birthdate.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])') &&
+    d.birthdate >= '1900-01-01' &&
+    hhOptional(d.get('profession', ''), 140) &&
+    (d.get('professionSince', '') == '' || d.professionSince.matches('(19|20)[0-9]{2}'));
+}
 function hhContact(entry, action) {
   return (entry.section == 'jobs' && action == 'Bewerbung' && hhRole() == 'Privatperson') ||
     (entry.section == 'auftraege' && action == 'Angebot' && hhRole() == 'Unternehmen' && hhOrg()) ||
@@ -74,9 +96,35 @@ function hhMayWriteEntry(e) {
 match /boerseUsers/{uid} {
   allow get: if hhVerified() && request.auth.uid == uid;
   allow create: if hhVerified() && request.auth.uid == uid &&
-    request.resource.data.keys().hasOnly(['name','role']) &&
-    hhText(request.resource.data.name,80) &&
-    request.resource.data.role in ['Festivalveranstalter','Unternehmen','Privatperson'];
+    (hhOrgUser(request.resource.data) || hhPrivateUser(request.resource.data));
+  // Nur Privatpersonen bearbeiten ihr Kontoprofil; die Rolle ist unveränderlich.
+  // Bestehende Privatkonten ohne die neuen Felder tragen sie hierüber nach.
+  allow update: if hhVerified() && request.auth.uid == uid &&
+    request.resource.data.role == resource.data.role &&
+    hhPrivateUser(request.resource.data);
+}
+// Abgeleitete Angaben einer Privatperson (Vorname, Nachname, Alter in
+// vollendeten Jahren, erlernter Beruf, Berufseinstiegsjahr). Sie sind über
+// freigegebene Fachkräfteeinträge sichtbar, enthalten aber nie das
+// Geburtsdatum. Schreiben darf nur der Kontoinhaber, und die Angaben müssen
+// zum eigenen Kontodokument passen.
+match /boerseProfiles/{uid} {
+  function hhOwnerUser() {
+    return get(/databases/$(database)/documents/boerseUsers/$(uid)).data;
+  }
+  allow get: if hhVerified() && (request.auth.uid == uid || hhOrg() || hhAdmin());
+  allow create, update: if hhVerified() && request.auth.uid == uid &&
+    hhOwnerUser().role == 'Privatperson' &&
+    request.resource.data.keys().hasOnly(['firstName', 'lastName', 'age', 'profession', 'professionSince', 'updatedAt']) &&
+    request.resource.data.keys().hasAll(['firstName', 'lastName', 'updatedAt']) &&
+    request.resource.data.firstName == hhOwnerUser().firstName &&
+    request.resource.data.lastName == hhOwnerUser().lastName &&
+    request.resource.data.get('profession', '') == hhOwnerUser().get('profession', '') &&
+    request.resource.data.get('professionSince', '') == hhOwnerUser().get('professionSince', '') &&
+    (!('age' in request.resource.data) ||
+      (request.resource.data.age is int && request.resource.data.age >= 0 && request.resource.data.age <= 130)) &&
+    request.resource.data.updatedAt == request.time;
+  allow delete: if hhVerified() && request.auth.uid == uid;
 }
 match /boerseApprovals/{uid} {
   allow get: if hhVerified() && request.auth.uid == uid;
@@ -102,6 +150,9 @@ match /boerseEntries/{id} {
       request.resource.data.updatedAt == request.time &&
       (request.resource.data.state != 'Aktiv' || resource.data.section == 'fachkraefte' ||
         get(/databases/$(database)/documents/boerseApprovals/$(resource.data.owner)).data.role in ['Festivalveranstalter','Unternehmen']));
+  // Löschen darf nur der in Firestore gespeicherte Ersteller – in jedem
+  // Status, auch für Entwürfe und archivierte Einträge.
+  allow delete: if hhVerified() && resource.data.owner == request.auth.uid;
 }
 match /boerseThreads/{threadId} {
   function hhNewThread() {
@@ -115,6 +166,12 @@ match /boerseThreads/{threadId} {
   }
   allow read: if hhVerified() && request.auth.uid in resource.data.participants;
   allow create: if hhVerified() && hhNewThread();
+  // Vor dem Löschen eines Eintrags markiert dessen Ersteller die verknüpften
+  // Unterhaltungen; die Unterhaltungen selbst bleiben erhalten.
+  allow update: if hhVerified() && request.auth.uid in resource.data.participants &&
+    request.resource.data.diff(resource.data).affectedKeys().hasOnly(['entryDeleted']) &&
+    request.resource.data.entryDeleted == true &&
+    get(/databases/$(database)/documents/boerseEntries/$(resource.data.entryId)).data.owner == request.auth.uid;
   match /replies/{replyId} {
     function hhParticipant() {
       return hhVerified() && request.auth.uid in
