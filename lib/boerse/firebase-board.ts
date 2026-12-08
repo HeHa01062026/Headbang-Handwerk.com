@@ -41,7 +41,7 @@ import {
 } from 'firebase/firestore';
 import { deleteObject, getBlob, getStorage, ref, uploadBytes } from 'firebase/storage';
 import { firebaseConfig } from './firebase-config';
-import { buildOrgDisplayName, entryDisplayName, validateImageFile } from './profile';
+import { accountFromSnapshots, buildOrgDisplayName, entryDisplayName, validateImageFile } from './profile';
 import type {
   BoerseAccount,
   BoerseEntry,
@@ -86,6 +86,22 @@ function requireAuth(): Auth {
   const auth = getAuthService();
   if (!auth) throw Error('Die Firebase-Web-App-Konfiguration fehlt.');
   return auth;
+}
+
+// Diagnose fehlgeschlagener Firestore-Zugriffe. Protokolliert werden bewusst
+// nur der Vorgang, der Collection-Name und der Firebase-Fehlercode – keine
+// Nutzerdaten, Dokument-IDs oder Fehlermeldungstexte.
+export type BoerseLoadFailure = { operation: string; collection: string; code: string; scope?: string };
+
+const firebaseErrorCode = (error: unknown): string =>
+  typeof error === 'object' && error !== null && 'code' in error
+    ? String((error as { code?: unknown }).code)
+    : 'unknown';
+
+function logLoadFailure(operation: string, collection: string, error: unknown, scope?: string): BoerseLoadFailure {
+  const code = firebaseErrorCode(error);
+  console.error('Festivalbörse: ' + operation + ' – Collection „' + collection + '“ – Fehlercode „' + code + '“');
+  return { operation, collection, code, ...(scope ? { scope } : {}) };
 }
 
 export function watch(change: (user: User | null) => void): () => void {
@@ -216,39 +232,58 @@ export async function savePrivateProfile(personal: BoersePrivateProfile, account
 
 export async function getAccount(user: User | null): Promise<BoerseAccount | null> {
   if (!user?.emailVerified) return null;
-  const [profile, admin] = await Promise.all([data('boerseUsers', user.uid), data('boerseAdmins', user.uid)]);
-  if (admin?.enabled === true) {
-    return { id: user.uid, name: (profile?.name as string) || 'Vereinsadmin', role: 'Vereinsadmin' };
+  // Zugriffe getrennt prüfen: Nur wenn das eigene Profil nicht gelesen werden
+  // kann, scheitert der Kontoaufbau. Der Adminstatus ist eine Zusatzabfrage –
+  // schlägt sie fehl, gilt das Konto als Nicht-Admin und das geladene Profil
+  // bleibt vollständig nutzbar.
+  let profile: DocumentData | undefined;
+  try {
+    profile = await data('boerseUsers', user.uid);
+  } catch (error) {
+    logLoadFailure('Eigenes Profil lesen', 'boerseUsers', error);
+    throw error;
   }
-  if (!profile) return null;
-  return {
-    id: user.uid,
-    name: profile.name as string,
-    role: profile.role as BoerseRole,
-    firstName: profile.firstName as string | undefined,
-    lastName: profile.lastName as string | undefined,
-    profession: profile.profession as string | undefined,
-    professionSince: profile.professionSince as string | undefined,
-    orgName: profile.orgName as string | undefined,
-    legalForm: profile.legalForm as string | undefined,
-  };
+  let admin: DocumentData | undefined;
+  try {
+    admin = await data('boerseAdmins', user.uid);
+  } catch (error) {
+    logLoadFailure('Adminstatus lesen', 'boerseAdmins', error);
+    admin = undefined;
+  }
+  return accountFromSnapshots(user.uid, profile, admin);
 }
 
 const orgRoles: BoerseRole[] = ['Festivalveranstalter', 'Unternehmen'];
 
-export async function listEntries(account: BoerseAccount | null): Promise<BoerseEntry[]> {
+export type BoerseEntriesResult = { entries: BoerseEntry[]; failures: BoerseLoadFailure[] };
+
+export async function listEntries(account: BoerseAccount | null): Promise<BoerseEntriesResult> {
   const active = where('state', '==', 'Aktiv');
   const groups = ['jobs', 'auftraege', 'dienstleister'];
   // Fachkräfteprofile sind rollenbasiert für Organisationen und die
   // Moderation sichtbar; eine manuelle Vereinsfreigabe gibt es nicht mehr.
   if (account && (orgRoles.includes(account.role) || account.role === 'Vereinsadmin')) groups.push('fachkraefte');
+  // Jede Abfrage einzeln absichern: Scheitert eine (z. B. mangels
+  // Berechtigung), bleiben die übrigen Bereiche und das Konto nutzbar; der
+  // Fehler wird protokolliert und dem betroffenen Bereich zugeordnet.
+  const failures: BoerseLoadFailure[] = [];
+  const guarded = (operation: string, scope: string, load: Promise<BoerseEntry[]>) =>
+    load.catch((error) => {
+      failures.push(logLoadFailure(operation, 'boerseEntries', error, scope));
+      return [] as BoerseEntry[];
+    });
   const lists = await Promise.all([
-    ...groups.map((section) => rows<BoerseEntry>('boerseEntries', active, where('section', '==', section))),
-    ...(account ? [rows<BoerseEntry>('boerseEntries', where('owner', '==', account.id))] : []),
-    ...(account?.role === 'Vereinsadmin' ? [rows<BoerseEntry>('boerseEntries')] : []),
+    ...groups.map((section) =>
+      guarded('Aktive Einträge laden', section, rows<BoerseEntry>('boerseEntries', active, where('section', '==', section)))
+    ),
+    ...(account
+      ? [guarded('Eigene Einträge laden', 'eigene', rows<BoerseEntry>('boerseEntries', where('owner', '==', account.id)))]
+      : []),
+    ...(account?.role === 'Vereinsadmin' ? [guarded('Alle Einträge laden', 'alle', rows<BoerseEntry>('boerseEntries'))] : []),
   ]);
   const unique = new Map(lists.flat().map((entry) => [entry.id, entry]));
-  return [...unique.values()].sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
+  const entries = [...unique.values()].sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
+  return { entries, failures };
 }
 
 export async function saveEntry(entry: BoerseEntry, isEdit: boolean): Promise<void> {
@@ -301,16 +336,21 @@ export async function getEntryContact(entryId: string): Promise<string | null> {
 
 export async function listMessages(account: BoerseAccount | null): Promise<BoerseThread[]> {
   if (!account || account.role === 'Vereinsadmin') return [];
-  const threads = await rows<BoerseThread>('boerseThreads', where('participants', 'array-contains', account.id));
-  const sorted = threads.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-  return Promise.all(
-    sorted.map(async (thread) => {
-      const replies = await getDocs(
-        query(collection(path('boerseThreads', thread.id), 'replies'), orderBy('createdAt'), limit(100))
-      );
-      return { ...thread, replies: replies.docs.map((item) => item.data() as BoerseThread['replies'][number]) };
-    })
-  );
+  try {
+    const threads = await rows<BoerseThread>('boerseThreads', where('participants', 'array-contains', account.id));
+    const sorted = threads.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+    return await Promise.all(
+      sorted.map(async (thread) => {
+        const replies = await getDocs(
+          query(collection(path('boerseThreads', thread.id), 'replies'), orderBy('createdAt'), limit(100))
+        );
+        return { ...thread, replies: replies.docs.map((item) => item.data() as BoerseThread['replies'][number]) };
+      })
+    );
+  } catch (error) {
+    logLoadFailure('Nachrichten laden', 'boerseThreads', error);
+    throw error;
+  }
 }
 
 export function startThread(
@@ -343,7 +383,14 @@ export function replyTo(id: string, text: string, account: BoerseAccount) {
   });
 }
 
-export const listReports = () => rows<BoerseReport>('boerseReports');
+export async function listReports(): Promise<BoerseReport[]> {
+  try {
+    return await rows<BoerseReport>('boerseReports');
+  } catch (error) {
+    logLoadFailure('Meldungen laden', 'boerseReports', error);
+    throw error;
+  }
+}
 export const reportEntry = (item: BoerseEntry, reason: string, account: BoerseAccount) =>
   addDoc(collection(getDb(), 'boerseReports'), {
     entryId: item.id,

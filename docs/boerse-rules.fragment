@@ -80,7 +80,7 @@ function hhNotDeleting() {
 }
 function hhEntryValid(e) {
   let x = e.extra;
-  return e.keys().hasOnly(['section','owner','title','name','place','trade','type','description','state','extra','updatedAt','fullName']) &&
+  return e.keys().hasOnly(['section','owner','title','name','place','trade','type','description','state','extra','updatedAt','fullName','photo']) &&
     e.keys().hasAll(['section','owner','title','name','place','trade','type','description','state','extra','updatedAt']) &&
     e.owner == request.auth.uid &&
     hhText(e.title,140) && hhText(e.name,140) && hhText(e.place,140) &&

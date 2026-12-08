@@ -59,6 +59,10 @@ const permissions: Record<string, BoerseSection[]> = {
 const escape = (s: unknown) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 
+function firebaseErrorCode(error: unknown): string {
+  return typeof error === 'object' && error && 'code' in error ? String((error as { code?: unknown }).code) : '';
+}
+
 function errorLabel(error: unknown): string {
   const labels: Record<string, string> = {
     'auth/invalid-email': 'Bitte gib eine gültige E-Mail-Adresse ein.',
@@ -70,8 +74,7 @@ function errorLabel(error: unknown): string {
     'permission-denied': 'Für diese Aktion fehlt die Freigabe. Prüfe dein Konto und die Börsen-Berechtigungen.',
     unavailable: 'Die Datenbank ist gerade nicht erreichbar.',
   };
-  const code = typeof error === 'object' && error && 'code' in error ? String((error as { code?: unknown }).code) : '';
-  return labels[code] || 'Die Aktion konnte nicht abgeschlossen werden.';
+  return labels[firebaseErrorCode(error)] || 'Die Aktion konnte nicht abgeschlossen werden.';
 }
 
 export function createBoerseBoard(root: HTMLElement): () => void {
@@ -82,6 +85,11 @@ export function createBoerseBoard(root: HTMLElement): () => void {
   let entries: BoerseEntry[] = [];
   let messages: BoerseThread[] = [];
   let reports: BoerseReport[] = [];
+  // Fehlgeschlagene Zusatzabfragen: Sie blenden das Konto nicht aus, sondern
+  // erscheinen dort, wo die betroffenen Daten fehlen.
+  let entryFailures: db.BoerseLoadFailure[] = [];
+  let messagesFailedCode: string | null = null;
+  let reportsFailedCode: string | null = null;
   let revision = 0;
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
   let query = { text: '', place: '', trade: '', type: '', start: '', sector: '' };
@@ -95,26 +103,53 @@ export function createBoerseBoard(root: HTMLElement): () => void {
     entries = [];
     messages = [];
     reports = [];
+    entryFailures = [];
+    messagesFailedCode = null;
+    reportsFailedCode = null;
     render();
+    if (!db.configured) return;
+    // Konto zuerst und getrennt laden: Kann das eigene Profil gelesen werden,
+    // zeigt die Oberfläche „Mein Konto“ – auch wenn eine weitere
+    // Börsenabfrage (Einträge, Nachrichten, Meldungen) fehlschlägt. Eine
+    // erneute Profilanlage wird dann nicht angeboten.
+    let next: BoerseAccount | null = null;
     try {
-      if (!db.configured) return;
-      const next = await db.getAccount(user);
-      const listings = await db.listEntries(next);
-      if (context !== revision) return;
-      account = next;
-      entries = listings;
-      render();
-      if (next) {
-        const conversations = await db.listMessages(next);
-        const newReports = next.role === 'Vereinsadmin' ? await db.listReports() : [];
-        if (context !== revision) return;
-        messages = conversations;
-        reports = newReports;
-        render();
-      }
+      next = await db.getAccount(user);
     } catch (error) {
       if (context === revision) notify(errorLabel(error));
+      return;
     }
+    if (context !== revision) return;
+    account = next;
+    render();
+    const result = await db.listEntries(next);
+    if (context !== revision) return;
+    entries = result.entries;
+    entryFailures = result.failures;
+    render();
+    if (!next) return;
+    let conversations: BoerseThread[] = [];
+    let failedMessages: string | null = null;
+    try {
+      conversations = await db.listMessages(next);
+    } catch (error) {
+      failedMessages = firebaseErrorCode(error) || 'unknown';
+    }
+    let newReports: BoerseReport[] = [];
+    let failedReports: string | null = null;
+    if (next.role === 'Vereinsadmin') {
+      try {
+        newReports = await db.listReports();
+      } catch (error) {
+        failedReports = firebaseErrorCode(error) || 'unknown';
+      }
+    }
+    if (context !== revision) return;
+    messages = conversations;
+    messagesFailedCode = failedMessages;
+    reports = newReports;
+    reportsFailedCode = failedReports;
+    render();
   }
 
   // Rollenbasierte Sichtbarkeit (ohne manuelle Vereinsfreigabe):
@@ -131,6 +166,19 @@ export function createBoerseBoard(root: HTMLElement): () => void {
           account?.role === 'Vereinsadmin')
     );
   const data = (name: string, value: string) => ' data-' + name + '="' + escape(value) + '"';
+  // Fehleranzeige am betroffenen Inhalt: Das Konto und die übrigen Bereiche
+  // bleiben nutzbar; angezeigt werden nur eine kurze Erklärung und der
+  // Firebase-Fehlercode der gescheiterten Abfrage.
+  const failurePanel = (text: string, code: string) =>
+    '<div class="panel">' + escape(text) + ' (Fehlercode: ' + escape(code) + ')</div>';
+  const entryFailure = (scope: string) => entryFailures.find((failure) => failure.scope === scope);
+  function sectionFailurePanel(view: string) {
+    const scopes = view === 'suche' ? Object.keys(sections) : [view];
+    const failure = entryFailures.find((item) => item.scope && scopes.includes(item.scope));
+    return failure
+      ? failurePanel('Die Einträge dieses Bereichs konnten nicht geladen werden. Dein Konto ist davon nicht betroffen.', failure.code)
+      : '';
+  }
   const button = (text: string, action: string, value = '', style = 'light') =>
     '<button type="button" class="btn ' + style + '"' + data('action', action) + data('value', value) + '>' + escape(text) + '</button>';
   const option = (text: string, val = text, selected = '') =>
@@ -246,6 +294,7 @@ export function createBoerseBoard(root: HTMLElement): () => void {
         .join('') +
       '</div></section>' +
       '<section class="section"><div class="section-head"><h2>Festivaljobs entdecken</h2><a class="line" href="#jobs?ausbildung">Ausbildungsplätze ansehen</a></div>' +
+      sectionFailurePanel('jobs') +
       cards(allActive().filter((item) => item.section === 'jobs').slice(0, 3)) +
       '</section>'
     );
@@ -282,7 +331,7 @@ export function createBoerseBoard(root: HTMLElement): () => void {
       submit('Filtern') +
       '</form><div class="section-head"><p id="count"></p>' +
       button('Eintrag erstellen', 'new', '', 'dark') +
-      '</div><div id="results"></div></section>'
+      '</div>' + sectionFailurePanel(view) + '<div id="results"></div></section>'
     );
   }
 
@@ -982,7 +1031,9 @@ export function createBoerseBoard(root: HTMLElement): () => void {
     return (
       intro('Nachrichten', 'Bewerbungen, Angebote und Direktanfragen.') +
       '<section class="section">' +
-      (messages.length
+      (messagesFailedCode
+        ? failurePanel('Deine Nachrichten konnten nicht geladen werden. Dein Konto ist davon nicht betroffen.', messagesFailedCode)
+        : messages.length
         ? messages
             .map(
               (m) =>
@@ -1005,10 +1056,14 @@ export function createBoerseBoard(root: HTMLElement): () => void {
 
   function manage() {
     const own = records().filter((item) => item.owner === account!.id);
+    const failure = entryFailure('eigene');
     return (
       intro('Meine Einträge', 'Entwürfe, veröffentlichte Einträge und dein Profil verwalten.') +
       '<section class="section">' +
       button('Eintrag erstellen', 'new', '', 'dark') +
+      (failure
+        ? failurePanel('Deine Einträge konnten nicht geladen werden. Dein Konto ist davon nicht betroffen.', failure.code)
+        : '') +
       (own.length
         ? own
             .map(
@@ -1022,7 +1077,9 @@ export function createBoerseBoard(root: HTMLElement): () => void {
                 '</div></article>'
             )
             .join('')
-        : '<div class="panel">Du hast noch keine Einträge erstellt.</div>') +
+        : failure
+          ? ''
+          : '<div class="panel">Du hast noch keine Einträge erstellt.</div>') +
       '</section>'
     );
   }
@@ -1033,7 +1090,9 @@ export function createBoerseBoard(root: HTMLElement): () => void {
     return (
       intro('Verwaltung', 'Meldungen und Einträge moderieren.') +
       '<section class="section"><h2>Meldungen</h2>' +
-      (reports.length
+      (reportsFailedCode
+        ? failurePanel('Die Meldungen konnten nicht geladen werden.', reportsFailedCode)
+        : reports.length
         ? reports
             .map(
               (r) =>
@@ -1045,6 +1104,9 @@ export function createBoerseBoard(root: HTMLElement): () => void {
             .join('')
         : '<p class="panel">Keine Meldungen vorhanden.</p>') +
       '<h2 class="admin-heading">Einträge</h2>' +
+      (entryFailure('alle')
+        ? failurePanel('Die Einträge konnten nicht vollständig geladen werden.', entryFailure('alle')!.code)
+        : '') +
       allEntries
         .map(
           (item) =>

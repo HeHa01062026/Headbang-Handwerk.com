@@ -2,7 +2,35 @@
 // Geburtsdatum und Alter sind bewusst kein Bestandteil von Konten, Profilen,
 // Stellengesuchen oder Filtern. Vor- und Nachname bleiben privat im Konto und
 // erscheinen nur nach ausdrücklicher Freigabe je Eintrag.
-import type { BoerseEntry, BoersePrivateProfile } from './types';
+import type { BoerseAccount, BoerseEntry, BoersePrivateProfile, BoerseRole } from './types';
+
+/**
+ * Baut das Börsenkonto aus den getrennt geladenen Dokumenten zusammen. Der
+ * Adminstatus ist optional: Konnte boerseAdmins nicht gelesen werden
+ * (undefined), bleibt ein vorhandenes Profil vollständig gültig und die
+ * Oberfläche zeigt „Mein Konto“ – es gibt keine erneute Profilanlage.
+ */
+export function accountFromSnapshots(
+  uid: string,
+  profile: Record<string, unknown> | undefined,
+  admin: Record<string, unknown> | undefined
+): BoerseAccount | null {
+  if (admin?.enabled === true) {
+    return { id: uid, name: (profile?.name as string) || 'Vereinsadmin', role: 'Vereinsadmin' };
+  }
+  if (!profile) return null;
+  return {
+    id: uid,
+    name: profile.name as string,
+    role: profile.role as BoerseRole,
+    firstName: profile.firstName as string | undefined,
+    lastName: profile.lastName as string | undefined,
+    profession: profile.profession as string | undefined,
+    professionSince: profile.professionSince as string | undefined,
+    orgName: profile.orgName as string | undefined,
+    legalForm: profile.legalForm as string | undefined,
+  };
+}
 
 /** Vollständiger Name aus Vor- und Nachname (nur nach ausdrücklicher Freigabe). */
 export const displayName = (firstName: string, lastName: string) =>

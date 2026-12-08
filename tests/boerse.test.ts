@@ -10,6 +10,7 @@ import {
   validateJobPublication,
 } from '@/lib/boerse/jobs';
 import {
+  accountFromSnapshots,
   buildOrgDisplayName,
   canDeleteEntry,
   displayName,
@@ -190,4 +191,28 @@ test('Kontoloeschung verlangt eine frische Anmeldung', () => {
   assert.equal(isFreshLogin(now + 60, now), false);
   assert.equal(isFreshLogin(undefined, now), false);
   assert.equal(isFreshLogin('123', now), false);
+});
+
+// Regression zu „Mein Konto“: Ein bestätigtes Unternehmenskonto mit eigenem
+// boerseUsers-Dokument bleibt gültig, auch wenn die getrennte Zusatzabfrage
+// des Adminstatus (boerseAdmins) fehlschlägt und deshalb undefined liefert.
+test('Unternehmenskonto gilt auch ohne lesbaren Adminstatus', () => {
+  const profile = { name: 'Bühnenbau Muster GmbH', role: 'Unternehmen', orgName: 'Bühnenbau Muster', legalForm: 'GmbH' };
+  const account = accountFromSnapshots('uid-1', profile, undefined);
+  assert.deepEqual(account, {
+    id: 'uid-1',
+    name: 'Bühnenbau Muster GmbH',
+    role: 'Unternehmen',
+    firstName: undefined,
+    lastName: undefined,
+    profession: undefined,
+    professionSince: undefined,
+    orgName: 'Bühnenbau Muster',
+    legalForm: 'GmbH',
+  });
+  // Nur ein fehlendes Profil führt zur Profilanlage („Konto vervollständigen“).
+  assert.equal(accountFromSnapshots('uid-1', undefined, undefined), null);
+  // Ein aktivierter Adminstatus hat weiterhin Vorrang.
+  assert.equal(accountFromSnapshots('uid-1', profile, { enabled: true })?.role, 'Vereinsadmin');
+  assert.equal(accountFromSnapshots('uid-1', profile, { enabled: false })?.role, 'Unternehmen');
 });
