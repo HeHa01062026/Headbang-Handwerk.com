@@ -1,0 +1,253 @@
+// Firestore-Regeln der Festivalbörse (/boerse).
+// Innerhalb von match /databases/{database}/documents einfügen.
+//
+// Hinweis zur Integration: Dieses Repository enthält keine firestore.rules –
+// die Regeln des Vereinsprojekts werden in der Firebase-Konsole bzw. in der
+// dortigen Regelquelle gepflegt. Dieses Fragment dort in den vorhandenen
+// Dokumente-Block einfügen und keine Regeln anderer Vereinsmodule ersetzen.
+// Firestore erlaubt eine Aktion, sobald irgendeine passende Allow-Regel sie
+// gestattet: vorhandene Wildcard-/rekursive Matches daher auf Überlappungen
+// mit boerse*-Collections prüfen. Erlauben sie Zugriffe auf Börsendaten,
+// die Änderung im gemeinsamen Regelwerk klären oder eine getrennte
+// Firestore-Datenbank mit denselben Firebase-Auth-Konten und eigenen Regeln
+// nutzen. Keine produktive Inbetriebnahme mit offenen Regeln.
+function hhVerified() {
+  return request.auth != null && request.auth.token.email_verified == true;
+}
+function hhRole() {
+  return get(/databases/$(database)/documents/boerseUsers/$(request.auth.uid)).data.role;
+}
+function hhAdmin() {
+  return hhVerified() && exists(/databases/$(database)/documents/boerseAdmins/$(request.auth.uid)) &&
+    get(/databases/$(database)/documents/boerseAdmins/$(request.auth.uid)).data.enabled == true;
+}
+// Rollenbasierte Organisationsrechte. Eine manuelle Vereinsfreigabe über
+// boerseApprovals gibt es nicht mehr: Nach E-Mail-Bestätigung und
+// vollständigem Profil gelten sofort die Rechte der gewählten Rolle.
+function hhOrgRole() {
+  return hhVerified() && hhRole() in ['Festivalveranstalter', 'Unternehmen'];
+}
+function hhText(value, max) {
+  return value is string && value.size() > 0 && value.size() <= max;
+}
+function hhOptional(value, max) {
+  return value is string && value.size() <= max;
+}
+// Kontodokument einer Organisation: Anzeigename, Rolle sowie getrennter
+// Organisationsname und freiwillige Rechtsform.
+function hhOrgUser(d) {
+  return d.keys().hasOnly(['name', 'role', 'orgName', 'legalForm']) &&
+    d.keys().hasAll(['name', 'role']) &&
+    hhText(d.name, 170) &&
+    d.role in ['Festivalveranstalter', 'Unternehmen'] &&
+    hhOptional(d.get('orgName', ''), 100) &&
+    hhOptional(d.get('legalForm', ''), 60);
+}
+// Kontodokument einer Privatperson. Anzeigename ist Pflicht; Vor- und
+// Nachname, Beruf und Berufseinstiegsjahr sind optional und nur für den
+// Kontoinhaber lesbar. Geburtsdatum und Alter werden nirgends gespeichert.
+function hhPrivateUser(d) {
+  return d.keys().hasOnly(['name', 'role', 'firstName', 'lastName', 'profession', 'professionSince']) &&
+    d.keys().hasAll(['name', 'role']) &&
+    d.role == 'Privatperson' &&
+    hhText(d.name, 80) &&
+    hhOptional(d.get('firstName', ''), 60) && hhOptional(d.get('lastName', ''), 60) &&
+    hhOptional(d.get('profession', ''), 140) &&
+    (d.get('professionSince', '') == '' || d.professionSince.matches('(19|20)[0-9]{2}'));
+}
+// Kontaktberechtigung je Bereich (Postfach und freiwillige Kontaktadresse),
+// rein rollenbasiert und ohne manuelle Kontofreigabe.
+function hhMayContact(entry) {
+  return (entry.section == 'jobs' && hhRole() == 'Privatperson') ||
+    (entry.section == 'auftraege' && hhRole() == 'Unternehmen') ||
+    (entry.section == 'dienstleister' && hhRole() == 'Festivalveranstalter') ||
+    (entry.section == 'fachkraefte' && hhOrgRole());
+}
+function hhContact(entry, action) {
+  return hhMayContact(entry) &&
+    ((entry.section == 'jobs' && action == 'Bewerbung') ||
+      (entry.section == 'auftraege' && action == 'Angebot') ||
+      (entry.section == 'dienstleister' && action == 'Anfrage') ||
+      (entry.section == 'fachkraefte' && action == 'Direktnachricht'));
+}
+function hhUserDoc() {
+  return get(/databases/$(database)/documents/boerseUsers/$(request.auth.uid)).data;
+}
+// Während einer laufenden Kontolöschung (deleting-Markierung, nur über das
+// Admin SDK gesetzt) sind keine neuen Einträge oder Kontaktadressen möglich.
+function hhNotDeleting() {
+  return hhUserDoc().get('deleting', false) != true;
+}
+function hhEntryValid(e) {
+  let x = e.extra;
+  return e.keys().hasOnly(['section','owner','title','name','place','trade','type','description','state','extra','updatedAt','fullName','photo']) &&
+    e.keys().hasAll(['section','owner','title','name','place','trade','type','description','state','extra','updatedAt']) &&
+    e.owner == request.auth.uid &&
+    hhText(e.title,140) && hhText(e.name,140) && hhText(e.place,140) &&
+    e.trade in ['Elektrotechnik','Bühnenbau','Veranstaltungstechnik','Logistik','Sanitär','Gastronomie','Sonstiges'] &&
+    hhText(e.description,1600) &&
+    e.state in ['Entwurf','Aktiv','Archiviert','Besetzt','Vergeben'] &&
+    (e.state != 'Besetzt' || e.section == 'jobs') &&
+    (e.state != 'Vergeben' || e.section == 'auftraege') &&
+    (!('fullName' in e) || (e.fullName is bool && e.section == 'fachkraefte')) &&
+    (!('photo' in e) || (e.photo is bool && e.section == 'fachkraefte')) &&
+    x is map && x.keys().hasOnly(['Beruf','Wunschberuf','Beginn','Dauer','Vergütung','VergütungVon','VergütungBis','VergütungEinheit','VergütungAusnahme','Arbeitszeitmodell','Praktikumsart','Bewerbungsweg','Bewerbungsfrist','Zeitraum','Angebotsfrist','Budget','Einsatzgebiet','Referenzen','Verfügbarkeit','Voraussetzungen','Gesuchte Qualifikation','Im Beruf seit']) &&
+    hhOptional(x.get('Beruf',''),140) && hhOptional(x.get('Wunschberuf',''),140) &&
+    hhOptional(x.get('Beginn',''),140) && hhOptional(x.get('Dauer',''),140) &&
+    hhOptional(x.get('Vergütung',''),140) &&
+    hhOptional(x.get('VergütungVon',''),40) && hhOptional(x.get('VergütungBis',''),40) &&
+    (x.get('VergütungEinheit','') == '' || x.get('VergütungEinheit','') in ['€ pro Stunde','€ pro Monat','€ pro Jahr']) &&
+    hhOptional(x.get('VergütungAusnahme',''),140) &&
+    (x.get('Arbeitszeitmodell','') == '' || x.get('Arbeitszeitmodell','') in ['Vollzeit','Teilzeit','Vollzeit oder Teilzeit']) &&
+    (x.get('Praktikumsart','') == '' || x.get('Praktikumsart','') in ['Pflichtpraktikum','Freiwilliges Praktikum']) &&
+    hhOptional(x.get('Bewerbungsweg',''),140) && hhOptional(x.get('Bewerbungsfrist',''),140) &&
+    hhOptional(x.get('Zeitraum',''),140) && hhOptional(x.get('Angebotsfrist',''),140) &&
+    hhOptional(x.get('Budget',''),140) && hhOptional(x.get('Einsatzgebiet',''),140) &&
+    hhOptional(x.get('Referenzen',''),140) && hhOptional(x.get('Verfügbarkeit',''),140) &&
+    hhOptional(x.get('Voraussetzungen',''),140) &&
+    // Freiwillige gesuchte Qualifikation einer Stellenanzeige; Anzeigen ohne
+    // diese Angabe bleiben gültig.
+    (x.get('Gesuchte Qualifikation','') == '' ||
+      (e.section == 'jobs' &&
+        x.get('Gesuchte Qualifikation','') in ['Fachkraft','Quereinstieg möglich','Keine bestimmte Qualifikation erforderlich'])) &&
+    (x.get('Im Beruf seit','') == '' || x.get('Im Beruf seit','').matches('(19|20)[0-9]{2}')) &&
+    e.updatedAt == request.time;
+}
+// Pflichtfelder beim Veröffentlichen einer Stellenanzeige: Beschäftigungsart
+// (bei Praktikum inkl. Praktikumsart), Beginn, Arbeitszeitmodell,
+// Vergütungsangabe (oder „Unvergütet“ nur bei Praktika mit Ausnahme) und
+// Bewerbungsweg. Entwürfe dürfen unvollständig bleiben.
+function hhJobPublishable(e) {
+  let x = e.extra;
+  return hhText(x.get('Beginn',''),140) &&
+    x.get('Arbeitszeitmodell','') in ['Vollzeit','Teilzeit','Vollzeit oder Teilzeit'] &&
+    hhText(x.get('Bewerbungsweg',''),140) &&
+    (e.type != 'Praktikum' || x.get('Praktikumsart','') in ['Pflichtpraktikum','Freiwilliges Praktikum']) &&
+    ((hhText(x.get('VergütungVon',''),40) &&
+        x.get('VergütungEinheit','') in ['€ pro Stunde','€ pro Monat','€ pro Jahr'] &&
+        x.get('VergütungAusnahme','') == '') ||
+      (e.type == 'Praktikum' &&
+        hhText(x.get('VergütungAusnahme',''),140) &&
+        x.get('VergütungVon','') == ''));
+}
+function hhMayWriteEntry(e) {
+  return (e.section == 'jobs' &&
+      (e.type in ['Festanstellung (unbefristet)','Befristete Beschäftigung','Praktikum','Ausbildung'] ||
+        (e.state != 'Aktiv' && e.type in ['Festanstellung','Pflichtpraktikum','Freiwilliges Praktikum','Projektbezogene Anstellung'])) &&
+      (e.type != 'Ausbildung' || (hhText(e.extra.get('Beruf',''),140) && hhText(e.extra.get('Beginn',''),140))) &&
+      (hhRole() in ['Festivalveranstalter', 'Unternehmen']) &&
+      (e.state != 'Aktiv' || hhJobPublishable(e))) ||
+    (e.section == 'auftraege' && e.type == '' && hhRole() == 'Festivalveranstalter') ||
+    (e.section == 'dienstleister' && e.type == '' && hhRole() == 'Unternehmen') ||
+    (e.section == 'fachkraefte' && hhRole() == 'Privatperson' &&
+      e.type in ['','Suche Ausbildungsplatz','Festanstellung (unbefristet)','Befristete Beschäftigung','Praktikum','Ausbildung','Festanstellung','Pflichtpraktikum','Freiwilliges Praktikum','Projektbezogene Anstellung'] &&
+      (e.type != 'Suche Ausbildungsplatz' || hhText(e.extra.get('Wunschberuf',''),140)) &&
+      // Standardmäßig erscheint der Anzeigename; der vollständige Name nur
+      // nach ausdrücklicher Freigabe (fullName) und passend zum Konto.
+      ((e.get('fullName', false) != true && e.name == hhUserDoc().name) ||
+        (e.get('fullName', false) == true &&
+          e.name == hhUserDoc().get('firstName','') + ' ' + hhUserDoc().get('lastName','') &&
+          hhText(hhUserDoc().get('firstName',''),60) && hhText(hhUserDoc().get('lastName',''),60))));
+}
+match /boerseUsers/{uid} {
+  allow get: if hhVerified() && request.auth.uid == uid;
+  allow create: if hhVerified() && request.auth.uid == uid &&
+    (hhOrgUser(request.resource.data) || hhPrivateUser(request.resource.data));
+  // Kontoinhaber bearbeiten ihr Profil; die Rolle ist unveränderlich und die
+  // deleting-Markierung einer laufenden Kontolöschung kann nicht entfernt
+  // werden. Ein früher gespeichertes Geburtsdatum entfällt mit der nächsten
+  // Speicherung.
+  allow update: if hhVerified() && request.auth.uid == uid &&
+    request.resource.data.role == resource.data.role &&
+    resource.data.get('deleting', false) != true &&
+    (hhOrgUser(request.resource.data) || hhPrivateUser(request.resource.data));
+}
+// Freiwillige separate Kontaktadresse eines Eintrags („Zusätzlich per E-Mail
+// erreichbar“). Sie liegt getrennt vom Anzeigendokument und ist nur für den
+// Ersteller, die Moderation und Konten lesbar, die den aktiven Eintrag
+// kontaktieren dürfen. Wird die Option deaktiviert, löscht der Ersteller das
+// Dokument und die Adresse ist nicht mehr abrufbar.
+match /boerseEntryContacts/{entryId} {
+  function hhContactEntry() {
+    return get(/databases/$(database)/documents/boerseEntries/$(entryId)).data;
+  }
+  allow get: if hhVerified() && (
+    hhContactEntry().owner == request.auth.uid ||
+    hhAdmin() ||
+    (hhContactEntry().state == 'Aktiv' && hhMayContact(hhContactEntry())));
+  allow create, update: if hhVerified() && hhNotDeleting() &&
+    request.resource.data.keys().hasOnly(['owner','email']) &&
+    request.resource.data.keys().hasAll(['owner','email']) &&
+    request.resource.data.owner == request.auth.uid &&
+    hhContactEntry().owner == request.auth.uid &&
+    request.resource.data.email is string &&
+    request.resource.data.email.size() <= 200 &&
+    request.resource.data.email.matches('[^@]+@[^@]+\\.[^@]+');
+  allow delete: if hhVerified() && resource.data.owner == request.auth.uid;
+}
+match /boerseAdmins/{uid} {
+  allow get: if hhVerified() && request.auth.uid == uid;
+}
+match /boerseEntries/{id} {
+  allow read: if (resource.data.state == 'Aktiv' &&
+      resource.data.section in ['jobs','auftraege','dienstleister']) ||
+    (hhVerified() && resource.data.owner == request.auth.uid) ||
+    (resource.data.state == 'Aktiv' && resource.data.section == 'fachkraefte' && hhOrgRole()) ||
+    hhAdmin();
+  allow create: if hhVerified() && hhNotDeleting() &&
+    hhEntryValid(request.resource.data) && hhMayWriteEntry(request.resource.data);
+  allow update: if (hhVerified() && hhNotDeleting() &&
+    resource.data.owner == request.auth.uid &&
+    request.resource.data.section == resource.data.section &&
+    resource.data.state != 'Ausgeblendet' &&
+    hhEntryValid(request.resource.data) && hhMayWriteEntry(request.resource.data)) ||
+    (hhAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','updatedAt']) &&
+      resource.data.state in ['Aktiv','Ausgeblendet'] &&
+      request.resource.data.state in ['Aktiv','Ausgeblendet'] &&
+      request.resource.data.updatedAt == request.time);
+  // Löschen darf nur der in Firestore gespeicherte Ersteller – in jedem
+  // Status, auch für Entwürfe und archivierte Einträge.
+  allow delete: if hhVerified() && resource.data.owner == request.auth.uid;
+}
+match /boerseThreads/{threadId} {
+  function hhNewThread() {
+    let v = request.resource.data;
+    let entry = get(/databases/$(database)/documents/boerseEntries/$(v.entryId)).data;
+    return v.keys().hasOnly(['entryId','title','from','fromName','to','participants','action','text','price','createdAt']) &&
+      v.from == request.auth.uid && v.fromName == get(/databases/$(database)/documents/boerseUsers/$(request.auth.uid)).data.name &&
+      v.to != v.from && v.to == entry.owner && v.participants == [v.from,v.to] &&
+      v.title == entry.title && entry.state == 'Aktiv' && hhContact(entry,v.action) &&
+      hhText(v.text,3000) && hhOptional(v.price,140) && v.createdAt == request.time;
+  }
+  allow read: if hhVerified() && request.auth.uid in resource.data.participants;
+  allow create: if hhVerified() && hhNewThread();
+  // Vor dem Löschen eines Eintrags markiert dessen Ersteller die verknüpften
+  // Unterhaltungen; die Unterhaltungen selbst bleiben erhalten.
+  allow update: if hhVerified() && request.auth.uid in resource.data.participants &&
+    request.resource.data.diff(resource.data).affectedKeys().hasOnly(['entryDeleted']) &&
+    request.resource.data.entryDeleted == true &&
+    get(/databases/$(database)/documents/boerseEntries/$(resource.data.entryId)).data.owner == request.auth.uid;
+  match /replies/{replyId} {
+    function hhParticipant() {
+      return hhVerified() && request.auth.uid in
+        get(/databases/$(database)/documents/boerseThreads/$(threadId)).data.participants;
+    }
+    allow read: if hhParticipant();
+    allow create: if hhParticipant() &&
+      request.resource.data.keys().hasOnly(['from','name','text','createdAt']) &&
+      request.resource.data.from == request.auth.uid &&
+      request.resource.data.name == get(/databases/$(database)/documents/boerseUsers/$(request.auth.uid)).data.name &&
+      hhText(request.resource.data.text,3000) && request.resource.data.createdAt == request.time;
+  }
+}
+match /boerseReports/{id} {
+  allow read: if hhAdmin();
+  allow create: if hhVerified() &&
+    request.resource.data.keys().hasOnly(['entryId','title','reason','reporter','status','createdAt']) &&
+    request.resource.data.reporter == request.auth.uid &&
+    request.resource.data.status == 'Offen' && request.resource.data.createdAt == request.time &&
+    hhText(request.resource.data.entryId,140) && hhText(request.resource.data.title,140) &&
+    hhText(request.resource.data.reason,800);
+  allow update: if hhAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+    request.resource.data.status == 'Bearbeitet';
+}

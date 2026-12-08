@@ -1,18 +1,23 @@
 import type { Metadata } from 'next';
-import { Cinzel, Exo_2 } from 'next/font/google';
+import localFont from 'next/font/local';
 import { getCmsContent } from '@/lib/cms/storage';
 import './globals.css';
 
-const cinzel = Cinzel({
-  subsets: ['latin'],
+// Variable Fonts (Latin-Subset), lokal gehostet – Lizenzhinweise in app/fonts/
+const cinzel = localFont({
+  src: './fonts/cinzel-latin-wght.woff2',
   variable: '--font-cinzel',
-  weight: ['600', '700', '800', '900'],
+  weight: '400 900',
+  style: 'normal',
+  display: 'swap',
 });
 
-const exo2 = Exo_2({
-  subsets: ['latin'],
+const exo2 = localFont({
+  src: './fonts/exo2-latin-wght.woff2',
   variable: '--font-exo',
-  weight: ['400', '500', '600', '700', '800'],
+  weight: '100 900',
+  style: 'normal',
+  display: 'swap',
 });
 
 export async function generateMetadata(): Promise<Metadata> {
