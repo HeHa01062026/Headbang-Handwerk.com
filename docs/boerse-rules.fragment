@@ -1,0 +1,141 @@
+// Firestore-Regeln der Festivalbörse (/boerse).
+// Innerhalb von match /databases/{database}/documents einfügen.
+//
+// Hinweis zur Integration: Dieses Repository enthält keine firestore.rules –
+// die Regeln des Vereinsprojekts werden in der Firebase-Konsole bzw. in der
+// dortigen Regelquelle gepflegt. Dieses Fragment dort in den vorhandenen
+// Dokumente-Block einfügen und keine Regeln anderer Vereinsmodule ersetzen.
+// Firestore erlaubt eine Aktion, sobald irgendeine passende Allow-Regel sie
+// gestattet: vorhandene Wildcard-/rekursive Matches daher auf Überlappungen
+// mit boerse*-Collections prüfen. Erlauben sie Zugriffe auf Börsendaten,
+// die Änderung im gemeinsamen Regelwerk klären oder eine getrennte
+// Firestore-Datenbank mit denselben Firebase-Auth-Konten und eigenen Regeln
+// nutzen. Keine produktive Inbetriebnahme mit offenen Regeln.
+function hhVerified() {
+  return request.auth != null && request.auth.token.email_verified == true;
+}
+function hhRole() {
+  return get(/databases/$(database)/documents/boerseUsers/$(request.auth.uid)).data.role;
+}
+function hhAdmin() {
+  return hhVerified() && exists(/databases/$(database)/documents/boerseAdmins/$(request.auth.uid)) &&
+    get(/databases/$(database)/documents/boerseAdmins/$(request.auth.uid)).data.enabled == true;
+}
+function hhOrg() {
+  return hhVerified() && exists(/databases/$(database)/documents/boerseApprovals/$(request.auth.uid)) &&
+    get(/databases/$(database)/documents/boerseApprovals/$(request.auth.uid)).data.role
+      in ['Festivalveranstalter', 'Unternehmen'];
+}
+function hhText(value, max) {
+  return value is string && value.size() > 0 && value.size() <= max;
+}
+function hhOptional(value, max) {
+  return value is string && value.size() <= max;
+}
+function hhContact(entry, action) {
+  return (entry.section == 'jobs' && action == 'Bewerbung' && hhRole() == 'Privatperson') ||
+    (entry.section == 'auftraege' && action == 'Angebot' && hhRole() == 'Unternehmen' && hhOrg()) ||
+    (entry.section == 'dienstleister' && action == 'Anfrage' && hhRole() == 'Festivalveranstalter' && hhOrg()) ||
+    (entry.section == 'fachkraefte' && action == 'Direktnachricht' && hhOrg());
+}
+function hhEntryValid(e) {
+  let x = e.extra;
+  return e.keys().hasOnly(['section','owner','title','name','place','trade','type','description','state','extra','updatedAt']) &&
+    e.keys().hasAll(['section','owner','title','name','place','trade','type','description','state','extra','updatedAt']) &&
+    e.owner == request.auth.uid &&
+    hhText(e.title,140) && hhText(e.name,140) && hhText(e.place,140) &&
+    e.trade in ['Elektrotechnik','Bühnenbau','Veranstaltungstechnik','Logistik','Sanitär','Gastronomie','Sonstiges'] &&
+    hhText(e.description,1600) &&
+    e.state in ['Entwurf','Aktiv','Archiviert','Besetzt','Vergeben'] &&
+    (e.state != 'Besetzt' || e.section == 'jobs') &&
+    (e.state != 'Vergeben' || e.section == 'auftraege') &&
+    x is map && x.keys().hasOnly(['Beruf','Wunschberuf','Beginn','Dauer','Vergütung','Bewerbungsfrist','Zeitraum','Angebotsfrist','Budget','Einsatzgebiet','Referenzen','Verfügbarkeit','Voraussetzungen']) &&
+    hhOptional(x.get('Beruf',''),140) && hhOptional(x.get('Wunschberuf',''),140) &&
+    hhOptional(x.get('Beginn',''),140) && hhOptional(x.get('Dauer',''),140) &&
+    hhOptional(x.get('Vergütung',''),140) && hhOptional(x.get('Bewerbungsfrist',''),140) &&
+    hhOptional(x.get('Zeitraum',''),140) && hhOptional(x.get('Angebotsfrist',''),140) &&
+    hhOptional(x.get('Budget',''),140) && hhOptional(x.get('Einsatzgebiet',''),140) &&
+    hhOptional(x.get('Referenzen',''),140) && hhOptional(x.get('Verfügbarkeit',''),140) &&
+    hhOptional(x.get('Voraussetzungen',''),140) &&
+    e.updatedAt == request.time;
+}
+function hhMayWriteEntry(e) {
+  return (e.section == 'jobs' &&
+      e.type in ['Praktikum','Ausbildung','Projektbezogene Anstellung','Festanstellung'] &&
+      (e.type != 'Ausbildung' || (hhText(e.extra.get('Beruf',''),140) && hhText(e.extra.get('Beginn',''),140))) &&
+      (hhRole() == 'Festivalveranstalter' || (hhRole() == 'Unternehmen' && e.type == 'Ausbildung')) &&
+      (e.state != 'Aktiv' || hhOrg())) ||
+    (e.section == 'auftraege' && e.type == '' && hhRole() == 'Festivalveranstalter' && (e.state != 'Aktiv' || hhOrg())) ||
+    (e.section == 'dienstleister' && e.type == '' && hhRole() == 'Unternehmen' && (e.state != 'Aktiv' || hhOrg())) ||
+    (e.section == 'fachkraefte' && hhRole() == 'Privatperson' &&
+      e.type in ['','Suche Ausbildungsplatz','Praktikum','Ausbildung','Projektbezogene Anstellung','Festanstellung'] &&
+      (e.type != 'Suche Ausbildungsplatz' || hhText(e.extra.get('Wunschberuf',''),140)));
+}
+match /boerseUsers/{uid} {
+  allow get: if hhVerified() && request.auth.uid == uid;
+  allow create: if hhVerified() && request.auth.uid == uid &&
+    request.resource.data.keys().hasOnly(['name','role']) &&
+    hhText(request.resource.data.name,80) &&
+    request.resource.data.role in ['Festivalveranstalter','Unternehmen','Privatperson'];
+}
+match /boerseApprovals/{uid} {
+  allow get: if hhVerified() && request.auth.uid == uid;
+}
+match /boerseAdmins/{uid} {
+  allow get: if hhVerified() && request.auth.uid == uid;
+}
+match /boerseEntries/{id} {
+  allow read: if (resource.data.state == 'Aktiv' &&
+      resource.data.section in ['jobs','auftraege','dienstleister']) ||
+    (hhVerified() && resource.data.owner == request.auth.uid) ||
+    (resource.data.state == 'Aktiv' && resource.data.section == 'fachkraefte' && hhOrg()) ||
+    hhAdmin();
+  allow create: if hhVerified() && hhEntryValid(request.resource.data) && hhMayWriteEntry(request.resource.data);
+  allow update: if (hhVerified() &&
+    resource.data.owner == request.auth.uid &&
+    request.resource.data.section == resource.data.section &&
+    resource.data.state != 'Ausgeblendet' &&
+    hhEntryValid(request.resource.data) && hhMayWriteEntry(request.resource.data)) ||
+    (hhAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','updatedAt']) &&
+      resource.data.state in ['Aktiv','Ausgeblendet'] &&
+      request.resource.data.state in ['Aktiv','Ausgeblendet'] &&
+      request.resource.data.updatedAt == request.time &&
+      (request.resource.data.state != 'Aktiv' || resource.data.section == 'fachkraefte' ||
+        get(/databases/$(database)/documents/boerseApprovals/$(resource.data.owner)).data.role in ['Festivalveranstalter','Unternehmen']));
+}
+match /boerseThreads/{threadId} {
+  function hhNewThread() {
+    let v = request.resource.data;
+    let entry = get(/databases/$(database)/documents/boerseEntries/$(v.entryId)).data;
+    return v.keys().hasOnly(['entryId','title','from','fromName','to','participants','action','text','price','createdAt']) &&
+      v.from == request.auth.uid && v.fromName == get(/databases/$(database)/documents/boerseUsers/$(request.auth.uid)).data.name &&
+      v.to != v.from && v.to == entry.owner && v.participants == [v.from,v.to] &&
+      v.title == entry.title && entry.state == 'Aktiv' && hhContact(entry,v.action) &&
+      hhText(v.text,3000) && hhOptional(v.price,140) && v.createdAt == request.time;
+  }
+  allow read: if hhVerified() && request.auth.uid in resource.data.participants;
+  allow create: if hhVerified() && hhNewThread();
+  match /replies/{replyId} {
+    function hhParticipant() {
+      return hhVerified() && request.auth.uid in
+        get(/databases/$(database)/documents/boerseThreads/$(threadId)).data.participants;
+    }
+    allow read: if hhParticipant();
+    allow create: if hhParticipant() &&
+      request.resource.data.keys().hasOnly(['from','name','text','createdAt']) &&
+      request.resource.data.from == request.auth.uid &&
+      request.resource.data.name == get(/databases/$(database)/documents/boerseUsers/$(request.auth.uid)).data.name &&
+      hhText(request.resource.data.text,3000) && request.resource.data.createdAt == request.time;
+  }
+}
+match /boerseReports/{id} {
+  allow read: if hhAdmin();
+  allow create: if hhVerified() &&
+    request.resource.data.keys().hasOnly(['entryId','title','reason','reporter','status','createdAt']) &&
+    request.resource.data.reporter == request.auth.uid &&
+    request.resource.data.status == 'Offen' && request.resource.data.createdAt == request.time &&
+    hhText(request.resource.data.entryId,140) && hhText(request.resource.data.title,140) &&
+    hhText(request.resource.data.reason,800);
+  allow update: if hhAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+    request.resource.data.status == 'Bearbeitet';
+}

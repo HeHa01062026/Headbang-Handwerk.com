@@ -1,0 +1,828 @@
+// UI-Logik der Festivalbörse, portiert aus der Börsenvorlage (board.mjs).
+// Die Logik ist bewusst nah an der Vorlage gehalten, damit das Verhalten zu den
+// Firestore-Regeln (boerse-rules.fragment) passt. Alle DOM-Zugriffe sind auf
+// das übergebene Wurzelelement begrenzt, damit Navigation und Footer der
+// Vereinswebsite unberührt bleiben.
+import type { User } from 'firebase/auth';
+import * as db from '@/lib/boerse/firebase-board';
+import type { BoerseAccount, BoerseEntry, BoerseReport, BoerseSection, BoerseThread } from '@/lib/boerse/types';
+
+type FormValues = Record<string, string>;
+type SubmitHandler = (form: FormValues, formEl: HTMLFormElement) => void | Promise<void>;
+
+const sections: Record<BoerseSection, [string, string, string]> = {
+  jobs: ['Festivaljobs', 'Finde Praktika, Ausbildungsplätze, Projektstellen und Festanstellungen.', 'Stellenanzeige'],
+  auftraege: ['Aufträge', 'Finde ausgeschriebene Arbeiten rund ums Festival.', 'Auftrag'],
+  dienstleister: ['Dienstleister', 'Finde Unternehmen für Technik, Aufbau und Infrastruktur.', 'Dienstleistung'],
+  fachkraefte: ['Fachkräfte', 'Finde Menschen mit den passenden Fähigkeiten für dein Team.', 'Fachkräfteprofil'],
+};
+const icons: Record<BoerseSection, string> = {
+  jobs: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V4h8v3M3 12c5 4 13 4 18 0"/>',
+  auftraege: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6m-6 5h6"/>',
+  dienstleister: '<path d="M3 21V8l8 4V8l7 4V3h3v18zM7 16h1m4 0h1m4 0h1"/>',
+  fachkraefte: '<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
+};
+const jobs = ['Praktikum', 'Ausbildung', 'Projektbezogene Anstellung', 'Festanstellung'];
+const trades = ['Elektrotechnik', 'Bühnenbau', 'Veranstaltungstechnik', 'Logistik', 'Sanitär', 'Gastronomie', 'Sonstiges'];
+const roles = ['Festivalveranstalter', 'Unternehmen', 'Privatperson'];
+const permissions: Record<string, BoerseSection[]> = {
+  Festivalveranstalter: ['jobs', 'auftraege'],
+  Unternehmen: ['jobs', 'dienstleister'],
+  Privatperson: ['fachkraefte'],
+  Vereinsadmin: [],
+};
+
+const escape = (s: unknown) =>
+  String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+
+function errorLabel(error: unknown): string {
+  const labels: Record<string, string> = {
+    'auth/invalid-email': 'Bitte gib eine gültige E-Mail-Adresse ein.',
+    'auth/invalid-credential': 'E-Mail-Adresse oder Passwort ist ungültig.',
+    'auth/weak-password': 'Das Passwort ist zu schwach.',
+    'auth/email-already-in-use': 'Für diese E-Mail-Adresse gibt es bereits ein Konto.',
+    'auth/too-many-requests': 'Bitte versuche es später erneut.',
+    'auth/operation-not-allowed': 'E-Mail/Passwort ist für diese Firebase-Web-App noch nicht aktiviert.',
+    'permission-denied': 'Für diese Aktion fehlt die Freigabe. Prüfe dein Konto und die Börsen-Berechtigungen.',
+    unavailable: 'Die Datenbank ist gerade nicht erreichbar.',
+  };
+  const code = typeof error === 'object' && error && 'code' in error ? String((error as { code?: unknown }).code) : '';
+  return labels[code] || 'Die Aktion konnte nicht abgeschlossen werden.';
+}
+
+export function createBoerseBoard(root: HTMLElement): () => void {
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T | null;
+
+  let account: BoerseAccount | null = null;
+  let authUser: User | null = null;
+  let entries: BoerseEntry[] = [];
+  let messages: BoerseThread[] = [];
+  let reports: BoerseReport[] = [];
+  let revision = 0;
+  let toastTimer: ReturnType<typeof setTimeout> | undefined;
+  let query = { text: '', place: '', trade: '', type: '', start: '', sector: '' };
+
+  const records = () => entries;
+
+  async function sync(user: User | null = authUser) {
+    const context = ++revision;
+    authUser = user;
+    account = null;
+    entries = [];
+    messages = [];
+    reports = [];
+    render();
+    try {
+      if (!db.configured) return;
+      const next = await db.getAccount(user);
+      const listings = await db.listEntries(next);
+      if (context !== revision) return;
+      account = next;
+      entries = listings;
+      render();
+      if (next) {
+        const conversations = await db.listMessages(next);
+        const newReports = next.role === 'Vereinsadmin' ? await db.listReports() : [];
+        if (context !== revision) return;
+        messages = conversations;
+        reports = newReports;
+        render();
+      }
+    } catch (error) {
+      if (context === revision) notify(errorLabel(error));
+    }
+  }
+
+  const allActive = () =>
+    records().filter(
+      (item) =>
+        item.state === 'Aktiv' &&
+        (item.section !== 'fachkraefte' ||
+          item.demo ||
+          item.owner === account?.id ||
+          account?.approved ||
+          account?.role === 'Vereinsadmin')
+    );
+  const data = (name: string, value: string) => ' data-' + name + '="' + escape(value) + '"';
+  const button = (text: string, action: string, value = '', style = 'light') =>
+    '<button type="button" class="btn ' + style + '"' + data('action', action) + data('value', value) + '>' + escape(text) + '</button>';
+  const option = (text: string, val = text, selected = '') =>
+    '<option value="' + escape(val) + '"' + (selected === val ? ' selected' : '') + '>' + escape(text) + '</option>';
+  const options = (items: string[], selected: string) => items.map((name) => option(name, name, selected)).join('');
+  const field = (label: string, key: string, value = '', type = 'text', required = false) =>
+    '<label>' + escape(label) + '<input name="' + key + '" type="' + type + '" value="' + escape(value) + '"' +
+    (required ? ' required' : '') + (type === 'text' ? ' maxlength="140"' : '') + '></label>';
+  const select = (label: string, key: string, items: string[], value = '', placeholder = 'Bitte auswählen', required = false) =>
+    '<label>' + escape(label) + '<select name="' + key + '"' + (required ? ' required' : '') + '>' +
+    option(placeholder, '', value) + options(items, value) + '</select></label>';
+  const area = (label: string, key: string, value = '', limit = 1600) =>
+    '<label>' + escape(label) + '<textarea required name="' + key + '" maxlength="' + limit + '">' + escape(value) + '</textarea></label>';
+  const submit = (text: string) => '<button class="btn" type="submit">' + escape(text) + '</button>';
+  const icon = (key: BoerseSection) =>
+    '<span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24">' + icons[key] + '</svg></span>';
+  const current = () => location.hash.slice(1).split('?')[0] || 'start';
+
+  function notify(message: string) {
+    const toast = $('#boerse-toast');
+    if (!toast) return;
+    toast.textContent = message;
+    toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (toast.hidden = true), 3200);
+  }
+
+  function modal(title: string, content: string, onSubmit?: SubmitHandler) {
+    const dialog = $<HTMLDialogElement>('#boerse-dialog');
+    if (!dialog) return;
+    $('#boerse-modal-title')!.textContent = title;
+    $('#boerse-modal-content')!.innerHTML = content;
+    if (!dialog.open) dialog.showModal();
+    const form = $<HTMLFormElement>('#boerse-modal-content form');
+    if (form && onSubmit)
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        void perform(
+          async () => await onSubmit(Object.fromEntries(new FormData(form)) as FormValues, form),
+          form.querySelector<HTMLButtonElement>('[type=submit]')
+        );
+      });
+  }
+
+  function close() {
+    const dialog = $<HTMLDialogElement>('#boerse-dialog');
+    if (dialog?.open) dialog.close();
+  }
+
+  function intro(title: string, description: string) {
+    return (
+      '<div class="intro"><a class="eyebrow line" href="#start">Festivalbörse</a><h1>' + escape(title) + '</h1><p>' +
+      escape(description) + '</p></div>'
+    );
+  }
+
+  function card(item: BoerseEntry) {
+    return (
+      '<article class="card"><div class="badges"><span class="badge">' + escape(item.type || sections[item.section][0]) +
+      '</span>' + (item.demo ? '<span class="badge demo">Beispiel</span>' : '') + '</div><h3>' + escape(item.title) +
+      '</h3><p>' + escape(item.name) + ' · ' + escape(item.place) + '</p><p>' + escape(item.trade) + '</p>' +
+      button('Details', 'detail', item.id) + '</article>'
+    );
+  }
+
+  function cards(items: BoerseEntry[]) {
+    return items.length
+      ? '<div class="cards">' + items.map(card).join('') + '</div>'
+      : '<div class="panel">Keine passenden Einträge gefunden.</div>';
+  }
+
+  function home() {
+    return (
+      '<section class="hero"><div class="eyebrow">Headbang Handwerk e.V.</div><h1>Die Börse fürs<br>Festivalhandwerk.</h1><p>Entdecke Jobs und Ausbildungsplätze, vergib Aufträge und finde die passenden Betriebe und Fachkräfte für dein Festival.</p><form class="search" id="search"><input aria-label="Börse durchsuchen" name="text" placeholder="Beruf, Gewerk oder Stichwort"><button class="btn" type="submit">Suchen</button></form></section>' +
+      '<section class="section"><div class="section-head"><h2>Was suchst du?</h2></div><div class="categories">' +
+      (Object.entries(sections) as [BoerseSection, [string, string, string]][])
+        .map(
+          ([key, [name, description]]) =>
+            '<a class="category" href="#' + key + '">' + icon(key) + '<h3>' + name + '</h3><p>' + description + '</p></a>'
+        )
+        .join('') +
+      '</div></section>' +
+      '<section class="section"><div class="section-head"><h2>Festivaljobs entdecken</h2><a class="line" href="#jobs?ausbildung">Ausbildungsplätze ansehen</a></div>' +
+      cards(allActive().filter((item) => item.section === 'jobs').slice(0, 3)) +
+      '</section>'
+    );
+  }
+
+  function listing(view: string) {
+    const all = view === 'suche',
+      personal = view === 'fachkraefte';
+    const [title, description] = sections[view as BoerseSection] || ['Suchergebnisse', 'Durchsuche alle Bereiche der Festivalbörse.'];
+    return (
+      intro(title, description) +
+      '<section class="section"><form id="filters" class="filters">' +
+      field('Stichwort', 'text', query.text) +
+      field('Ort oder Region', 'place', query.place) +
+      select('Gewerk', 'trade', trades, query.trade, 'Alle Gewerke') +
+      (all
+        ? select('Bereich', 'sector', Object.keys(sections), query.sector, 'Alle Bereiche').replace(
+            />(jobs|auftraege|dienstleister|fachkraefte)<\/option>/g,
+            (_, key: BoerseSection) => '>' + sections[key][0] + '</option>'
+          )
+        : '') +
+      (all || view === 'jobs' || personal
+        ? select(
+            personal ? 'Gesuch' : 'Beschäftigungsart',
+            'type',
+            personal ? [...jobs, 'Suche Ausbildungsplatz'] : jobs,
+            query.type,
+            'Alle Arten'
+          )
+        : '') +
+      (query.type === 'Ausbildung' || query.type === 'Suche Ausbildungsplatz'
+        ? field('Gewünschter Beginn', 'start', query.start, 'month')
+        : '') +
+      submit('Filtern') +
+      '</form><div class="section-head"><p id="count"></p>' +
+      button('Eintrag erstellen', 'new', '', 'dark') +
+      '</div><div id="results"></div></section>'
+    );
+  }
+
+  function hits(view: string) {
+    const norm = (s: unknown) => String(s ?? '').toLocaleLowerCase('de');
+    const items = allActive().filter((item) => {
+      if (view !== 'suche' && item.section !== view) return false;
+      if (query.sector && item.section !== query.sector) return false;
+      if (query.type && item.type !== query.type) return false;
+      if (query.trade && item.trade !== query.trade) return false;
+      if (query.place && !norm(item.place).includes(norm(query.place))) return false;
+      if (query.start) {
+        const start = item.extra.Beginn || '';
+        const [year, month] = query.start.split('-');
+        const regionDate = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+          new Date(query.start + '-01T00:00:00Z')
+        );
+        if (!start.startsWith(query.start) && !start.endsWith('.' + month + '.' + year) && !norm(start).includes(norm(regionDate)))
+          return false;
+      }
+      return norm(
+        [item.title, item.name, item.description, item.trade, item.type, item.place, ...Object.values(item.extra)].join(' ')
+      ).includes(norm(query.text));
+    });
+    const count = $('#count');
+    if (count) count.textContent = items.length + (items.length === 1 ? ' Eintrag' : ' Einträge');
+    const results = $('#results');
+    if (results) results.innerHTML = cards(items);
+  }
+
+  async function perform(action: () => void | Promise<void>, button?: HTMLButtonElement | null) {
+    if (button?.disabled) return;
+    if (button) button.disabled = true;
+    try {
+      await action();
+    } catch (error) {
+      notify(errorLabel(error));
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
+  function login(register = false) {
+    if (!db.configured) {
+      modal('Firebase einrichten', '<p>Die Firebase-Web-App muss für diese Installation konfiguriert werden.</p>');
+      return;
+    }
+    modal(
+      register ? 'Registrieren' : 'Anmelden',
+      '<form class="stack">' +
+        field('E-Mail-Adresse', 'email', '', 'email', true) +
+        '<label>Passwort<input type="password" name="password" required autocomplete="' +
+        (register ? 'new-password' : 'current-password') +
+        '"></label>' +
+        submit(register ? 'Konto erstellen' : 'Anmelden') +
+        '<div class="actions">' +
+        button(register ? 'Zur Anmeldung' : 'Registrieren', register ? 'login' : 'register') +
+        (!register ? button('Passwort vergessen', 'reset') : '') +
+        '</div></form>',
+      async (form) => {
+        if (register) {
+          const sent = await db.register(form.email.trim(), form.password);
+          notify(sent ? 'Bestätigungslink per E-Mail verschickt.' : 'Konto erstellt. Fordere im Konto einen Bestätigungslink an.');
+        } else await db.login(form.email.trim(), form.password);
+        close();
+      }
+    );
+  }
+
+  function accountPanel() {
+    if (!authUser) {
+      login();
+      return;
+    }
+    if (!authUser.emailVerified) {
+      modal(
+        'E-Mail bestätigen',
+        '<div class="stack"><p>Öffne den Bestätigungslink in deiner E-Mail und prüfe anschließend die Bestätigung.</p><div class="actions">' +
+          button('Bestätigung prüfen', 'verify') +
+          button('E-Mail erneut senden', 'resend') +
+          button('Abmelden', 'logout') +
+          '</div></div>'
+      );
+      return;
+    }
+    if (!account) {
+      modal(
+        'Kontotyp festlegen',
+        '<form class="stack">' +
+          field('Anzeigename', 'name', '', 'text', true) +
+          select('Kontotyp', 'role', roles, '', 'Rolle auswählen', true) +
+          submit('Profil anlegen') +
+          '<div>' + button('Abmelden', 'logout') + '</div></form>',
+        async (form) => {
+          if (form.name.trim().length < 1 || form.name.trim().length > 80) {
+            notify('Der Anzeigename muss 1 bis 80 Zeichen haben.');
+            return;
+          }
+          await db.createProfile(form.name, form.role);
+          close();
+          await sync();
+        }
+      );
+      return;
+    }
+    const status =
+      account.role !== 'Privatperson' && account.role !== 'Vereinsadmin'
+        ? '<p>' + (account.approved ? 'Organisation freigegeben.' : 'Deine Organisation wartet auf Freigabe durch den Verein.') + '</p>'
+        : '';
+    modal(
+      'Mein Konto',
+      '<div class="stack"><p>' + escape(account.name) + ' · ' + escape(account.role) + '</p>' + status +
+        '<div class="actions">' +
+        (account.role === 'Vereinsadmin' ? '<a class="btn dark" id="admin-link" href="#admin">Verwaltung</a>' : '') +
+        button('Abmelden', 'logout') +
+        '</div></div>'
+    );
+  }
+
+  function newItem() {
+    if (!account) {
+      accountPanel();
+      return;
+    }
+    const allowed = permissions[account.role];
+    if (!allowed.length) {
+      notify('Das Administratorkonto moderiert Einträge.');
+      return;
+    }
+    if (allowed.length === 1) {
+      editor(allowed[0]);
+      return;
+    }
+    modal(
+      'Eintrag erstellen',
+      '<div class="stack">' + allowed.map((key) => button(sections[key][2] + ' erstellen', 'editNew', key)).join('') + '</div>'
+    );
+  }
+
+  function editor(section: BoerseSection, item?: BoerseEntry) {
+    if (!account || !permissions[account.role].includes(section) || (item && item.owner !== account.id)) return;
+    const initial: Partial<BoerseEntry> = item || {},
+      extra = initial.extra || {};
+    const personal = section === 'fachkraefte',
+      isJob = section === 'jobs';
+    const types = account.role === 'Unternehmen' ? ['Ausbildung'] : jobs;
+    const title = sections[section][2];
+    const special: Record<BoerseSection, () => string> = {
+      jobs: () =>
+        field('Beschäftigungsbeginn', 'begin', extra.Beginn, 'date', true) +
+        field('Dauer', 'duration', extra.Dauer) +
+        field('Vergütung', 'pay', extra.Vergütung) +
+        field('Bewerbungsfrist', 'deadline', extra.Bewerbungsfrist, 'date'),
+      auftraege: () =>
+        field('Ausführungszeitraum', 'period', extra.Zeitraum) +
+        field('Angebotsfrist', 'deadline', extra.Angebotsfrist, 'date') +
+        field('Budgetrahmen', 'budget', extra.Budget),
+      dienstleister: () => field('Einsatzgebiet', 'region', extra.Einsatzgebiet) + field('Referenzen', 'references', extra.Referenzen),
+      fachkraefte: () => field('Erlernter Beruf', 'profession', extra.Beruf) + field('Verfügbarkeit', 'available', extra.Verfügbarkeit),
+    };
+    modal(
+      item ? 'Eintrag bearbeiten' : title + ' erstellen',
+      '<form class="stack">' +
+        field(personal ? 'Profilüberschrift' : 'Titel', 'title', initial.title, 'text', true) +
+        field(personal ? 'Anzeigename' : 'Veranstalter oder Unternehmen', 'name', initial.name || account.name, 'text', true) +
+        '<div class="two">' +
+        field('Ort oder Region', 'place', initial.place, 'text', true) +
+        select('Gewerk', 'trade', trades, initial.trade, 'Gewerk auswählen', true) +
+        '</div>' +
+        (isJob
+          ? select('Beschäftigungsart', 'type', types, initial.type || (types.length === 1 ? 'Ausbildung' : ''), 'Art auswählen', true)
+          : personal
+            ? select('Gesuchte Einsatzart', 'type', [...jobs, 'Suche Ausbildungsplatz'], initial.type)
+            : '') +
+        '<div class="two">' + special[section]() + '</div><div class="two" id="training" hidden></div>' +
+        area(personal ? 'Fähigkeiten und Erfahrung' : 'Beschreibung', 'description', initial.description) +
+        (personal
+          ? '<label class="check"><input type="checkbox" name="visible" ' + (initial.state === 'Aktiv' ? 'checked' : '') +
+            '>Profil für Veranstalter und Unternehmen freigeben</label>'
+          : select(
+              'Status',
+              'state',
+              ['Entwurf', 'Aktiv', 'Archiviert', ...(isJob ? ['Besetzt'] : section === 'auftraege' ? ['Vergeben'] : [])],
+              initial.state || 'Entwurf',
+              'Status auswählen',
+              true
+            )) +
+        '<p class="note">Ein aktiver Eintrag wird in der Börse angezeigt. Organisationen benötigen für die Veröffentlichung eine Freigabe.</p>' +
+        submit('Eintrag speichern') +
+        '</form>',
+      async (form) => {
+        const details: Record<string, string | undefined> = {
+          Beruf: form.profession || form.trainingProfession,
+          Wunschberuf: form.desired,
+          Beginn: form.begin || form.desiredStart,
+          Dauer: form.duration,
+          Vergütung: form.pay,
+          Bewerbungsfrist: isJob ? form.deadline : '',
+          Zeitraum: form.period,
+          Angebotsfrist: section === 'auftraege' ? form.deadline : '',
+          Budget: form.budget,
+          Einsatzgebiet: form.region,
+          Referenzen: form.references,
+          Verfügbarkeit: form.available,
+          Voraussetzungen: form.requirements,
+        };
+        const record: BoerseEntry = {
+          id: initial.id || crypto.randomUUID(),
+          owner: account!.id,
+          section,
+          title: form.title.trim(),
+          name: form.name.trim(),
+          place: form.place.trim(),
+          trade: form.trade,
+          type: form.type || '',
+          description: form.description.trim(),
+          state: personal ? (form.visible ? 'Aktiv' : 'Entwurf') : form.state,
+          extra: Object.fromEntries(Object.entries(details).filter(([, v]) => v)) as Record<string, string>,
+        };
+        if (!record.title || !record.name || !record.place || !record.description) {
+          notify('Bitte fülle die Pflichtfelder aus.');
+          return;
+        }
+        await db.saveEntry(record, Boolean(initial.id));
+        close();
+        await sync();
+        notify('Eintrag gespeichert.');
+      }
+    );
+    const typeInput = $<HTMLSelectElement>('#boerse-modal-content select[name=type]');
+    if (!typeInput) return;
+    const training = $('#training');
+    if (!training) return;
+    function showFields() {
+      training!.hidden = false;
+      if (typeInput!.value === 'Ausbildung' && isJob) {
+        training!.innerHTML =
+          field('Ausbildungsberuf', 'trainingProfession', extra.Beruf, 'text', true) +
+          field('Voraussetzungen', 'requirements', extra.Voraussetzungen);
+      } else if (typeInput!.value === 'Suche Ausbildungsplatz' && personal) {
+        training!.innerHTML =
+          field('Wunschberuf', 'desired', extra.Wunschberuf, 'text', true) +
+          field('Gewünschter Beginn', 'desiredStart', extra.Beginn, 'month');
+      } else {
+        training!.hidden = true;
+        training!.innerHTML = '';
+      }
+    }
+    typeInput.addEventListener('change', showFields);
+    showFields();
+  }
+
+  function contactAllowed(item: BoerseEntry) {
+    if (!account || item.owner === account.id) return false;
+    if (item.section === 'jobs') return account.role === 'Privatperson';
+    if (item.section === 'auftraege') return account.role === 'Unternehmen' && account.approved;
+    if (item.section === 'dienstleister') return account.role === 'Festivalveranstalter' && account.approved;
+    return Boolean(account.approved) && ['Festivalveranstalter', 'Unternehmen'].includes(account.role);
+  }
+
+  function detail(item?: BoerseEntry) {
+    if (!item) return;
+    const protectedProfile =
+      item.section === 'fachkraefte' && item.owner !== account?.id && !(account?.approved || account?.role === 'Vereinsadmin');
+    if (protectedProfile) {
+      modal(
+        'Fachkräfteprofil',
+        '<p class="note">Vollständige Profile sind für Veranstalter und Unternehmen freigegeben.</p><p style="margin-top:12px">' +
+          button('Mein Konto', 'account') + '</p>'
+      );
+      return;
+    }
+    const act = { jobs: 'Bewerben', auftraege: 'Angebot abgeben', dienstleister: 'Anfrage schreiben', fachkraefte: 'Fachkraft anschreiben' }[
+      item.section
+    ];
+    modal(
+      item.title,
+      '<div class="stack"><div class="badges"><span class="badge">' + escape(item.type || sections[item.section][0]) + '</span>' +
+        (item.demo ? '<span class="badge demo">Beispieleintrag</span>' : '') +
+        '</div><p>' + escape(item.name) + ' · ' + escape(item.place) + ' · ' + escape(item.trade) +
+        '</p><p class="description">' + escape(item.description) + '</p>' +
+        Object.entries(item.extra)
+          .map(([key, value]) => '<p><strong>' + escape(key) + '</strong> ' + escape(value) + '</p>')
+          .join('') +
+        '<div class="actions">' +
+        (item.state === 'Aktiv' && (!account || contactAllowed(item)) ? button(act, 'contact', item.id, '') : '') +
+        (account && item.owner !== account.id ? button('Melden', 'report', item.id) : '') +
+        '</div></div>'
+    );
+  }
+
+  function compose(item?: BoerseEntry) {
+    if (!item) return;
+    if (!account) {
+      accountPanel();
+      return;
+    }
+    if (!contactAllowed(item)) {
+      notify('Für diese Aktion fehlt die Freigabe.');
+      return;
+    }
+    const action = { jobs: 'Bewerbung', auftraege: 'Angebot', dienstleister: 'Anfrage', fachkraefte: 'Direktnachricht' }[item.section];
+    modal(
+      action + ' · ' + item.title,
+      '<form class="stack"><p class="note">Deine Nachricht wird im Börsenpostfach der anderen Seite angezeigt.</p>' +
+        (item.section === 'auftraege' ? field('Preis oder Preisrahmen', 'price') : '') +
+        area('Nachricht', 'message', '', 3000) +
+        submit(action + ' senden') +
+        '</form>',
+      async (form) => {
+        if (!form.message.trim()) return;
+        await db.startThread(item, action, form.message.trim(), form.price, account!);
+        close();
+        await sync();
+        go('nachrichten');
+        notify(action + ' gesendet.');
+      }
+    );
+  }
+
+  function inbox() {
+    return (
+      intro('Nachrichten', 'Bewerbungen, Angebote und Direktanfragen.') +
+      '<section class="section">' +
+      (messages.length
+        ? messages
+            .map(
+              (m) =>
+                '<article class="panel stack"><p class="eyebrow">' + escape(m.action) + ' · ' +
+                (m.from === account!.id ? 'Gesendet' : 'Eingegangen') + '</p><h3>' + escape(m.title) +
+                '</h3><p class="description">' + escape(m.text) + '</p>' +
+                (m.price ? '<p>Preisrahmen ' + escape(m.price) + '</p>' : '') +
+                m.replies
+                  .map((r) => '<p class="message"><strong>' + escape(r.name) + '</strong><br>' + escape(r.text) + '</p>')
+                  .join('') +
+                (m.to ? '<div>' + button('Antworten', 'reply', m.id) + '</div>' : '') +
+                '</article>'
+            )
+            .join('')
+        : '<div class="panel">Dein Postfach ist leer.</div>') +
+      '</section>'
+    );
+  }
+
+  function manage() {
+    const own = records().filter((item) => item.owner === account!.id);
+    return (
+      intro('Meine Einträge', 'Entwürfe, veröffentlichte Einträge und dein Profil verwalten.') +
+      '<section class="section">' +
+      button('Eintrag erstellen', 'new', '', 'dark') +
+      (own.length
+        ? own
+            .map(
+              (item) =>
+                '<article class="panel stack"><h3>' + escape(item.title) + '</h3><p>' + escape(sections[item.section][0]) + ' · ' +
+                escape(item.state) + '</p><div class="actions">' +
+                button('Vorschau', 'detail', item.id) +
+                button('Bearbeiten', 'edit', item.id) +
+                (item.state !== 'Archiviert' ? button('Archivieren', 'archive', item.id) : '') +
+                '</div></article>'
+            )
+            .join('')
+        : '<div class="panel">Du hast noch keine Einträge erstellt.</div>') +
+      '</section>'
+    );
+  }
+
+  function admin() {
+    if (account!.role !== 'Vereinsadmin') return intro('Verwaltung', 'Dieser Bereich ist für die Vereinsverwaltung freigegeben.');
+    const allEntries = records();
+    return (
+      intro('Verwaltung', 'Meldungen und Einträge moderieren.') +
+      '<section class="section"><h2>Meldungen</h2>' +
+      (reports.length
+        ? reports
+            .map(
+              (r) =>
+                '<article class="panel stack"><h3>' + escape(r.title) + '</h3><p class="description">' + escape(r.reason) +
+                '</p><p>' + escape(r.status) + '</p>' +
+                (r.status === 'Offen' ? '<div>' + button('Als bearbeitet markieren', 'resolve', r.id) + '</div>' : '') +
+                '</article>'
+            )
+            .join('')
+        : '<p class="panel">Keine Meldungen vorhanden.</p>') +
+      '<h2 class="admin-heading">Einträge</h2>' +
+      allEntries
+        .map(
+          (item) =>
+            '<article class="panel stack"><h3>' + escape(item.title) + '</h3><p>' + escape(item.state) + '</p><div class="actions">' +
+            button('Vorschau', 'detail', item.id) +
+            (item.state === 'Aktiv' || item.state === 'Ausgeblendet'
+              ? button(item.state === 'Aktiv' ? 'Ausblenden' : 'Wieder einblenden', 'moderate', item.id)
+              : '') +
+            '</div></article>'
+        )
+        .join('') +
+      '</section>'
+    );
+  }
+
+  function render() {
+    const view = current(),
+      shell = $('#boerse-account');
+    if (!shell) return;
+    shell.innerHTML = account
+      ? '<a class="btn ghost" href="#eintraege">Einträge</a><a class="btn ghost" href="#nachrichten">Nachrichten</a>' +
+        button('Konto', 'account', '', '')
+      : authUser
+        ? button('Konto vervollständigen', 'account', '', '')
+        : button('Anmelden', 'login', '', 'ghost') + button('Registrieren', 'register', '', '');
+    root.querySelectorAll<HTMLAnchorElement>('.boerse-nav a').forEach((a) => {
+      const isActive = a.hash === '#' + view;
+      a.classList.toggle('active', isActive);
+      if (isActive) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+    let content: string;
+    if (view === 'start') content = home();
+    else if (sections[view as BoerseSection] || view === 'suche') content = listing(view);
+    else if (!account)
+      content =
+        intro('Mein Konto', 'Melde dich an und vervollständige dein Konto.') +
+        '<section class="section">' + button(authUser ? 'Konto öffnen' : 'Anmelden', 'account', '', 'dark') + '</section>';
+    else if (view === 'eintraege') content = manage();
+    else if (view === 'nachrichten') content = inbox();
+    else if (view === 'admin') content = admin();
+    else content = home();
+    $('#boerse-main')!.innerHTML = content;
+    if ($('#results')) hits(view);
+  }
+
+  function go(hash: string) {
+    if (location.hash === '#' + hash) render();
+    else location.hash = hash;
+  }
+
+  const itemById = (id?: string) => records().find((item) => item.id === id);
+  const actions: Record<string, (value?: string) => void> = {
+    login: () => login(),
+    register: () => login(true),
+    new: newItem,
+    editNew: (section) => editor(section as BoerseSection),
+    detail: (id) => detail(itemById(id)),
+    edit: (id) => {
+      const item = itemById(id);
+      if (item) editor(item.section, item);
+    },
+    contact: (id) => compose(itemById(id)),
+    archive: (id) =>
+      void perform(async () => {
+        const entry = itemById(id);
+        if (!account || entry?.owner !== account.id) return;
+        await db.changeState(id!, 'Archiviert');
+        close();
+        await sync();
+        notify('Eintrag archiviert.');
+      }),
+    account: accountPanel,
+    logout: () =>
+      void perform(async () => {
+        await db.logout();
+        close();
+        go('start');
+      }),
+    verify: () =>
+      void perform(async () => {
+        const user = await db.refreshUser();
+        close();
+        await sync(user);
+        accountPanel();
+      }),
+    resend: () =>
+      void perform(async () => {
+        await db.resendVerification();
+        notify('Bestätigungslink angefordert.');
+      }),
+    reset: () =>
+      modal(
+        'Passwort zurücksetzen',
+        '<form class="stack">' + field('E-Mail-Adresse', 'email', '', 'email', true) + submit('Link anfordern') + '</form>',
+        async (form) => {
+          try {
+            await db.resetPassword(form.email.trim());
+          } catch (error) {
+            if ((error as { code?: string })?.code !== 'auth/user-not-found') throw error;
+          }
+          close();
+          notify('Wenn ein Konto zu dieser Adresse vorhanden ist, wird ein Link versendet.');
+        }
+      ),
+    reply: (id) => {
+      const message = messages.find((item) => item.id === id);
+      if (!message) return;
+      modal(
+        'Antwort schreiben',
+        '<form class="stack">' + area('Antwort', 'message', '', 3000) + submit('Antwort senden') + '</form>',
+        async (form) => {
+          if (!form.message.trim()) return;
+          await db.replyTo(id!, form.message.trim(), account!);
+          close();
+          await sync();
+          notify('Antwort gesendet.');
+        }
+      );
+    },
+    report: (id) => {
+      const item = itemById(id);
+      if (!account || !item) return;
+      modal(
+        'Eintrag melden',
+        '<form class="stack">' + area('Grund für die Meldung', 'reason', '', 800) + submit('Meldung senden') + '</form>',
+        async (form) => {
+          if (!form.reason.trim()) return;
+          await db.reportEntry(item, form.reason.trim(), account!);
+          close();
+          notify('Meldung an die Vereinsverwaltung gesendet.');
+        }
+      );
+    },
+    resolve: (id) =>
+      void perform(async () => {
+        if (account?.role !== 'Vereinsadmin') return;
+        await db.resolveReport(id!);
+        await sync();
+      }),
+    moderate: (id) =>
+      void perform(async () => {
+        if (account?.role !== 'Vereinsadmin') return;
+        const item = itemById(id);
+        if (!item) return;
+        await db.changeState(id!, item.state === 'Aktiv' ? 'Ausgeblendet' : 'Aktiv');
+        await sync();
+      }),
+  };
+
+  const onClick = (event: Event) => {
+    const target = event.target as Element | null;
+    const element = target?.closest<HTMLElement>('[data-action]');
+    if (element) {
+      actions[element.dataset.action || '']?.(element.dataset.value);
+      return;
+    }
+    if (target?.closest('.close,#admin-link')) close();
+  };
+  const onChange = (event: Event) => {
+    const target = event.target as HTMLSelectElement;
+    if (target.matches('#filters select[name=type]')) target.form?.requestSubmit();
+  };
+  const onSubmit = (event: Event) => {
+    const formEl = event.target as HTMLFormElement;
+    if (!['search', 'filters'].includes(formEl.id)) return;
+    event.preventDefault();
+    const form = Object.fromEntries(new FormData(formEl)) as FormValues;
+    if (formEl.id === 'search') {
+      query = { text: form.text.trim(), place: '', trade: '', type: '', start: '', sector: '' };
+      go('suche');
+      return;
+    }
+    query = {
+      text: form.text.trim(),
+      place: form.place.trim(),
+      trade: form.trade,
+      type: form.type || '',
+      start: form.start || '',
+      sector: form.sector || '',
+    };
+    render();
+  };
+  const onHashChange = () => {
+    if (current() !== 'suche')
+      query = {
+        text: '',
+        place: '',
+        trade: '',
+        type: location.hash.endsWith('?ausbildung') ? 'Ausbildung' : '',
+        start: '',
+        sector: '',
+      };
+    close();
+    render();
+    window.scrollTo(0, 0);
+  };
+
+  root.addEventListener('click', onClick);
+  const main = $('#boerse-main')!;
+  main.addEventListener('change', onChange);
+  main.addEventListener('submit', onSubmit);
+  window.addEventListener('hashchange', onHashChange);
+  if (location.hash.endsWith('?ausbildung')) query.type = 'Ausbildung';
+  render();
+  const unsubscribe = db.watch((user) => void sync(user));
+
+  return () => {
+    revision++;
+    unsubscribe();
+    window.removeEventListener('hashchange', onHashChange);
+    root.removeEventListener('click', onClick);
+    main.removeEventListener('change', onChange);
+    main.removeEventListener('submit', onSubmit);
+    clearTimeout(toastTimer);
+  };
+}
