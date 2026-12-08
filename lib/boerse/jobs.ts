@@ -49,6 +49,23 @@ export function employmentTypeMatchesFilter(entryType: string, filterType: strin
 
 export const workTimeModels = ['Vollzeit', 'Teilzeit', 'Vollzeit oder Teilzeit'] as const;
 
+/**
+ * Freiwillige Angabe der gesuchten Qualifikation einer Stellenanzeige.
+ * Den konkreten Beruf oder Abschluss beschreibt das Feld „Voraussetzungen“.
+ * Anzeigen ohne diese Angabe bleiben gültig.
+ */
+export const qualificationLevels = [
+  'Fachkraft',
+  'Quereinstieg möglich',
+  'Keine bestimmte Qualifikation erforderlich',
+] as const;
+
+/** Vergleich für den Qualifikationsfilter; ohne Filter zählen alle Anzeigen. */
+export function qualificationMatchesFilter(extra: Record<string, string>, filter: string): boolean {
+  if (!filter) return true;
+  return (extra['Gesuchte Qualifikation'] || '') === filter;
+}
+
 export const payUnits = ['€ pro Stunde', '€ pro Monat', '€ pro Jahr'] as const;
 
 /** Bei Ausbildung heißt die Vergütungsangabe „Ausbildungsvergütung“. */

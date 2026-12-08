@@ -14,6 +14,8 @@ import {
   normalizeEmploymentType,
   payFieldLabel,
   payUnits,
+  qualificationLevels,
+  qualificationMatchesFilter,
   unpaidHint,
   validateJobPublication,
   workTimeModels,
@@ -92,7 +94,7 @@ export function createBoerseBoard(root: HTMLElement): () => void {
   let reportsFailedCode: string | null = null;
   let revision = 0;
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
-  let query = { text: '', place: '', trade: '', type: '', start: '', sector: '' };
+  let query = { text: '', place: '', trade: '', type: '', start: '', sector: '', qualification: '' };
 
   const records = () => entries;
 
@@ -325,6 +327,9 @@ export function createBoerseBoard(root: HTMLElement): () => void {
             'Alle Arten'
           )
         : '') +
+      (view === 'jobs'
+        ? select('Gesuchte Qualifikation', 'qualification', [...qualificationLevels], query.qualification, 'Alle Qualifikationen')
+        : '') +
       (query.type === 'Ausbildung' || query.type === 'Suche Ausbildungsplatz'
         ? field('Gewünschter Beginn', 'start', query.start, 'month')
         : '') +
@@ -341,6 +346,7 @@ export function createBoerseBoard(root: HTMLElement): () => void {
       if (view !== 'suche' && item.section !== view) return false;
       if (query.sector && item.section !== query.sector) return false;
       if (query.type && !employmentTypeMatchesFilter(item.type, query.type)) return false;
+      if (query.qualification && !qualificationMatchesFilter(item.extra, query.qualification)) return false;
       if (query.trade && item.trade !== query.trade) return false;
       if (query.place && !norm(item.place).includes(norm(query.place))) return false;
       if (query.start) {
@@ -673,7 +679,6 @@ export function createBoerseBoard(root: HTMLElement): () => void {
       extra = initial.extra || {};
     const personal = section === 'fachkraefte',
       isJob = section === 'jobs';
-    const types = active.role === 'Unternehmen' ? ['Ausbildung'] : jobs;
     const title = sections[section][2];
     // Ältere Beschäftigungsarten werden, soweit eindeutig, auf die aktuellen
     // abgebildet; die Praktikumsart wandert in das Unterfeld.
@@ -690,7 +695,15 @@ export function createBoerseBoard(root: HTMLElement): () => void {
         field('Beginn bzw. Einsatzzeitraum', 'begin', extra.Beginn, 'date') +
         select('Arbeitszeitmodell', 'worktime', [...workTimeModels], extra.Arbeitszeitmodell || '', 'Modell auswählen') +
         field('Dauer', 'duration', extra.Dauer) +
-        field('Bewerbungsfrist', 'deadline', extra.Bewerbungsfrist, 'date'),
+        field('Bewerbungsfrist', 'deadline', extra.Bewerbungsfrist, 'date') +
+        select(
+          'Gesuchte Qualifikation (freiwillig)',
+          'qualification',
+          [...qualificationLevels],
+          extra['Gesuchte Qualifikation'] || '',
+          'Keine Angabe'
+        ) +
+        field('Voraussetzungen, z. B. Beruf oder Abschluss', 'requirements', extra.Voraussetzungen),
       auftraege: () =>
         field('Ausführungszeitraum', 'period', extra.Zeitraum) +
         field('Angebotsfrist', 'deadline', extra.Angebotsfrist, 'date') +
@@ -747,7 +760,7 @@ export function createBoerseBoard(root: HTMLElement): () => void {
         select('Gewerk', 'trade', trades, initial.trade, 'Gewerk auswählen', true) +
         '</div>' +
         (isJob
-          ? select('Beschäftigungsart', 'type', types, normalizedType || (types.length === 1 ? 'Ausbildung' : ''), 'Art auswählen', true)
+          ? select('Beschäftigungsart', 'type', jobs, normalizedType, 'Art auswählen', true)
           : personal
             ? select('Gesuchte Einsatzart', 'type', personalTypes, normalizedType)
             : '') +
@@ -798,6 +811,7 @@ export function createBoerseBoard(root: HTMLElement): () => void {
           Referenzen: form.references,
           Verfügbarkeit: form.available,
           Voraussetzungen: form.requirements,
+          'Gesuchte Qualifikation': isJob ? form.qualification : undefined,
         };
         const record: BoerseEntry = {
           id: initial.id || crypto.randomUUID(),
@@ -870,9 +884,7 @@ export function createBoerseBoard(root: HTMLElement): () => void {
       if (training) {
         training.hidden = false;
         if (value === 'Ausbildung' && isJob) {
-          training.innerHTML =
-            field('Ausbildungsberuf', 'trainingProfession', extra.Beruf, 'text', true) +
-            field('Voraussetzungen', 'requirements', extra.Voraussetzungen);
+          training.innerHTML = field('Ausbildungsberuf', 'trainingProfession', extra.Beruf, 'text', true);
         } else if (value === 'Suche Ausbildungsplatz' && personal) {
           training.innerHTML =
             field('Wunschberuf', 'desired', extra.Wunschberuf, 'text', true) +
@@ -1279,7 +1291,7 @@ export function createBoerseBoard(root: HTMLElement): () => void {
     event.preventDefault();
     const form = Object.fromEntries(new FormData(formEl)) as FormValues;
     if (formEl.id === 'search') {
-      query = { text: form.text.trim(), place: '', trade: '', type: '', start: '', sector: '' };
+      query = { text: form.text.trim(), place: '', trade: '', type: '', start: '', sector: '', qualification: '' };
       go('suche');
       return;
     }
@@ -1290,6 +1302,7 @@ export function createBoerseBoard(root: HTMLElement): () => void {
       type: form.type || '',
       start: form.start || '',
       sector: form.sector || '',
+      qualification: form.qualification || '',
     };
     render();
   };
@@ -1302,6 +1315,7 @@ export function createBoerseBoard(root: HTMLElement): () => void {
         type: location.hash.endsWith('?ausbildung') ? 'Ausbildung' : '',
         start: '',
         sector: '',
+        qualification: '',
       };
     close();
     render();

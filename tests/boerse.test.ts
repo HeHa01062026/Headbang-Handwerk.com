@@ -7,6 +7,7 @@ import {
   internshipKindFromLegacyType,
   normalizeEmploymentType,
   payFieldLabel,
+  qualificationMatchesFilter,
   validateJobPublication,
 } from '@/lib/boerse/jobs';
 import {
@@ -215,4 +216,19 @@ test('Unternehmenskonto gilt auch ohne lesbaren Adminstatus', () => {
   // Ein aktivierter Adminstatus hat weiterhin Vorrang.
   assert.equal(accountFromSnapshots('uid-1', profile, { enabled: true })?.role, 'Vereinsadmin');
   assert.equal(accountFromSnapshots('uid-1', profile, { enabled: false })?.role, 'Unternehmen');
+});
+
+
+// Gesuchte Qualifikation: freiwillige Angabe, unter „Festivaljobs“ filterbar.
+// Anzeigen ohne diese Angabe bleiben gültig und erscheinen ohne Filter.
+test('Qualifikationsfilter trifft nur passende Anzeigen', () => {
+  const fachkraft = { 'Gesuchte Qualifikation': 'Fachkraft' };
+  const quereinstieg = { 'Gesuchte Qualifikation': 'Quereinstieg möglich' };
+  const ohne: Record<string, string> = {};
+  assert.equal(qualificationMatchesFilter(fachkraft, 'Fachkraft'), true);
+  assert.equal(qualificationMatchesFilter(quereinstieg, 'Fachkraft'), false);
+  assert.equal(qualificationMatchesFilter(ohne, 'Fachkraft'), false);
+  // Ohne Filter zählen alle Anzeigen – auch bestehende ohne die Angabe.
+  assert.equal(qualificationMatchesFilter(ohne, ''), true);
+  assert.equal(qualificationMatchesFilter(fachkraft, ''), true);
 });

@@ -217,6 +217,15 @@ wird beim (erneuten) Veröffentlichen oder Reaktivieren – client-seitig
   „Freiwilliges Praktikum“, „Projektbezogene Anstellung“) bleiben angezeigt
   und werden beim Bearbeiten, soweit eindeutig, automatisch abgebildet.
 - Arbeitszeitmodelle: Vollzeit, Teilzeit, Vollzeit oder Teilzeit.
+- **Gesuchte Qualifikation** (freiwillig): „Fachkraft“, „Quereinstieg möglich“
+  oder „Keine bestimmte Qualifikation erforderlich“. Den konkreten Beruf oder
+  Abschluss (z. B. „Abgeschlossene Ausbildung als Elektroniker/in für Energie-
+  und Gebäudetechnik“) beschreibt das Feld **Voraussetzungen**, das für alle
+  Beschäftigungsarten zur Verfügung steht. Die Angabe erscheint in der
+  Detailansicht und ist unter „Festivaljobs“ filterbar; Anzeigen ohne diese
+  Angabe bleiben gültig. Stellenangebote von Unternehmen und Veranstaltern
+  erscheinen unter „Festivaljobs“; der Bereich „Fachkräfte“ bleibt den
+  Stellengesuchen von Privatpersonen vorbehalten.
 - Bruttovergütung als Betrag oder Spanne mit Einheit (€ pro Stunde/Monat/Jahr);
   bei Ausbildung heißt das Feld „Ausbildungsvergütung“ und die
   ausbildungsspezifischen Felder (Ausbildungsberuf, Voraussetzungen) werden
@@ -277,8 +286,13 @@ erst abgestimmt ins richtige Firebase-/Vercel-Vereinsprojekt einspielen.
   bei „Ausbildung“ heißt die Vergütung „Ausbildungsvergütung“ und die
   Ausbildungsfelder erscheinen. Jede Auswahl einmal durchklicken; Bearbeiten,
   Anzeige und Filter nutzen dieselben Arten, ältere Einträge mit Altwerten
-  bleiben les- und bearbeitbar. Unternehmen sind weiterhin auf Ausbildung
-  begrenzt; Veranstalter können alle Beschäftigungsarten einstellen.
+  bleiben les- und bearbeitbar. Unternehmen und Veranstalter können alle vier
+  Beschäftigungsarten einstellen; Privatpersonen legen weiterhin nur
+  Stellengesuche (Fachkräfteprofile) an. Mit einem Unternehmenskonto eine
+  Fachkraftstelle als Festanstellung und als befristete Beschäftigung mit
+  „Gesuchte Qualifikation: Fachkraft“ speichern und veröffentlichen; der
+  Filter „Gesuchte Qualifikation“ unter „Festivaljobs“ zeigt dann nur
+  passende Anzeigen, ohne Filter erscheinen auch Anzeigen ohne diese Angabe.
 - Stellen-Pflichtfelder prüfen: Ein unvollständiger Entwurf lässt sich
   speichern, das Veröffentlichen wird ohne Beginn, Arbeitszeitmodell,
   Vergütungsangabe oder Bewerbungsweg abgewiesen (auch direkt in Firestore).
