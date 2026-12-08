@@ -38,12 +38,11 @@ import {
   type QueryConstraint,
 } from 'firebase/firestore';
 import { firebaseConfig } from './firebase-config';
-import { buildPublicProfile, displayName } from './profile';
+import { entryDisplayName } from './profile';
 import type {
   BoerseAccount,
   BoerseEntry,
   BoersePrivateProfile,
-  BoersePublicProfile,
   BoerseReport,
   BoerseRole,
   BoerseThread,
@@ -129,17 +128,31 @@ export async function refreshUser(): Promise<User | null> {
   return user;
 }
 
-// Geschütztes Kontodokument einer Privatperson. Das Geburtsdatum bleibt hier
-// und wird nie in Einträge oder das abgeleitete Profil kopiert.
+// Geschütztes Kontodokument einer Privatperson. Vor- und Nachname bleiben
+// privat und erscheinen nur nach ausdrücklicher Freigabe in einem Eintrag.
+// Geburtsdatum und Alter werden nirgends gespeichert.
 function privateUserDoc(personal: BoersePrivateProfile): DocumentData {
   return {
-    name: displayName(personal.firstName, personal.lastName),
+    name: personal.name,
     role: 'Privatperson',
-    firstName: personal.firstName,
-    lastName: personal.lastName,
-    birthdate: personal.birthdate,
+    ...(personal.firstName ? { firstName: personal.firstName } : {}),
+    ...(personal.lastName ? { lastName: personal.lastName } : {}),
     ...(personal.profession ? { profession: personal.profession } : {}),
     ...(personal.professionSince ? { professionSince: personal.professionSince } : {}),
+  };
+}
+
+// Kontoangaben, die in eigenen Fachkräfteeinträgen gespiegelt werden.
+function entryFieldsFromAccount(personal: BoersePrivateProfile, entry: BoerseEntry): DocumentData {
+  const extra = { ...entry.extra };
+  delete extra['Beruf'];
+  delete extra['Im Beruf seit'];
+  if (personal.profession) extra['Beruf'] = personal.profession;
+  if (personal.professionSince) extra['Im Beruf seit'] = personal.professionSince;
+  return {
+    name: entryDisplayName(personal, entry.fullName === true),
+    extra,
+    updatedAt: serverTimestamp(),
   };
 }
 
@@ -151,55 +164,27 @@ export async function createProfile(role: string, name: string, personal?: Boers
   if (role === 'Privatperson') {
     if (!personal) throw Error('Die Kontoangaben fehlen.');
     await setDoc(path('boerseUsers', user.uid), privateUserDoc(personal));
-    await setDoc(path('boerseProfiles', user.uid), { ...buildPublicProfile(personal), updatedAt: serverTimestamp() });
     return;
   }
   if (!name.trim()) throw Error('Bitte gib einen Anzeigenamen an.');
   await setDoc(path('boerseUsers', user.uid), { name: name.trim(), role });
 }
 
-// Aktualisiert Konto und abgeleitetes Profil einer Privatperson und übernimmt
-// den Anzeigenamen in die eigenen Einträge (moderierte bleiben unverändert).
+// Aktualisiert das Privatkonto und spiegelt Anzeigename bzw. freigegebenen
+// vollständigen Namen, Beruf und Berufseinstiegsjahr in die eigenen
+// Fachkräfteeinträge (moderierte bleiben unverändert).
 export async function savePrivateProfile(personal: BoersePrivateProfile, account: BoerseAccount): Promise<void> {
   const user = requireAuth().currentUser;
   if (!user || user.uid !== account.id || account.role !== 'Privatperson') {
     throw Error('Nur das eigene Privatkonto kann bearbeitet werden.');
   }
-  const record = privateUserDoc(personal);
-  await setDoc(path('boerseUsers', user.uid), record);
-  await setDoc(path('boerseProfiles', user.uid), { ...buildPublicProfile(personal), updatedAt: serverTimestamp() });
+  await setDoc(path('boerseUsers', user.uid), privateUserDoc(personal));
   const own = await rows<BoerseEntry>('boerseEntries', where('owner', '==', user.uid));
   await Promise.all(
     own
-      .filter((entry) => entry.state !== 'Ausgeblendet' && !entry.demo && entry.name !== record.name)
-      .map((entry) => updateDoc(path('boerseEntries', entry.id), { name: record.name, updatedAt: serverTimestamp() }))
+      .filter((entry) => entry.section === 'fachkraefte' && entry.state !== 'Ausgeblendet' && !entry.demo)
+      .map((entry) => updateDoc(path('boerseEntries', entry.id), entryFieldsFromAccount(personal, entry)))
   );
-}
-
-// Hält das abgeleitete Profil aktuell, z. B. das Alter nach einem Geburtstag,
-// sobald die Kontoinhaberin oder der Kontoinhaber die Börse öffnet.
-export async function refreshPublicProfile(account: BoerseAccount): Promise<void> {
-  if (account.role !== 'Privatperson' || !account.firstName || !account.lastName || !account.birthdate) return;
-  const desired = buildPublicProfile({
-    firstName: account.firstName,
-    lastName: account.lastName,
-    birthdate: account.birthdate,
-    profession: account.profession,
-    professionSince: account.professionSince,
-  });
-  const existing = await data('boerseProfiles', account.id);
-  const fields: (keyof BoersePublicProfile)[] = ['firstName', 'lastName', 'age', 'profession', 'professionSince'];
-  if (existing && fields.every((key) => (existing[key] ?? null) === (desired[key] ?? null))) return;
-  await setDoc(path('boerseProfiles', account.id), { ...desired, updatedAt: serverTimestamp() });
-}
-
-export async function getPublicProfile(uid: string): Promise<BoersePublicProfile | null> {
-  try {
-    const record = await data('boerseProfiles', uid);
-    return record ? (record as BoersePublicProfile) : null;
-  } catch {
-    return null;
-  }
 }
 
 export async function getAccount(user: User | null): Promise<BoerseAccount | null> {
@@ -220,7 +205,6 @@ export async function getAccount(user: User | null): Promise<BoerseAccount | nul
     approved: approval?.role === profile.role,
     firstName: profile.firstName as string | undefined,
     lastName: profile.lastName as string | undefined,
-    birthdate: profile.birthdate as string | undefined,
     profession: profile.profession as string | undefined,
     professionSince: profile.professionSince as string | undefined,
   };
@@ -251,7 +235,8 @@ export const changeState = (id: string, state: string) =>
   updateDoc(path('boerseEntries', id), { state, updatedAt: serverTimestamp() });
 
 // Löscht einen eigenen Eintrag endgültig. Verknüpfte Unterhaltungen bleiben
-// erhalten und werden vorher als „Eintrag gelöscht“ markiert.
+// erhalten und werden vorher als „Eintrag gelöscht“ markiert; eine
+// hinterlegte Kontaktadresse wird mit entfernt.
 export async function deleteEntry(entry: BoerseEntry, account: BoerseAccount): Promise<void> {
   if (entry.owner !== account.id) throw Error('Nur eigene Einträge können gelöscht werden.');
   const threads = await rows<BoerseThread>('boerseThreads', where('participants', 'array-contains', account.id));
@@ -260,7 +245,30 @@ export async function deleteEntry(entry: BoerseEntry, account: BoerseAccount): P
       .filter((thread) => thread.entryId === entry.id && !thread.entryDeleted)
       .map((thread) => updateDoc(path('boerseThreads', thread.id), { entryDeleted: true }))
   );
+  await clearEntryContact(entry.id);
   await deleteDoc(path('boerseEntries', entry.id));
+}
+
+// Freiwillige separate Kontaktadresse eines Eintrags. Sie liegt getrennt vom
+// Anzeigendokument in boerseEntryContacts und ist laut Regeln nur für den
+// Ersteller, die Moderation und Konten lesbar, die den Eintrag kontaktieren
+// dürfen. Die Firebase-Anmeldeadresse wird nie automatisch übernommen.
+export async function saveEntryContact(entryId: string, email: string, account: BoerseAccount): Promise<void> {
+  await setDoc(path('boerseEntryContacts', entryId), { owner: account.id, email });
+}
+
+export async function clearEntryContact(entryId: string): Promise<void> {
+  const existing = await getDoc(path('boerseEntryContacts', entryId));
+  if (existing.exists()) await deleteDoc(path('boerseEntryContacts', entryId));
+}
+
+export async function getEntryContact(entryId: string): Promise<string | null> {
+  try {
+    const record = await data('boerseEntryContacts', entryId);
+    return typeof record?.email === 'string' && record.email ? record.email : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function listMessages(account: BoerseAccount | null): Promise<BoerseThread[]> {

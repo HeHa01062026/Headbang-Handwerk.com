@@ -1,42 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildPublicProfile,
+  composePayText,
+  payFieldLabel,
+  validateJobPublication,
+} from '@/lib/boerse/jobs';
+import {
   canDeleteEntry,
-  completedYears,
   displayName,
+  entryDisplayName,
   experienceLabel,
   experienceYears,
   normalizePrivateProfile,
   validatePrivateProfile,
 } from '@/lib/boerse/profile';
-import type { BoersePrivateProfile } from '@/lib/boerse/types';
-
-function buildProfile(overrides: Partial<BoersePrivateProfile> = {}): BoersePrivateProfile {
-  return {
-    firstName: 'Kim',
-    lastName: 'Muster',
-    birthdate: '1990-06-15',
-    ...overrides,
-  };
-}
-
-test('Alter zaehlt vollendete Jahre und springt erst am Geburtstag', () => {
-  assert.equal(completedYears('1990-06-15', new Date(2026, 5, 14)), 35);
-  assert.equal(completedYears('1990-06-15', new Date(2026, 5, 15)), 36);
-  assert.equal(completedYears('1990-06-15', new Date(2026, 5, 16)), 36);
-  assert.equal(completedYears('1990-01-01', new Date(2026, 11, 31)), 36);
-});
-
-test('Alter behandelt Schalttag und ungueltige Daten', () => {
-  // 29. Februar: in Nicht-Schaltjahren erst ab dem 1. Maerz vollendet.
-  assert.equal(completedYears('2000-02-29', new Date(2026, 1, 28)), 25);
-  assert.equal(completedYears('2000-02-29', new Date(2026, 2, 1)), 26);
-  assert.equal(completedYears('2020-02-30', new Date(2026, 0, 1)), null);
-  assert.equal(completedYears('kein-datum', new Date(2026, 0, 1)), null);
-  // Geburtsdatum in der Zukunft ergibt kein Alter.
-  assert.equal(completedYears('2030-01-01', new Date(2026, 0, 1)), null);
-});
 
 test('Berufserfahrung wird aus dem Einstiegsjahr abgeleitet', () => {
   assert.equal(experienceYears('2020', new Date(2026, 0, 1)), 6);
@@ -49,57 +26,32 @@ test('Berufserfahrung wird aus dem Einstiegsjahr abgeleitet', () => {
   assert.equal(experienceLabel(6), 'ca. 6 Jahre');
 });
 
-test('Anzeigename wird aus Vor- und Nachname abgeleitet', () => {
-  assert.equal(displayName('Kim', 'Muster'), 'Kim Muster');
-  assert.equal(displayName('  Kim ', ' Muster '), 'Kim Muster');
-});
-
-test('oeffentliches Profil enthaelt nie das Geburtsdatum', () => {
-  const full = buildPublicProfile(
-    buildProfile({ profession: 'Elektrikerin', professionSince: '2015' }),
-    new Date(2026, 5, 20)
-  );
-  assert.equal('birthdate' in full, false);
-  assert.deepEqual(full, {
-    firstName: 'Kim',
-    lastName: 'Muster',
-    age: 36,
-    profession: 'Elektrikerin',
-    professionSince: '2015',
-  });
-});
-
-test('optionale Angaben entfallen im oeffentlichen Profil', () => {
-  const minimal = buildPublicProfile(buildProfile(), new Date(2026, 5, 14));
-  assert.deepEqual(minimal, { firstName: 'Kim', lastName: 'Muster', age: 35 });
-  assert.equal('profession' in minimal, false);
-  assert.equal('professionSince' in minimal, false);
-});
-
-test('Formularwerte werden getrimmt und leere optionale Felder entfernt', () => {
+test('Kontoprofil ohne Geburtsdatum: Anzeigename Pflicht, Namen optional', () => {
   const profile = normalizePrivateProfile({
+    name: ' Festival-Kim ',
     firstName: ' Kim ',
     lastName: ' Muster ',
-    birthdate: '1990-06-15',
     profession: '  ',
     professionSince: '',
   });
-  assert.deepEqual(profile, { firstName: 'Kim', lastName: 'Muster', birthdate: '1990-06-15' });
+  assert.deepEqual(profile, { name: 'Festival-Kim', firstName: 'Kim', lastName: 'Muster' });
+  // Es gibt keinerlei Geburtsdatums- oder Altersfeld im Kontoprofil.
+  assert.equal('birthdate' in profile, false);
+  assert.equal(validatePrivateProfile(profile), null);
+  assert.equal(validatePrivateProfile({ name: 'Nur Anzeigename' }), null);
+  assert.match(validatePrivateProfile({ name: '' }) || '', /Anzeigename/);
+  assert.match(validatePrivateProfile({ name: 'Kim', firstName: 'Kim' }) || '', /gemeinsam/);
+  assert.match(validatePrivateProfile({ name: 'Kim', professionSince: '2099' }) || '', /Im Beruf seit/);
 });
 
-test('Kontoangaben werden validiert', () => {
-  const today = new Date(2026, 5, 20);
-  assert.equal(validatePrivateProfile(buildProfile(), today), null);
-  assert.equal(
-    validatePrivateProfile(buildProfile({ profession: 'Elektrikerin', professionSince: '2015' }), today),
-    null
-  );
-  // Bestehende Privatkonten ohne neue Angaben muessen sie nachtragen.
-  assert.match(validatePrivateProfile(buildProfile({ firstName: '', lastName: '' }), today) || '', /Vor- und Nachnamen/);
-  assert.match(validatePrivateProfile(buildProfile({ birthdate: '' }), today) || '', /Geburtsdatum/);
-  assert.match(validatePrivateProfile(buildProfile({ birthdate: '2030-01-01' }), today) || '', /Geburtsdatum/);
-  assert.match(validatePrivateProfile(buildProfile({ birthdate: '1899-12-31' }), today) || '', /Geburtsdatum/);
-  assert.match(validatePrivateProfile(buildProfile({ professionSince: '2030' }), today) || '', /Im Beruf seit/);
+test('freigegebener Eintrag zeigt standardmäßig den Anzeigenamen', () => {
+  const account = { name: 'Festival-Kim', firstName: 'Kim', lastName: 'Muster' };
+  assert.equal(entryDisplayName(account, false), 'Festival-Kim');
+  // Vollständiger Name nur nach ausdrücklicher Freigabe …
+  assert.equal(entryDisplayName(account, true), 'Kim Muster');
+  // … und nur, wenn beide Namen im Konto hinterlegt sind.
+  assert.equal(entryDisplayName({ name: 'Festival-Kim' }, true), 'Festival-Kim');
+  assert.equal(displayName(' Kim ', ' Muster '), 'Kim Muster');
 });
 
 test('Loeschen ist nur fuer den gespeicherten Ersteller erlaubt', () => {
@@ -110,4 +62,68 @@ test('Loeschen ist nur fuer den gespeicherten Ersteller erlaubt', () => {
   assert.equal(canDeleteEntry('uid-zweitkonto', entry), false);
   assert.equal(canDeleteEntry(null, entry), false);
   assert.equal(canDeleteEntry('uid-ersteller', { owner: 'uid-ersteller', demo: true }), false);
+});
+
+function buildJob(overrides: { type?: string; extra?: Record<string, string> } = {}) {
+  return {
+    type: overrides.type ?? 'Festanstellung',
+    extra: {
+      Beginn: '2026-03-01',
+      Arbeitszeitmodell: 'Vollzeit',
+      VergütungVon: '3200',
+      VergütungEinheit: '€ pro Monat',
+      Bewerbungsweg: 'Über das Börsenpostfach',
+      ...overrides.extra,
+    },
+  };
+}
+
+test('vollstaendige Stellenanzeige darf veroeffentlicht werden', () => {
+  assert.equal(validateJobPublication(buildJob()), null);
+  assert.equal(
+    validateJobPublication(buildJob({ extra: { VergütungBis: '3800', Arbeitszeitmodell: 'Vollzeit oder Teilzeit' } })),
+    null
+  );
+});
+
+test('Pflichtfelder werden beim Veroeffentlichen geprueft', () => {
+  assert.match(validateJobPublication(buildJob({ type: 'Projektbezogene Anstellung' })) || '', /Beschäftigungsart/);
+  assert.match(validateJobPublication(buildJob({ extra: { Beginn: '' } })) || '', /Beginn/);
+  assert.match(validateJobPublication(buildJob({ extra: { Arbeitszeitmodell: '' } })) || '', /Arbeitszeitmodell/);
+  assert.match(validateJobPublication(buildJob({ extra: { Bewerbungsweg: '' } })) || '', /Bewerbungsweg/);
+  assert.match(validateJobPublication(buildJob({ extra: { VergütungVon: '' } })) || '', /Bruttovergütung/);
+  assert.match(validateJobPublication(buildJob({ extra: { VergütungEinheit: 'Netto' } })) || '', /Bruttovergütung/);
+});
+
+test('Unverguetet nur bei Praktika mit Ausnahme', () => {
+  const unpaid = {
+    type: 'Pflichtpraktikum',
+    extra: {
+      Beginn: '2026-03-01',
+      Arbeitszeitmodell: 'Teilzeit',
+      VergütungAusnahme: 'Pflichtpraktikum laut Studienordnung',
+      Bewerbungsweg: 'Über das Börsenpostfach',
+    },
+  };
+  assert.equal(validateJobPublication(unpaid), null);
+  assert.match(
+    validateJobPublication({ ...unpaid, type: 'Festanstellung' }) || '',
+    /nur bei Pflichtpraktika/
+  );
+  assert.match(
+    validateJobPublication({ ...unpaid, extra: { ...unpaid.extra, VergütungVon: '500' } }) || '',
+    /entweder eine Vergütung/
+  );
+});
+
+test('Verguetungszeile wird aus Betrag, Spanne oder Ausnahme gebildet', () => {
+  assert.equal(composePayText({ VergütungVon: '3200', VergütungEinheit: '€ pro Monat' }), '3200 € pro Monat');
+  assert.equal(
+    composePayText({ VergütungVon: '16', VergütungBis: '19', VergütungEinheit: '€ pro Stunde' }),
+    '16 bis 19 € pro Stunde'
+  );
+  assert.equal(composePayText({ VergütungAusnahme: 'Pflichtpraktikum' }), 'Unvergütet (Pflichtpraktikum)');
+  assert.equal(composePayText({}), null);
+  assert.equal(payFieldLabel('Ausbildung'), 'Ausbildungsvergütung');
+  assert.equal(payFieldLabel('Festanstellung'), 'Vergütung (brutto)');
 });

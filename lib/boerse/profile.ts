@@ -1,39 +1,12 @@
-// Konto- und Profilhilfen der Festivalbörse: reine Funktionen ohne Firebase,
-// damit Anzeigename, Altersberechnung, Berufserfahrung und das abgeleitete
-// öffentliche Profil (ohne Geburtsdatum) testbar bleiben.
-import type { BoerseEntry, BoersePrivateProfile, BoersePublicProfile } from './types';
+// Konto- und Profilhilfen der Festivalbörse: reine Funktionen ohne Firebase.
+// Geburtsdatum und Alter sind bewusst kein Bestandteil von Konten, Profilen,
+// Stellengesuchen oder Filtern. Vor- und Nachname bleiben privat im Konto und
+// erscheinen nur nach ausdrücklicher Freigabe je Eintrag.
+import type { BoerseEntry, BoersePrivateProfile } from './types';
 
-/** Anzeigename einer Privatperson, abgeleitet aus Vor- und Nachname. */
+/** Vollständiger Name aus Vor- und Nachname (nur nach ausdrücklicher Freigabe). */
 export const displayName = (firstName: string, lastName: string) =>
   (firstName.trim() + ' ' + lastName.trim()).trim();
-
-const datePattern = /^(\d{4})-(\d{2})-(\d{2})$/;
-
-/** Prüft ein ISO-Datum (JJJJ-MM-TT) auf einen real existierenden Kalendertag. */
-export function parseIsoDate(value: string): { year: number; month: number; day: number } | null {
-  const match = datePattern.exec(value || '');
-  if (!match) return null;
-  const year = Number(match[1]),
-    month = Number(match[2]),
-    day = Number(match[3]);
-  const probe = new Date(Date.UTC(year, month - 1, day));
-  if (probe.getUTCFullYear() !== year || probe.getUTCMonth() !== month - 1 || probe.getUTCDate() !== day) return null;
-  return { year, month, day };
-}
-
-/**
- * Alter in vollendeten Jahren zum Stichtag. Berücksichtigt Monat und Tag des
- * Geburtsdatums, damit das Alter erst nach dem tatsächlichen Geburtstag steigt.
- */
-export function completedYears(birthdate: string, today: Date = new Date()): number | null {
-  const parts = parseIsoDate(birthdate);
-  if (!parts) return null;
-  let age = today.getFullYear() - parts.year;
-  if (today.getMonth() + 1 < parts.month || (today.getMonth() + 1 === parts.month && today.getDate() < parts.day)) {
-    age -= 1;
-  }
-  return age >= 0 && age <= 130 ? age : null;
-}
 
 /** Berufserfahrung in Jahren aus dem Berufseinstiegsjahr (nur Jahresgenauigkeit). */
 export function experienceYears(professionSince: string | undefined, today: Date = new Date()): number | null {
@@ -51,11 +24,9 @@ export const experienceLabel = (years: number) =>
 /** Übernimmt Formularwerte in ein getrimmtes Kontoprofil; leere optionale Felder entfallen. */
 export function normalizePrivateProfile(input: Record<string, string | undefined>): BoersePrivateProfile {
   const clean = (value?: string) => (value || '').trim();
-  const profile: BoersePrivateProfile = {
-    firstName: clean(input.firstName),
-    lastName: clean(input.lastName),
-    birthdate: clean(input.birthdate),
-  };
+  const profile: BoersePrivateProfile = { name: clean(input.name) };
+  if (clean(input.firstName)) profile.firstName = clean(input.firstName);
+  if (clean(input.lastName)) profile.lastName = clean(input.lastName);
   if (clean(input.profession)) profile.profession = clean(input.profession);
   if (clean(input.professionSince)) profile.professionSince = clean(input.professionSince);
   return profile;
@@ -63,11 +34,14 @@ export function normalizePrivateProfile(input: Record<string, string | undefined
 
 /** Prüft die Kontoangaben einer Privatperson; liefert eine Fehlermeldung oder null. */
 export function validatePrivateProfile(profile: BoersePrivateProfile, today: Date = new Date()): string | null {
-  if (!profile.firstName || profile.firstName.length > 60 || !profile.lastName || profile.lastName.length > 60) {
-    return 'Bitte gib Vor- und Nachnamen mit je 1 bis 60 Zeichen an.';
+  if (!profile.name || profile.name.length > 80) {
+    return 'Der Anzeigename muss 1 bis 80 Zeichen haben.';
   }
-  if (profile.birthdate < '1900-01-01' || completedYears(profile.birthdate, today) == null) {
-    return 'Bitte gib ein gültiges Geburtsdatum in der Vergangenheit an.';
+  if ((profile.firstName?.length || 0) > 60 || (profile.lastName?.length || 0) > 60) {
+    return 'Vor- und Nachname dürfen je höchstens 60 Zeichen haben.';
+  }
+  if (Boolean(profile.firstName) !== Boolean(profile.lastName)) {
+    return 'Bitte gib Vor- und Nachnamen gemeinsam an oder lasse beide Felder leer.';
   }
   if (profile.profession && profile.profession.length > 140) {
     return 'Der erlernte Beruf darf höchstens 140 Zeichen haben.';
@@ -79,16 +53,18 @@ export function validatePrivateProfile(profile: BoersePrivateProfile, today: Dat
 }
 
 /**
- * Baut die abgeleiteten Angaben für boerseProfiles. Das Geburtsdatum wird
- * ausschließlich in das Alter übersetzt und nie mit ausgeliefert.
+ * Name, der in einem Fachkräfteeintrag erscheint: standardmäßig der
+ * Anzeigename; der vollständige Name nur nach ausdrücklicher Freigabe und
+ * wenn Vor- und Nachname im Konto hinterlegt sind.
  */
-export function buildPublicProfile(profile: BoersePrivateProfile, today: Date = new Date()): BoersePublicProfile {
-  const result: BoersePublicProfile = { firstName: profile.firstName, lastName: profile.lastName };
-  const age = completedYears(profile.birthdate, today);
-  if (age != null) result.age = age;
-  if (profile.profession) result.profession = profile.profession;
-  if (profile.professionSince) result.professionSince = profile.professionSince;
-  return result;
+export function entryDisplayName(
+  account: Pick<BoersePrivateProfile, 'name' | 'firstName' | 'lastName'>,
+  releaseFullName: boolean
+): string {
+  if (releaseFullName && account.firstName && account.lastName) {
+    return displayName(account.firstName, account.lastName);
+  }
+  return account.name;
 }
 
 /** Löschen ist nur für den gespeicherten Ersteller erlaubt (Beispieleinträge nie). */

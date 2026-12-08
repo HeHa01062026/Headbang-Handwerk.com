@@ -38,31 +38,38 @@ function hhOrgUser(d) {
     hhText(d.name, 80) &&
     d.role in ['Festivalveranstalter', 'Unternehmen'];
 }
-// Kontodokument einer Privatperson: Vorname, Nachname und Geburtsdatum sind
-// Pflicht, Beruf und Berufseinstiegsjahr optional. Das Geburtsdatum bleibt in
-// diesem nur für den Kontoinhaber lesbaren Dokument. Der Anzeigename wird aus
-// Vor- und Nachname abgeleitet.
+// Kontodokument einer Privatperson. Anzeigename ist Pflicht; Vor- und
+// Nachname, Beruf und Berufseinstiegsjahr sind optional und nur für den
+// Kontoinhaber lesbar. Geburtsdatum und Alter werden nirgends gespeichert.
 function hhPrivateUser(d) {
-  return d.keys().hasOnly(['name', 'role', 'firstName', 'lastName', 'birthdate', 'profession', 'professionSince']) &&
-    d.keys().hasAll(['name', 'role', 'firstName', 'lastName', 'birthdate']) &&
+  return d.keys().hasOnly(['name', 'role', 'firstName', 'lastName', 'profession', 'professionSince']) &&
+    d.keys().hasAll(['name', 'role']) &&
     d.role == 'Privatperson' &&
-    hhText(d.firstName, 60) && hhText(d.lastName, 60) &&
-    d.name == d.firstName + ' ' + d.lastName &&
-    d.birthdate is string &&
-    d.birthdate.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])') &&
-    d.birthdate >= '1900-01-01' &&
+    hhText(d.name, 80) &&
+    hhOptional(d.get('firstName', ''), 60) && hhOptional(d.get('lastName', ''), 60) &&
     hhOptional(d.get('profession', ''), 140) &&
     (d.get('professionSince', '') == '' || d.professionSince.matches('(19|20)[0-9]{2}'));
 }
+// Kontaktberechtigung je Bereich (Postfach und freiwillige Kontaktadresse).
+function hhMayContact(entry) {
+  return (entry.section == 'jobs' && hhRole() == 'Privatperson') ||
+    (entry.section == 'auftraege' && hhRole() == 'Unternehmen' && hhOrg()) ||
+    (entry.section == 'dienstleister' && hhRole() == 'Festivalveranstalter' && hhOrg()) ||
+    (entry.section == 'fachkraefte' && hhOrg());
+}
 function hhContact(entry, action) {
-  return (entry.section == 'jobs' && action == 'Bewerbung' && hhRole() == 'Privatperson') ||
-    (entry.section == 'auftraege' && action == 'Angebot' && hhRole() == 'Unternehmen' && hhOrg()) ||
-    (entry.section == 'dienstleister' && action == 'Anfrage' && hhRole() == 'Festivalveranstalter' && hhOrg()) ||
-    (entry.section == 'fachkraefte' && action == 'Direktnachricht' && hhOrg());
+  return hhMayContact(entry) &&
+    ((entry.section == 'jobs' && action == 'Bewerbung') ||
+      (entry.section == 'auftraege' && action == 'Angebot') ||
+      (entry.section == 'dienstleister' && action == 'Anfrage') ||
+      (entry.section == 'fachkraefte' && action == 'Direktnachricht'));
+}
+function hhUserDoc() {
+  return get(/databases/$(database)/documents/boerseUsers/$(request.auth.uid)).data;
 }
 function hhEntryValid(e) {
   let x = e.extra;
-  return e.keys().hasOnly(['section','owner','title','name','place','trade','type','description','state','extra','updatedAt']) &&
+  return e.keys().hasOnly(['section','owner','title','name','place','trade','type','description','state','extra','updatedAt','fullName']) &&
     e.keys().hasAll(['section','owner','title','name','place','trade','type','description','state','extra','updatedAt']) &&
     e.owner == request.auth.uid &&
     hhText(e.title,140) && hhText(e.name,140) && hhText(e.place,140) &&
@@ -71,60 +78,89 @@ function hhEntryValid(e) {
     e.state in ['Entwurf','Aktiv','Archiviert','Besetzt','Vergeben'] &&
     (e.state != 'Besetzt' || e.section == 'jobs') &&
     (e.state != 'Vergeben' || e.section == 'auftraege') &&
-    x is map && x.keys().hasOnly(['Beruf','Wunschberuf','Beginn','Dauer','Vergütung','Bewerbungsfrist','Zeitraum','Angebotsfrist','Budget','Einsatzgebiet','Referenzen','Verfügbarkeit','Voraussetzungen']) &&
+    (!('fullName' in e) || (e.fullName is bool && e.section == 'fachkraefte')) &&
+    x is map && x.keys().hasOnly(['Beruf','Wunschberuf','Beginn','Dauer','Vergütung','VergütungVon','VergütungBis','VergütungEinheit','VergütungAusnahme','Arbeitszeitmodell','Bewerbungsweg','Bewerbungsfrist','Zeitraum','Angebotsfrist','Budget','Einsatzgebiet','Referenzen','Verfügbarkeit','Voraussetzungen','Im Beruf seit']) &&
     hhOptional(x.get('Beruf',''),140) && hhOptional(x.get('Wunschberuf',''),140) &&
     hhOptional(x.get('Beginn',''),140) && hhOptional(x.get('Dauer',''),140) &&
-    hhOptional(x.get('Vergütung',''),140) && hhOptional(x.get('Bewerbungsfrist',''),140) &&
+    hhOptional(x.get('Vergütung',''),140) &&
+    hhOptional(x.get('VergütungVon',''),40) && hhOptional(x.get('VergütungBis',''),40) &&
+    (x.get('VergütungEinheit','') == '' || x.get('VergütungEinheit','') in ['€ pro Stunde','€ pro Monat','€ pro Jahr']) &&
+    hhOptional(x.get('VergütungAusnahme',''),140) &&
+    (x.get('Arbeitszeitmodell','') == '' || x.get('Arbeitszeitmodell','') in ['Vollzeit','Teilzeit','Vollzeit oder Teilzeit']) &&
+    hhOptional(x.get('Bewerbungsweg',''),140) && hhOptional(x.get('Bewerbungsfrist',''),140) &&
     hhOptional(x.get('Zeitraum',''),140) && hhOptional(x.get('Angebotsfrist',''),140) &&
     hhOptional(x.get('Budget',''),140) && hhOptional(x.get('Einsatzgebiet',''),140) &&
     hhOptional(x.get('Referenzen',''),140) && hhOptional(x.get('Verfügbarkeit',''),140) &&
     hhOptional(x.get('Voraussetzungen',''),140) &&
+    (x.get('Im Beruf seit','') == '' || x.get('Im Beruf seit','').matches('(19|20)[0-9]{2}')) &&
     e.updatedAt == request.time;
+}
+// Pflichtfelder beim Veröffentlichen einer Stellenanzeige: Beginn,
+// Arbeitszeitmodell, Vergütungsangabe (oder „Unvergütet“ nur bei Praktika
+// mit Ausnahme) und Bewerbungsweg. Entwürfe dürfen unvollständig bleiben.
+function hhJobPublishable(e) {
+  let x = e.extra;
+  return hhText(x.get('Beginn',''),140) &&
+    x.get('Arbeitszeitmodell','') in ['Vollzeit','Teilzeit','Vollzeit oder Teilzeit'] &&
+    hhText(x.get('Bewerbungsweg',''),140) &&
+    ((hhText(x.get('VergütungVon',''),40) &&
+        x.get('VergütungEinheit','') in ['€ pro Stunde','€ pro Monat','€ pro Jahr'] &&
+        x.get('VergütungAusnahme','') == '') ||
+      (e.type in ['Pflichtpraktikum','Freiwilliges Praktikum'] &&
+        hhText(x.get('VergütungAusnahme',''),140) &&
+        x.get('VergütungVon','') == ''));
 }
 function hhMayWriteEntry(e) {
   return (e.section == 'jobs' &&
-      e.type in ['Praktikum','Ausbildung','Projektbezogene Anstellung','Festanstellung'] &&
+      (e.type in ['Festanstellung','Befristete Beschäftigung','Ausbildung','Pflichtpraktikum','Freiwilliges Praktikum'] ||
+        (e.state != 'Aktiv' && e.type in ['Praktikum','Projektbezogene Anstellung'])) &&
       (e.type != 'Ausbildung' || (hhText(e.extra.get('Beruf',''),140) && hhText(e.extra.get('Beginn',''),140))) &&
       (hhRole() == 'Festivalveranstalter' || (hhRole() == 'Unternehmen' && e.type == 'Ausbildung')) &&
-      (e.state != 'Aktiv' || hhOrg())) ||
+      (e.state != 'Aktiv' || (hhOrg() && hhJobPublishable(e)))) ||
     (e.section == 'auftraege' && e.type == '' && hhRole() == 'Festivalveranstalter' && (e.state != 'Aktiv' || hhOrg())) ||
     (e.section == 'dienstleister' && e.type == '' && hhRole() == 'Unternehmen' && (e.state != 'Aktiv' || hhOrg())) ||
     (e.section == 'fachkraefte' && hhRole() == 'Privatperson' &&
-      e.type in ['','Suche Ausbildungsplatz','Praktikum','Ausbildung','Projektbezogene Anstellung','Festanstellung'] &&
-      (e.type != 'Suche Ausbildungsplatz' || hhText(e.extra.get('Wunschberuf',''),140)));
+      e.type in ['','Suche Ausbildungsplatz','Festanstellung','Befristete Beschäftigung','Ausbildung','Pflichtpraktikum','Freiwilliges Praktikum','Praktikum','Projektbezogene Anstellung'] &&
+      (e.type != 'Suche Ausbildungsplatz' || hhText(e.extra.get('Wunschberuf',''),140)) &&
+      // Standardmäßig erscheint der Anzeigename; der vollständige Name nur
+      // nach ausdrücklicher Freigabe (fullName) und passend zum Konto.
+      ((e.get('fullName', false) != true && e.name == hhUserDoc().name) ||
+        (e.get('fullName', false) == true &&
+          e.name == hhUserDoc().get('firstName','') + ' ' + hhUserDoc().get('lastName','') &&
+          hhText(hhUserDoc().get('firstName',''),60) && hhText(hhUserDoc().get('lastName',''),60))));
 }
 match /boerseUsers/{uid} {
   allow get: if hhVerified() && request.auth.uid == uid;
   allow create: if hhVerified() && request.auth.uid == uid &&
     (hhOrgUser(request.resource.data) || hhPrivateUser(request.resource.data));
   // Nur Privatpersonen bearbeiten ihr Kontoprofil; die Rolle ist unveränderlich.
-  // Bestehende Privatkonten ohne die neuen Felder tragen sie hierüber nach.
+  // Ein früher gespeichertes Geburtsdatum entfällt mit der nächsten Speicherung.
   allow update: if hhVerified() && request.auth.uid == uid &&
     request.resource.data.role == resource.data.role &&
     hhPrivateUser(request.resource.data);
 }
-// Abgeleitete Angaben einer Privatperson (Vorname, Nachname, Alter in
-// vollendeten Jahren, erlernter Beruf, Berufseinstiegsjahr). Sie sind über
-// freigegebene Fachkräfteeinträge sichtbar, enthalten aber nie das
-// Geburtsdatum. Schreiben darf nur der Kontoinhaber, und die Angaben müssen
-// zum eigenen Kontodokument passen.
-match /boerseProfiles/{uid} {
-  function hhOwnerUser() {
-    return get(/databases/$(database)/documents/boerseUsers/$(uid)).data;
+// Freiwillige separate Kontaktadresse eines Eintrags („Zusätzlich per E-Mail
+// erreichbar“). Sie liegt getrennt vom Anzeigendokument und ist nur für den
+// Ersteller, die Moderation und Konten lesbar, die den aktiven Eintrag
+// kontaktieren dürfen. Wird die Option deaktiviert, löscht der Ersteller das
+// Dokument und die Adresse ist nicht mehr abrufbar.
+match /boerseEntryContacts/{entryId} {
+  function hhContactEntry() {
+    return get(/databases/$(database)/documents/boerseEntries/$(entryId)).data;
   }
-  allow get: if hhVerified() && (request.auth.uid == uid || hhOrg() || hhAdmin());
-  allow create, update: if hhVerified() && request.auth.uid == uid &&
-    hhOwnerUser().role == 'Privatperson' &&
-    request.resource.data.keys().hasOnly(['firstName', 'lastName', 'age', 'profession', 'professionSince', 'updatedAt']) &&
-    request.resource.data.keys().hasAll(['firstName', 'lastName', 'updatedAt']) &&
-    request.resource.data.firstName == hhOwnerUser().firstName &&
-    request.resource.data.lastName == hhOwnerUser().lastName &&
-    request.resource.data.get('profession', '') == hhOwnerUser().get('profession', '') &&
-    request.resource.data.get('professionSince', '') == hhOwnerUser().get('professionSince', '') &&
-    (!('age' in request.resource.data) ||
-      (request.resource.data.age is int && request.resource.data.age >= 0 && request.resource.data.age <= 130)) &&
-    request.resource.data.updatedAt == request.time;
-  allow delete: if hhVerified() && request.auth.uid == uid;
+  allow get: if hhVerified() && (
+    hhContactEntry().owner == request.auth.uid ||
+    hhAdmin() ||
+    (hhContactEntry().state == 'Aktiv' && hhMayContact(hhContactEntry())));
+  allow create, update: if hhVerified() &&
+    request.resource.data.keys().hasOnly(['owner','email']) &&
+    request.resource.data.keys().hasAll(['owner','email']) &&
+    request.resource.data.owner == request.auth.uid &&
+    hhContactEntry().owner == request.auth.uid &&
+    request.resource.data.email is string &&
+    request.resource.data.email.size() <= 200 &&
+    request.resource.data.email.matches('[^@]+@[^@]+\\.[^@]+');
+  allow delete: if hhVerified() && resource.data.owner == request.auth.uid;
 }
 match /boerseApprovals/{uid} {
   allow get: if hhVerified() && request.auth.uid == uid;

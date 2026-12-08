@@ -6,27 +6,30 @@
 import type { User } from 'firebase/auth';
 import * as db from '@/lib/boerse/firebase-board';
 import {
+  composePayText,
+  employmentTypes,
+  internshipTypes,
+  payFieldLabel,
+  payUnits,
+  unpaidHint,
+  validateJobPublication,
+  workTimeModels,
+} from '@/lib/boerse/jobs';
+import {
   canDeleteEntry,
-  completedYears,
+  entryDisplayName,
   experienceLabel,
   experienceYears,
   normalizePrivateProfile,
   validatePrivateProfile,
 } from '@/lib/boerse/profile';
-import type {
-  BoerseAccount,
-  BoerseEntry,
-  BoersePublicProfile,
-  BoerseReport,
-  BoerseSection,
-  BoerseThread,
-} from '@/lib/boerse/types';
+import type { BoerseAccount, BoerseEntry, BoerseReport, BoerseSection, BoerseThread } from '@/lib/boerse/types';
 
 type FormValues = Record<string, string>;
 type SubmitHandler = (form: FormValues, formEl: HTMLFormElement) => void | Promise<void>;
 
 const sections: Record<BoerseSection, [string, string, string]> = {
-  jobs: ['Festivaljobs', 'Finde Praktika, Ausbildungsplätze, Projektstellen und Festanstellungen.', 'Stellenanzeige'],
+  jobs: ['Festivaljobs', 'Finde Festanstellungen, befristete Stellen, Ausbildungsplätze und Praktika.', 'Stellenanzeige'],
   auftraege: ['Aufträge', 'Finde ausgeschriebene Arbeiten rund ums Festival.', 'Auftrag'],
   dienstleister: ['Dienstleister', 'Finde Unternehmen für Technik, Aufbau und Infrastruktur.', 'Dienstleistung'],
   fachkraefte: ['Fachkräfte', 'Finde Menschen mit den passenden Fähigkeiten für dein Team.', 'Fachkräfteprofil'],
@@ -37,7 +40,8 @@ const icons: Record<BoerseSection, string> = {
   dienstleister: '<path d="M3 21V8l8 4V8l7 4V3h3v18zM7 16h1m4 0h1m4 0h1"/>',
   fachkraefte: '<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
 };
-const jobs = ['Praktikum', 'Ausbildung', 'Projektbezogene Anstellung', 'Festanstellung'];
+const jobs = [...employmentTypes];
+const personalTypes = [...employmentTypes, 'Suche Ausbildungsplatz'];
 const trades = ['Elektrotechnik', 'Bühnenbau', 'Veranstaltungstechnik', 'Logistik', 'Sanitär', 'Gastronomie', 'Sonstiges'];
 const roles = ['Festivalveranstalter', 'Unternehmen', 'Privatperson'];
 const permissions: Record<string, BoerseSection[]> = {
@@ -96,8 +100,6 @@ export function createBoerseBoard(root: HTMLElement): () => void {
       entries = listings;
       render();
       if (next) {
-        // Abgeleitetes Profil (z. B. Alter nach einem Geburtstag) im Hintergrund aktualisieren.
-        db.refreshPublicProfile(next).catch(() => {});
         const conversations = await db.listMessages(next);
         const newReports = next.role === 'Vereinsadmin' ? await db.listReports() : [];
         if (context !== revision) return;
@@ -183,40 +185,28 @@ export function createBoerseBoard(root: HTMLElement): () => void {
   };
 
   // Formularfelder des Privatkontos (Konto vervollständigen und bearbeiten).
+  // Bewusst ohne Geburtsdatum oder Alter; Vor- und Nachname bleiben privat.
   function privateFields(initial: Partial<BoerseAccount> = {}) {
     return (
+      field('Anzeigename', 'name', initial.name, 'text', true) +
       '<div class="two">' +
-      field('Vorname', 'firstName', initial.firstName, 'text', true) +
-      field('Nachname', 'lastName', initial.lastName, 'text', true) +
+      field('Vorname', 'firstName', initial.firstName) +
+      field('Nachname', 'lastName', initial.lastName) +
       '</div>' +
-      field('Geburtsdatum', 'birthdate', initial.birthdate, 'date', true) +
-      '<p class="note">Dein Geburtsdatum bleibt in deinem geschützten Konto und wird in Einträgen nur als Alter angezeigt.</p>' +
+      '<p class="note">Vor- und Nachname bleiben privat in deinem Konto. In freigegebenen Einträgen erscheint standardmäßig dein Anzeigename; den vollständigen Namen gibst du je Eintrag ausdrücklich frei.</p>' +
       '<div class="two">' +
       field('Erlernter Beruf', 'profession', initial.profession) +
       select('Im Beruf seit', 'professionSince', yearOptions(), initial.professionSince || '', 'Jahr auswählen') +
-      '</div>'
+      '</div>' +
+      '<p class="note">Erlernter Beruf und Berufserfahrung sind freiwillig und erscheinen in deinen Fachkräfteeinträgen.</p>'
     );
   }
 
-  // Abgeleitete Kontoangaben für eigene Ansichten (Editor und eigene Vorschau).
-  function accountFacts(current: BoerseAccount): BoersePublicProfile | null {
-    if (!current.firstName || !current.lastName || !current.birthdate) return null;
-    const age = completedYears(current.birthdate);
-    return {
-      firstName: current.firstName,
-      lastName: current.lastName,
-      ...(age != null ? { age } : {}),
-      ...(current.profession ? { profession: current.profession } : {}),
-      ...(current.professionSince ? { professionSince: current.professionSince } : {}),
-    };
-  }
-
-  function profileFacts(profile: BoersePublicProfile) {
-    const experience = experienceYears(profile.professionSince);
+  // Kontoangaben, die ein Fachkräfteeintrag anzeigt (aus dem Eintrag selbst).
+  function entryFacts(item: BoerseEntry) {
+    const experience = experienceYears(item.extra['Im Beruf seit']);
     return (
-      '<p><strong>Name</strong> ' + escape(profile.firstName + ' ' + profile.lastName) + '</p>' +
-      (profile.age != null ? '<p><strong>Alter</strong> ' + escape(String(profile.age)) + ' Jahre</p>' : '') +
-      (profile.profession ? '<p><strong>Erlernter Beruf</strong> ' + escape(profile.profession) + '</p>' : '') +
+      (item.extra['Beruf'] ? '<p><strong>Erlernter Beruf</strong> ' + escape(item.extra['Beruf']) + '</p>' : '') +
       (experience != null ? '<p><strong>Berufserfahrung</strong> ' + escape(experienceLabel(experience)) + '</p>' : '')
     );
   }
@@ -273,7 +263,7 @@ export function createBoerseBoard(root: HTMLElement): () => void {
         ? select(
             personal ? 'Gesuch' : 'Beschäftigungsart',
             'type',
-            personal ? [...jobs, 'Suche Ausbildungsplatz'] : jobs,
+            personal ? personalTypes : jobs,
             query.type,
             'Alle Arten'
           )
@@ -457,7 +447,7 @@ export function createBoerseBoard(root: HTMLElement): () => void {
       return;
     }
     if (allowed.length === 1) {
-      editor(allowed[0]);
+      void editor(allowed[0]);
       return;
     }
     modal(
@@ -466,19 +456,33 @@ export function createBoerseBoard(root: HTMLElement): () => void {
     );
   }
 
-  function editor(section: BoerseSection, item?: BoerseEntry) {
+  // Sichtbarkeit der freiwilligen Kontaktadresse je Bereich (siehe Firestore-Regeln).
+  const contactAudience: Record<BoerseSection, string> = {
+    jobs: 'angemeldete Privatpersonen',
+    auftraege: 'freigegebene Unternehmen',
+    dienstleister: 'freigegebene Festivalveranstalter',
+    fachkraefte: 'freigegebene Veranstalter und Unternehmen',
+  };
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  async function editor(section: BoerseSection, item?: BoerseEntry) {
     if (!account || !permissions[account.role].includes(section) || (item && item.owner !== account.id)) return;
+    const active = account;
     const initial: Partial<BoerseEntry> = item || {},
       extra = initial.extra || {};
     const personal = section === 'fachkraefte',
       isJob = section === 'jobs';
-    const types = account.role === 'Unternehmen' ? ['Ausbildung'] : jobs;
+    const types = active.role === 'Unternehmen' ? ['Ausbildung'] : jobs;
     const title = sections[section][2];
+    // Bestehende freiwillige Kontaktadresse (nur für den Eigentümer lesbar).
+    const existingEmail = item ? await db.getEntryContact(item.id) : null;
+    const hasFullName = Boolean(active.firstName && active.lastName);
+    const experience = experienceYears(active.professionSince);
     const special: Record<BoerseSection, () => string> = {
       jobs: () =>
-        field('Beschäftigungsbeginn', 'begin', extra.Beginn, 'date', true) +
+        field('Beginn bzw. Einsatzzeitraum', 'begin', extra.Beginn, 'date') +
+        select('Arbeitszeitmodell', 'worktime', [...workTimeModels], extra.Arbeitszeitmodell || '', 'Modell auswählen') +
         field('Dauer', 'duration', extra.Dauer) +
-        field('Vergütung', 'pay', extra.Vergütung) +
         field('Bewerbungsfrist', 'deadline', extra.Bewerbungsfrist, 'date'),
       auftraege: () =>
         field('Ausführungszeitraum', 'period', extra.Zeitraum) +
@@ -487,29 +491,58 @@ export function createBoerseBoard(root: HTMLElement): () => void {
       dienstleister: () => field('Einsatzgebiet', 'region', extra.Einsatzgebiet) + field('Referenzen', 'references', extra.Referenzen),
       fachkraefte: () => field('Verfügbarkeit', 'available', extra.Verfügbarkeit),
     };
-    const facts = personal ? accountFacts(account) : null;
+    // Vergütungsangaben einer Stellenanzeige: Betrag oder Spanne mit Einheit,
+    // „Unvergütet“ nur bei Praktika mit Angabe der gesetzlichen Ausnahme.
+    const payBlock = isJob
+      ? '<div class="two">' +
+        '<label><span id="pay-label">' + escape(payFieldLabel(initial.type || '')) + '</span> – Betrag oder von' +
+        '<input name="payFrom" type="text" maxlength="40" placeholder="z. B. 2.400" value="' + escape(extra.VergütungVon) + '"></label>' +
+        field('bis (optional, für eine Spanne)', 'payTo', extra.VergütungBis) +
+        '</div>' +
+        select('Einheit (brutto)', 'payUnit', [...payUnits], extra.VergütungEinheit || '', 'Einheit auswählen') +
+        '<div class="stack" id="unpaid-block"' + ((internshipTypes as readonly string[]).includes(initial.type || '') ? '' : ' hidden') + '>' +
+        '<label class="check"><input type="checkbox" name="unpaid"' + (extra.VergütungAusnahme ? ' checked' : '') + '>Unvergütet (nur bei Praktika möglich)</label>' +
+        field('Ausnahme, z. B. Pflichtpraktikum laut Studienordnung', 'unpaidReason', extra.VergütungAusnahme) +
+        '<p class="note">' + escape(unpaidHint) + '</p>' +
+        '</div>' +
+        field('Bewerbungsweg', 'applyVia', extra.Bewerbungsweg || (item ? '' : 'Über das Börsenpostfach')) +
+        '<p class="note">Hinweis: Formuliere Stellenbezeichnung und Anforderungen diskriminierungsfrei und neutral (z. B. „m/w/d“), ohne Vorgaben zu Alter, Geschlecht oder Herkunft.</p>'
+      : '';
     modal(
       item ? 'Eintrag bearbeiten' : title + ' erstellen',
       '<form class="stack">' +
-        field(personal ? 'Profilüberschrift' : 'Titel', 'title', initial.title, 'text', true) +
+        field(personal ? 'Profilüberschrift' : isJob ? 'Stellenbezeichnung' : 'Titel', 'title', initial.title, 'text', true) +
         (personal
           ? '<div class="panel stack"><p class="eyebrow">Aus deinem Konto</p>' +
-            (facts
-              ? profileFacts(facts)
-              : '<p>' + escape(account.name) + '</p><p class="note">Vervollständige dein Konto, damit Alter, Beruf und Berufserfahrung angezeigt werden.</p>') +
-            '<p class="note">Diese Angaben kommen aus deinem Konto und sind im Eintrag schreibgeschützt. Du änderst sie unter „Konto“.</p></div>'
-          : field('Veranstalter oder Unternehmen', 'name', initial.name || account.name, 'text', true)) +
+            '<p><strong>Angezeigter Name</strong> <span id="entry-name-preview">' +
+            escape(entryDisplayName(active, initial.fullName === true)) + '</span></p>' +
+            (active.profession ? '<p><strong>Erlernter Beruf</strong> ' + escape(active.profession) + '</p>' : '') +
+            (experience != null ? '<p><strong>Berufserfahrung</strong> ' + escape(experienceLabel(experience)) + '</p>' : '') +
+            (hasFullName
+              ? '<label class="check"><input type="checkbox" name="fullName"' + (initial.fullName ? ' checked' : '') +
+                '>Vollständigen Namen anzeigen (' + escape(active.firstName + ' ' + active.lastName) + ')</label>'
+              : '<p class="note">Hinterlege Vor- und Nachnamen unter „Konto“, um sie optional freizugeben.</p>') +
+            '<p class="note">Standardmäßig wird dein Anzeigename gezeigt. Beruf und Berufserfahrung kommen aus deinem Konto und sind hier schreibgeschützt.</p></div>'
+          : field(isJob ? 'Arbeitgeber bzw. Veranstalter' : 'Veranstalter oder Unternehmen', 'name', initial.name || active.name, 'text', true)) +
         '<div class="two">' +
-        field('Ort oder Region', 'place', initial.place, 'text', true) +
+        field(isJob ? 'Einsatzort' : 'Ort oder Region', 'place', initial.place, 'text', true) +
         select('Gewerk', 'trade', trades, initial.trade, 'Gewerk auswählen', true) +
         '</div>' +
         (isJob
           ? select('Beschäftigungsart', 'type', types, initial.type || (types.length === 1 ? 'Ausbildung' : ''), 'Art auswählen', true)
           : personal
-            ? select('Gesuchte Einsatzart', 'type', [...jobs, 'Suche Ausbildungsplatz'], initial.type)
+            ? select('Gesuchte Einsatzart', 'type', personalTypes, initial.type)
             : '') +
         '<div class="two">' + special[section]() + '</div><div class="two" id="training" hidden></div>' +
-        area(personal ? 'Zu meiner Person' : 'Beschreibung', 'description', initial.description) +
+        payBlock +
+        area(personal ? 'Zu meiner Person' : isJob ? 'Tätigkeit' : 'Beschreibung', 'description', initial.description) +
+        '<label class="check"><input type="checkbox" name="emailEnabled"' + (existingEmail ? ' checked' : '') +
+        '>Zusätzlich per E-Mail erreichbar</label>' +
+        '<div class="stack" id="contact-email"' + (existingEmail ? '' : ' hidden') + '>' +
+        field('Kontakt-E-Mail-Adresse', 'contactEmail', existingEmail || '', 'email') +
+        '<p class="note">Sichtbar nur für angemeldete Konten, die diesen Eintrag kontaktieren dürfen (' + escape(contactAudience[section]) +
+        '). Die Adresse wird getrennt vom Eintrag gespeichert und nie automatisch aus deiner Firebase-Anmeldung übernommen.</p>' +
+        '</div>' +
         (personal
           ? '<label class="check"><input type="checkbox" name="visible" ' + (initial.state === 'Aktiv' ? 'checked' : '') +
             '>Profil für Veranstalter und Unternehmen freigeben</label>'
@@ -521,16 +554,23 @@ export function createBoerseBoard(root: HTMLElement): () => void {
               'Status auswählen',
               true
             )) +
-        '<p class="note">Ein aktiver Eintrag wird in der Börse angezeigt. Organisationen benötigen für die Veröffentlichung eine Freigabe.</p>' +
+        '<p class="note">Ein aktiver Eintrag wird in der Börse angezeigt. Entwürfe dürfen unvollständig bleiben; Pflichtfelder werden beim Veröffentlichen geprüft. Organisationen benötigen für die Veröffentlichung eine Freigabe.</p>' +
         submit('Eintrag speichern') +
         '</form>',
       async (form) => {
+        const unpaid = Boolean(form.unpaid) && (internshipTypes as readonly string[]).includes(form.type || '');
         const details: Record<string, string | undefined> = {
-          Beruf: form.trainingProfession,
+          Beruf: isJob ? form.trainingProfession : personal ? active.profession : undefined,
+          'Im Beruf seit': personal ? active.professionSince : undefined,
           Wunschberuf: form.desired,
           Beginn: form.begin || form.desiredStart,
           Dauer: form.duration,
-          Vergütung: form.pay,
+          Arbeitszeitmodell: form.worktime,
+          VergütungVon: unpaid ? '' : (form.payFrom || '').trim(),
+          VergütungBis: unpaid ? '' : (form.payTo || '').trim(),
+          VergütungEinheit: unpaid || !(form.payFrom || '').trim() ? '' : form.payUnit,
+          VergütungAusnahme: unpaid ? (form.unpaidReason || '').trim() : '',
+          Bewerbungsweg: (form.applyVia || '').trim(),
           Bewerbungsfrist: isJob ? form.deadline : '',
           Zeitraum: form.period,
           Angebotsfrist: section === 'auftraege' ? form.deadline : '',
@@ -542,45 +582,80 @@ export function createBoerseBoard(root: HTMLElement): () => void {
         };
         const record: BoerseEntry = {
           id: initial.id || crypto.randomUUID(),
-          owner: account!.id,
+          owner: active.id,
           section,
           title: form.title.trim(),
-          name: personal ? account!.name : form.name.trim(),
+          name: personal ? entryDisplayName(active, Boolean(form.fullName) && hasFullName) : form.name.trim(),
           place: form.place.trim(),
           trade: form.trade,
           type: form.type || '',
           description: form.description.trim(),
           state: personal ? (form.visible ? 'Aktiv' : 'Entwurf') : form.state,
           extra: Object.fromEntries(Object.entries(details).filter(([, v]) => v)) as Record<string, string>,
+          ...(personal ? { fullName: Boolean(form.fullName) && hasFullName } : {}),
         };
         if (!record.title || !record.name || !record.place || !record.description) {
           notify('Bitte fülle die Pflichtfelder aus.');
           return;
         }
+        // Stellen-Pflichtfelder gelten beim Veröffentlichen bzw. Reaktivieren.
+        if (isJob && record.state === 'Aktiv') {
+          const problem = validateJobPublication(record);
+          if (problem) {
+            notify(problem);
+            return;
+          }
+        }
+        const emailEnabled = Boolean(form.emailEnabled);
+        const contactEmail = (form.contactEmail || '').trim();
+        if (emailEnabled && (!emailPattern.test(contactEmail) || contactEmail.length > 200)) {
+          notify('Bitte gib eine gültige Kontakt-E-Mail-Adresse an.');
+          return;
+        }
         await db.saveEntry(record, Boolean(initial.id));
+        if (emailEnabled) await db.saveEntryContact(record.id, contactEmail, active);
+        else await db.clearEntryContact(record.id);
         close();
         await sync();
         notify('Eintrag gespeichert.');
       }
     );
+    const emailToggle = $<HTMLInputElement>('#boerse-modal-content input[name=emailEnabled]');
+    const emailBlock = $('#contact-email');
+    if (emailToggle && emailBlock) {
+      emailToggle.addEventListener('change', () => (emailBlock.hidden = !emailToggle.checked));
+    }
+    const fullNameToggle = $<HTMLInputElement>('#boerse-modal-content input[name=fullName]');
+    const namePreview = $('#entry-name-preview');
+    if (fullNameToggle && namePreview) {
+      fullNameToggle.addEventListener('change', () => {
+        namePreview.textContent = entryDisplayName(active, fullNameToggle.checked);
+      });
+    }
     const typeInput = $<HTMLSelectElement>('#boerse-modal-content select[name=type]');
     if (!typeInput) return;
     const training = $('#training');
-    if (!training) return;
     function showFields() {
-      training!.hidden = false;
-      if (typeInput!.value === 'Ausbildung' && isJob) {
-        training!.innerHTML =
-          field('Ausbildungsberuf', 'trainingProfession', extra.Beruf, 'text', true) +
-          field('Voraussetzungen', 'requirements', extra.Voraussetzungen);
-      } else if (typeInput!.value === 'Suche Ausbildungsplatz' && personal) {
-        training!.innerHTML =
-          field('Wunschberuf', 'desired', extra.Wunschberuf, 'text', true) +
-          field('Gewünschter Beginn', 'desiredStart', extra.Beginn, 'month');
-      } else {
-        training!.hidden = true;
-        training!.innerHTML = '';
+      const value = typeInput!.value;
+      if (training) {
+        training.hidden = false;
+        if (value === 'Ausbildung' && isJob) {
+          training.innerHTML =
+            field('Ausbildungsberuf', 'trainingProfession', extra.Beruf, 'text', true) +
+            field('Voraussetzungen', 'requirements', extra.Voraussetzungen);
+        } else if (value === 'Suche Ausbildungsplatz' && personal) {
+          training.innerHTML =
+            field('Wunschberuf', 'desired', extra.Wunschberuf, 'text', true) +
+            field('Gewünschter Beginn', 'desiredStart', extra.Beginn, 'month');
+        } else {
+          training.hidden = true;
+          training.innerHTML = '';
+        }
       }
+      const payLabel = $('#pay-label');
+      if (payLabel) payLabel.textContent = payFieldLabel(value);
+      const unpaidBlock = $('#unpaid-block');
+      if (unpaidBlock) unpaidBlock.hidden = !(internshipTypes as readonly string[]).includes(value);
     }
     typeInput.addEventListener('change', showFields);
     showFields();
@@ -607,27 +682,40 @@ export function createBoerseBoard(root: HTMLElement): () => void {
       return;
     }
     const personal = item.section === 'fachkraefte' && !item.demo;
-    let facts: BoersePublicProfile | null = null;
-    if (personal) {
-      facts = account && item.owner === account.id ? accountFacts(account) : await db.getPublicProfile(item.owner);
+    const own = Boolean(account && item.owner === account.id);
+    // Freiwillige Kontaktadresse: nur für Eigentümer und kontaktberechtigte
+    // Konten abrufbar (zusätzlich in Firestore erzwungen).
+    let contactEmail: string | null = null;
+    if (account && !item.demo && (own || contactAllowed(item))) {
+      contactEmail = await db.getEntryContact(item.id);
     }
-    const act = { jobs: 'Bewerben', auftraege: 'Angebot abgeben', dienstleister: 'Anfrage schreiben', fachkraefte: 'Fachkraft anschreiben' }[
-      item.section
-    ];
+    const payText = item.section === 'jobs' ? composePayText(item.extra) : null;
+    const hiddenKeys = ['VergütungVon', 'VergütungBis', 'VergütungEinheit', 'VergütungAusnahme', 'Im Beruf seit', ...(personal ? ['Beruf'] : [])];
     modal(
       item.title,
       '<div class="stack"><div class="badges"><span class="badge">' + escape(item.type || sections[item.section][0]) + '</span>' +
         (item.demo ? '<span class="badge demo">Beispieleintrag</span>' : '') +
         '</div><p>' + escape(item.name) + ' · ' + escape(item.place) + ' · ' + escape(item.trade) +
-        '</p>' + (facts ? '<div class="panel stack">' + profileFacts(facts) + '</div>' : '') +
+        '</p>' + (personal ? entryFacts(item) : '') +
         '<p class="description">' + escape(item.description) + '</p>' +
         Object.entries(item.extra)
-          // Der erlernte Beruf kommt bei Fachkräfteprofilen aus dem Konto.
-          .filter(([key]) => !(personal && key === 'Beruf'))
+          // Strukturierte Vergütungs- und Kontoangaben werden gesondert gerendert.
+          .filter(([key]) => !hiddenKeys.includes(key))
           .map(([key, value]) => '<p><strong>' + escape(key) + '</strong> ' + escape(value) + '</p>')
           .join('') +
+        (payText
+          ? '<p><strong>' + escape(payFieldLabel(item.type)) + '</strong> ' + escape(payText) + '</p>' +
+            (item.extra['VergütungAusnahme'] ? '<p class="note">' + escape(unpaidHint) + '</p>' : '')
+          : '') +
+        (contactEmail
+          ? '<p><strong>E-Mail-Kontakt</strong> <a href="mailto:' + escape(contactEmail) + '">' + escape(contactEmail) + '</a></p>' +
+            (own
+              ? '<p class="note">Diese Adresse sehen nur angemeldete Konten, die deinen Eintrag kontaktieren dürfen (' +
+                escape(contactAudience[item.section]) + ').</p>'
+              : '')
+          : '') +
         '<div class="actions">' +
-        (item.state === 'Aktiv' && (!account || contactAllowed(item)) ? button(act, 'contact', item.id, '') : '') +
+        (item.state === 'Aktiv' && (!account || contactAllowed(item)) ? button('Kontakt aufnehmen', 'contact', item.id, '') : '') +
         (account && item.owner !== account.id ? button('Melden', 'report', item.id) : '') +
         '</div></div>'
     );
@@ -813,11 +901,11 @@ export function createBoerseBoard(root: HTMLElement): () => void {
     login: () => login(),
     register: () => login(true),
     new: newItem,
-    editNew: (section) => editor(section as BoerseSection),
+    editNew: (section) => void editor(section as BoerseSection),
     detail: (id) => void detail(itemById(id)),
     edit: (id) => {
       const item = itemById(id);
-      if (item) editor(item.section, item);
+      if (item) void editor(item.section, item);
     },
     delete: (id) => confirmDelete(itemById(id)),
     cancel: close,
