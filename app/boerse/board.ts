@@ -101,6 +101,11 @@ export function createBoerseBoard(root: HTMLElement): () => void {
   // gesetzt ist, bleibt die Kontotyp-Auswahl gesperrt, damit ein vorhandenes
   // Profil (mit unveränderlicher Rolle) nicht versehentlich überschrieben wird.
   let accountFailedCode: string | null = null;
+  // Ungelesene Unterhaltungen (live per Firestore-Snapshot) für die Glocke am
+  // „Nachrichten“-Link; markedRead verhindert doppelte Lesebestätigungen.
+  let unreadIds: string[] = [];
+  let unreadWatcher: (() => void) | null = null;
+  let markedRead = '';
   let revision = 0;
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
   let query = { text: '', place: '', trade: '', type: '', start: '', sector: '', qualification: '' };
@@ -118,6 +123,10 @@ export function createBoerseBoard(root: HTMLElement): () => void {
     messagesFailedCode = null;
     reportsFailedCode = null;
     accountFailedCode = null;
+    unreadWatcher?.();
+    unreadWatcher = null;
+    unreadIds = [];
+    markedRead = '';
     render();
     if (!db.configured) return;
     // Konto zuerst und getrennt laden: Kann das eigene Profil gelesen werden,
@@ -137,6 +146,15 @@ export function createBoerseBoard(root: HTMLElement): () => void {
     }
     if (context !== revision) return;
     account = next;
+    // Glocke live halten: Snapshots melden neue eingehende Nachrichten und
+    // Lesebestätigungen ohne Neuladen; bei offenem Postfach wird nachgeladen.
+    unreadWatcher = db.watchUnread(next, (ids) => {
+      if (context !== revision) return;
+      const added = ids.some((id) => !unreadIds.includes(id));
+      unreadIds = ids;
+      render();
+      if (added && current() === 'nachrichten') void reloadMessages(context);
+    });
     render();
     const result = await db.listEntries(next);
     if (context !== revision) return;
@@ -1186,12 +1204,29 @@ export function createBoerseBoard(root: HTMLElement): () => void {
     );
   }
 
+  async function reloadMessages(context: number) {
+    if (!account) return;
+    try {
+      const conversations = await db.listMessages(account);
+      if (context !== revision) return;
+      messages = conversations;
+      messagesFailedCode = null;
+      render();
+    } catch {
+      // Anzeige bleibt beim letzten Stand; der reguläre sync meldet Fehler.
+    }
+  }
+
   function render() {
     const view = current(),
       shell = $('#boerse-account');
     if (!shell) return;
+    // Glocke neben „Nachrichten“, solange eingehende Nachrichten ungelesen sind.
+    const bell = unreadIds.length
+      ? '<span class="boerse-bell"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.5L4 16h16l-2-3.5V9a6 6 0 0 0-6-6Z"/><path d="M10 16a2 2 0 0 0 4 0"/></svg><span class="boerse-sr-only">Ungelesene Nachrichten</span></span>'
+      : '';
     shell.innerHTML = account
-      ? '<a class="btn ghost" href="#eintraege">Einträge</a><a class="btn ghost" href="#nachrichten">Nachrichten</a>' +
+      ? '<a class="btn ghost" href="#eintraege">Einträge</a><a class="btn ghost boerse-msg-link" href="#nachrichten">Nachrichten' + bell + '</a>' +
         button('Konto', 'account', '', '')
       : authUser
         ? button(accountFailedCode ? 'Konto' : 'Konto vervollständigen', 'account', '', '')
@@ -1215,6 +1250,15 @@ export function createBoerseBoard(root: HTMLElement): () => void {
     else content = home();
     $('#boerse-main')!.innerHTML = content;
     if ($('#results')) hits(view);
+    // Postfach geöffnet: eingehende Nachrichten als gelesen bestätigen. Der
+    // Snapshot leert daraufhin unreadIds, die Glocke verschwindet ohne Neuladen.
+    if (view === 'nachrichten' && account && unreadIds.length && !messagesFailedCode) {
+      const key = unreadIds.join(',');
+      if (markedRead !== key) {
+        markedRead = key;
+        void db.markThreadsRead(account, unreadIds).catch(() => {});
+      }
+    }
   }
 
   function go(hash: string) {
@@ -1394,6 +1438,7 @@ export function createBoerseBoard(root: HTMLElement): () => void {
   return () => {
     revision++;
     unsubscribe();
+    unreadWatcher?.();
     window.removeEventListener('hashchange', onHashChange);
     root.removeEventListener('click', onClick);
     main.removeEventListener('change', onChange);

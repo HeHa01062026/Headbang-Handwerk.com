@@ -221,12 +221,20 @@ match /boerseThreads/{threadId} {
   }
   allow read: if hhVerified() && request.auth.uid in resource.data.participants;
   allow create: if hhVerified() && hhNewThread();
-  // Vor dem Löschen eines Eintrags markiert dessen Ersteller die verknüpften
-  // Unterhaltungen; die Unterhaltungen selbst bleiben erhalten.
-  allow update: if hhVerified() && request.auth.uid in resource.data.participants &&
-    request.resource.data.diff(resource.data).affectedKeys().hasOnly(['entryDeleted']) &&
-    request.resource.data.entryDeleted == true &&
-    get(/databases/$(database)/documents/boerseEntries/$(resource.data.entryId)).data.owner == request.auth.uid;
+  // Teilnehmer dürfen drei eng begrenzte Updates ausführen: die Markierung
+  // beim Löschen des verknüpften Eintrags, die Antwort-Metadaten für den
+  // Ungelesen-Status und die eigene Lesebestätigung (nur eigener readAt-Schlüssel).
+  allow update: if hhVerified() && request.auth.uid in resource.data.participants && (
+    (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['entryDeleted']) &&
+      request.resource.data.entryDeleted == true &&
+      get(/databases/$(database)/documents/boerseEntries/$(resource.data.entryId)).data.owner == request.auth.uid) ||
+    (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessageAt','lastFrom']) &&
+      request.resource.data.lastFrom == request.auth.uid &&
+      request.resource.data.lastMessageAt == request.time) ||
+    (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt']) &&
+      request.resource.data.readAt.diff(resource.data.get('readAt', {})).affectedKeys().hasOnly([request.auth.uid]) &&
+      request.resource.data.readAt[request.auth.uid] == request.time)
+  );
   match /replies/{replyId} {
     function hhParticipant() {
       return hhVerified() && request.auth.uid in

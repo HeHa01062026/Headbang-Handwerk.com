@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isFreshLogin } from '@/lib/boerse/delete-account';
+import { isThreadUnread, unreadThreadIds } from '@/lib/boerse/messages';
+import type { BoerseThread } from '@/lib/boerse/types';
 import {
   composePayText,
   employmentTypeMatchesFilter,
@@ -231,4 +233,42 @@ test('Qualifikationsfilter trifft nur passende Anzeigen', () => {
   // Ohne Filter zählen alle Anzeigen – auch bestehende ohne die Angabe.
   assert.equal(qualificationMatchesFilter(ohne, ''), true);
   assert.equal(qualificationMatchesFilter(fachkraft, ''), true);
+});
+
+// Ungelesen-Status des Postfachs: Glocke nur bei eingehenden Nachrichten, die
+// neuer sind als die eigene Lesebestätigung (readAt). Eigene gesendete
+// Nachrichten lösen die Glocke nicht aus.
+test('Ungelesen-Status reagiert nur auf eingehende neue Nachrichten', () => {
+  const base: BoerseThread = {
+    id: 't1', entryId: 'e1', title: 'Bühnenbau', from: 'alice', fromName: 'Alice',
+    to: 'bob', participants: ['alice', 'bob'], action: 'Angebot', text: 'Hallo',
+    price: '', createdAt: { seconds: 100 }, replies: [],
+  };
+  // Erstnachricht: ungelesen für den Empfänger, nicht für den Absender.
+  assert.equal(isThreadUnread(base, 'bob'), true);
+  assert.equal(isThreadUnread(base, 'alice'), false);
+  // Lesebestätigung des Empfängers entfernt den Status.
+  assert.equal(isThreadUnread({ ...base, readAt: { bob: { seconds: 150 } } }, 'bob'), false);
+  // Antwort des Empfängers: jetzt ist der ursprüngliche Absender dran.
+  const replied = { ...base, lastFrom: 'bob', lastMessageAt: { seconds: 200 }, readAt: { bob: { seconds: 150 } } };
+  assert.equal(isThreadUnread(replied, 'alice'), true);
+  assert.equal(isThreadUnread(replied, 'bob'), false);
+  // Ältere Lesebestätigung deckt die neue Antwort nicht ab.
+  assert.equal(isThreadUnread({ ...replied, readAt: { alice: { seconds: 120 }, bob: { seconds: 150 } } }, 'alice'), true);
+  assert.equal(isThreadUnread({ ...replied, readAt: { alice: { seconds: 250 }, bob: { seconds: 150 } } }, 'alice'), false);
+  // Schwebender Serverzeitstempel (null) zählt noch nicht als ungelesen.
+  assert.equal(isThreadUnread({ ...base, createdAt: null }, 'bob'), false);
+});
+
+test('unreadThreadIds liefert die Ids ungelesener Unterhaltungen', () => {
+  const t = (id: string, from: string, readAt?: BoerseThread['readAt']): BoerseThread => ({
+    id, entryId: 'e', title: 'T', from, fromName: 'N', to: from === 'alice' ? 'bob' : 'alice',
+    participants: ['alice', 'bob'], action: 'Anfrage', text: 'x', price: '',
+    createdAt: { seconds: 100 }, replies: [], ...(readAt ? { readAt } : {}),
+  });
+  assert.deepEqual(
+    unreadThreadIds([t('a', 'alice'), t('b', 'bob'), t('c', 'alice', { bob: { seconds: 200 } })], 'bob'),
+    ['a']
+  );
+  assert.deepEqual(unreadThreadIds([t('a', 'alice')], ''), []);
 });
