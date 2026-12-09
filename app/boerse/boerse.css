@@ -118,6 +118,40 @@
   color: var(--accent-orange);
 }
 
+/* Glocke am „Nachrichten“-Link bei ungelesenen eingehenden Nachrichten. */
+.boerse-msg-link {
+  gap: 6px;
+}
+
+.boerse-bell {
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent-orange);
+}
+
+.boerse-bell svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Nur für Screenreader sichtbarer Text. */
+.boerse-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .boerse-brand small {
   display: block;
   color: var(--muted);

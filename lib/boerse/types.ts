@@ -82,6 +82,12 @@ export interface BoerseThread {
   replies: BoerseReply[];
   /** Vom Eigentümer beim Löschen des Eintrags gesetzt; Unterhaltung bleibt erhalten. */
   entryDeleted?: boolean;
+  /** Zeitpunkt der letzten Antwort; bei Erstnachrichten greift createdAt. */
+  lastMessageAt?: { seconds?: number } | null;
+  /** Absender der letzten Antwort; bei Erstnachrichten greift from. */
+  lastFrom?: string;
+  /** Zuletzt-gelesen-Zeitpunkt je Teilnehmer (Uid → Zeitstempel). */
+  readAt?: Record<string, { seconds?: number } | null>;
 }
 
 export interface BoerseReport {

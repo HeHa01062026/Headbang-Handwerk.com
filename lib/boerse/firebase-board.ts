@@ -29,6 +29,7 @@ import {
   getDocs,
   getFirestore,
   limit,
+  onSnapshot,
   orderBy,
   query,
   serverTimestamp,
@@ -41,6 +42,7 @@ import {
 } from 'firebase/firestore';
 import { deleteObject, getBlob, getStorage, ref, uploadBytes } from 'firebase/storage';
 import { firebaseConfig } from './firebase-config';
+import { unreadThreadIds } from './messages';
 import { accountFromSnapshots, buildOrgDisplayName, entryDisplayName, validateImageFile } from './profile';
 import type {
   BoerseAccount,
@@ -406,13 +408,49 @@ export function startThread(
   });
 }
 
-export function replyTo(id: string, text: string, account: BoerseAccount) {
-  return addDoc(collection(path('boerseThreads', id), 'replies'), {
+export async function replyTo(id: string, text: string, account: BoerseAccount): Promise<void> {
+  await addDoc(collection(path('boerseThreads', id), 'replies'), {
     from: account.id,
     name: account.name,
     text,
     createdAt: serverTimestamp(),
   });
+  // Metadaten für den Ungelesen-Status am Thread. Schlägt nur dieses Update
+  // fehl, bleibt die Antwort trotzdem gespeichert.
+  try {
+    await updateDoc(path('boerseThreads', id), { lastMessageAt: serverTimestamp(), lastFrom: account.id });
+  } catch (error) {
+    logLoadFailure('Antwort-Metadaten speichern', 'boerseThreads', error);
+  }
+}
+
+/** Markiert die Unterhaltungen für das eigene Konto als gelesen. */
+export async function markThreadsRead(account: BoerseAccount, ids: string[]): Promise<void> {
+  await Promise.all(
+    ids.map((id) => updateDoc(path('boerseThreads', id), { ['readAt.' + account.id]: serverTimestamp() }))
+  );
+}
+
+/** Beobachtet die eigenen Unterhaltungen und meldet ungelesene Thread-Ids live. */
+export function watchUnread(account: BoerseAccount | null, onChange: (ids: string[]) => void): () => void {
+  if (!account || account.role === 'Vereinsadmin' || !configured || typeof window === 'undefined') {
+    onChange([]);
+    return () => {};
+  }
+  return onSnapshot(
+    query(collection(getDb(), 'boerseThreads'), where('participants', 'array-contains', account.id), limit(100)),
+    (snapshot) =>
+      onChange(
+        unreadThreadIds(
+          snapshot.docs.map((item) => ({ ...item.data(), id: item.id }) as BoerseThread),
+          account.id
+        )
+      ),
+    (error) => {
+      logLoadFailure('Ungelesen-Status beobachten', 'boerseThreads', error);
+      onChange([]);
+    }
+  );
 }
 
 export async function listReports(): Promise<BoerseReport[]> {
