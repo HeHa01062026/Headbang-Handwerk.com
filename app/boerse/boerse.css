@@ -613,8 +613,9 @@
   display: none !important;
 }
 
-/* Desktop: Logo links, Navigation mittig, Buttongruppe rechts – eine Zeile. */
-@media (min-width: 1180px) {
+/* Desktop ab 1280px: Logo links, Bereichslinks mittig, Vereins- und
+   Kontoaktionen rechts – alles in einer Zeile ohne Überlauf. */
+@media (min-width: 1280px) {
   .boerse-bar {
     flex-wrap: nowrap;
   }
@@ -623,6 +624,7 @@
     flex: 1;
     justify-content: center;
     flex-wrap: nowrap;
+    min-width: 0;
   }
 
   .boerse-bar-actions {
@@ -631,8 +633,8 @@
   }
 }
 
-/* Mobile */
-@media (max-width: 1179.98px) {
+/* Unterhalb von 1280px: mehrzeiliger Kopf, alle Links bleiben erreichbar. */
+@media (max-width: 1279.98px) {
   .boerse-bar {
     gap: 12px;
   }
