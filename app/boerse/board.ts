@@ -76,7 +76,12 @@ function errorLabel(error: unknown): string {
     'permission-denied': 'Für diese Aktion fehlt die Freigabe. Prüfe dein Konto und die Börsen-Berechtigungen.',
     unavailable: 'Die Datenbank ist gerade nicht erreichbar.',
   };
-  return labels[firebaseErrorCode(error)] || 'Die Aktion konnte nicht abgeschlossen werden.';
+  const code = firebaseErrorCode(error);
+  if (labels[code]) return labels[code];
+  // Eigene, bereits verständliche Fehlertexte (ohne Firebase-Code) unverändert
+  // anzeigen; unbekannte Firebase-Fehler mit ihrem Code benennen.
+  if (!code && error instanceof Error && error.message) return error.message;
+  return 'Die Aktion konnte nicht abgeschlossen werden.' + (code ? ' (Fehlercode: ' + code + ')' : '');
 }
 
 export function createBoerseBoard(root: HTMLElement): () => void {
@@ -92,6 +97,10 @@ export function createBoerseBoard(root: HTMLElement): () => void {
   let entryFailures: db.BoerseLoadFailure[] = [];
   let messagesFailedCode: string | null = null;
   let reportsFailedCode: string | null = null;
+  // Fehlercode, wenn das eigene Profil nicht geladen werden konnte. Solange er
+  // gesetzt ist, bleibt die Kontotyp-Auswahl gesperrt, damit ein vorhandenes
+  // Profil (mit unveränderlicher Rolle) nicht versehentlich überschrieben wird.
+  let accountFailedCode: string | null = null;
   let revision = 0;
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
   let query = { text: '', place: '', trade: '', type: '', start: '', sector: '', qualification: '' };
@@ -108,6 +117,7 @@ export function createBoerseBoard(root: HTMLElement): () => void {
     entryFailures = [];
     messagesFailedCode = null;
     reportsFailedCode = null;
+    accountFailedCode = null;
     render();
     if (!db.configured) return;
     // Konto zuerst und getrennt laden: Kann das eigene Profil gelesen werden,
@@ -118,7 +128,11 @@ export function createBoerseBoard(root: HTMLElement): () => void {
     try {
       next = await db.getAccount(user);
     } catch (error) {
-      if (context === revision) notify(errorLabel(error));
+      if (context === revision) {
+        accountFailedCode = firebaseErrorCode(error) || 'unknown';
+        notify(errorLabel(error));
+        render();
+      }
       return;
     }
     if (context !== revision) return;
@@ -218,11 +232,40 @@ export function createBoerseBoard(root: HTMLElement): () => void {
     if (form && onSubmit)
       form.addEventListener('submit', (event) => {
         event.preventDefault();
-        void perform(
-          async () => await onSubmit(Object.fromEntries(new FormData(form)) as FormValues, form),
-          form.querySelector<HTMLButtonElement>('[type=submit]')
-        );
+        const button = form.querySelector<HTMLButtonElement>('[type=submit]');
+        void (async () => {
+          if (button?.disabled) return;
+          if (button) button.disabled = true;
+          const note = formError(form);
+          note.hidden = true;
+          note.textContent = '';
+          try {
+            await onSubmit(Object.fromEntries(new FormData(form)) as FormValues, form);
+          } catch (error) {
+            // Fehler erscheinen direkt im Formular statt nur als Toast.
+            note.textContent = errorLabel(error);
+            note.hidden = false;
+          } finally {
+            if (button) button.disabled = false;
+          }
+        })();
       });
+  }
+
+  // Gemeinsame Fehlerzeile eines Modal-Formulars, direkt vor dem Absenden-
+  // Button; vorhandene eigene Fehlerelemente der Formulare bleiben unberührt.
+  function formError(form: HTMLFormElement): HTMLElement {
+    let note = form.querySelector<HTMLElement>('[data-form-error]');
+    if (!note) {
+      note = document.createElement('p');
+      note.className = 'form-error';
+      note.setAttribute('data-form-error', '');
+      note.hidden = true;
+      const submitButton = form.querySelector('[type=submit]');
+      if (submitButton) submitButton.before(note);
+      else form.append(note);
+    }
+    return note;
   }
 
   function close() {
@@ -489,6 +532,18 @@ export function createBoerseBoard(root: HTMLElement): () => void {
       );
       return;
     }
+    // Ein Ladefehler darf nicht zur erneuten Kontotyp-Auswahl führen: Ein
+    // bereits vorhandenes Profil (mit unveränderlicher Rolle) würde sonst beim
+    // „Profil anlegen“ überschrieben und von den Regeln abgelehnt.
+    if (!account && accountFailedCode) {
+      modal(
+        'Konto nicht geladen',
+        '<div class="stack"><p>Dein Börsenprofil konnte nicht geladen werden (Fehlercode: ' + escape(accountFailedCode) +
+          '). Die Kontotyp-Auswahl bleibt gesperrt, damit ein bereits vorhandenes Profil nicht überschrieben wird.</p>' +
+          '<div class="actions">' + button('Erneut laden', 'reloadAccount') + button('Abmelden', 'logout') + '</div></div>'
+      );
+      return;
+    }
     if (!account) {
       modal(
         'Kontotyp festlegen',
@@ -498,21 +553,25 @@ export function createBoerseBoard(root: HTMLElement): () => void {
           submit('Profil anlegen') +
           '<div>' + button('Abmelden', 'logout') + '</div></form>',
         async (form) => {
+          // Schutz vor Rollenwechsel: Existiert inzwischen doch ein Profil
+          // (etwa nach einem zwischenzeitlichen Ladefehler), wird es geladen
+          // statt überschrieben – die Rolle ist unveränderlich.
+          const existing = await db.getAccount(authUser);
+          if (existing) {
+            close();
+            await sync();
+            notify('Für dieses Konto gibt es bereits ein Profil („' + existing.role + '“). Es wurde geladen.');
+            return;
+          }
           if (form.role === 'Privatperson') {
             const personal = normalizePrivateProfile(form);
             const problem = validatePrivateProfile(personal);
-            if (problem) {
-              notify(problem);
-              return;
-            }
+            if (problem) throw Error(problem);
             await db.createProfile('Privatperson', undefined, personal);
           } else {
             const org = orgProfileFromForm(form);
             const problem = validateOrgProfile(org);
-            if (problem) {
-              notify(problem);
-              return;
-            }
+            if (problem) throw Error(problem);
             await db.createProfile(form.role, org);
           }
           close();
@@ -548,10 +607,7 @@ export function createBoerseBoard(root: HTMLElement): () => void {
         async (form, formEl) => {
           const personal = normalizePrivateProfile(form);
           const problem = validatePrivateProfile(personal);
-          if (problem) {
-            notify(problem);
-            return;
-          }
+          if (problem) throw Error(problem);
           await maybeUploadImage('avatar', formEl, active);
           await db.savePrivateProfile(personal, active);
           close();
@@ -583,10 +639,7 @@ export function createBoerseBoard(root: HTMLElement): () => void {
       async (form, formEl) => {
         const org = orgProfileFromForm(form);
         const problem = validateOrgProfile(org);
-        if (problem) {
-          notify(problem);
-          return;
-        }
+        if (problem) throw Error(problem);
         await maybeUploadImage('logo', formEl, active);
         await db.saveOrgProfile(org, active);
         close();
@@ -630,8 +683,7 @@ export function createBoerseBoard(root: HTMLElement): () => void {
           await db.deleteAccount();
         } catch (error) {
           if (errorEl) {
-            const hasCode = typeof error === 'object' && error !== null && 'code' in error;
-            errorEl.textContent = !hasCode && error instanceof Error && error.message ? error.message : errorLabel(error);
+            errorEl.textContent = errorLabel(error);
             errorEl.hidden = false;
           }
           return;
@@ -1142,7 +1194,7 @@ export function createBoerseBoard(root: HTMLElement): () => void {
       ? '<a class="btn ghost" href="#eintraege">Einträge</a><a class="btn ghost" href="#nachrichten">Nachrichten</a>' +
         button('Konto', 'account', '', '')
       : authUser
-        ? button('Konto vervollständigen', 'account', '', '')
+        ? button(accountFailedCode ? 'Konto' : 'Konto vervollständigen', 'account', '', '')
         : button('Anmelden', 'login', '', 'ghost') + button('Registrieren', 'register', '', '');
     root.querySelectorAll<HTMLAnchorElement>('.boerse-nav a').forEach((a) => {
       const isActive = a.hash === '#' + view;
@@ -1206,6 +1258,14 @@ export function createBoerseBoard(root: HTMLElement): () => void {
         const user = await db.refreshUser();
         close();
         await sync(user);
+        accountPanel();
+      }),
+    // Lädt das Konto nach einem Ladefehler erneut, ohne die Kontotyp-Auswahl
+    // freizugeben.
+    reloadAccount: () =>
+      void perform(async () => {
+        await sync();
+        close();
         accountPanel();
       }),
     resend: () =>

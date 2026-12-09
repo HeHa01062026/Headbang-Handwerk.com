@@ -189,6 +189,22 @@ function orgUserDoc(role: string, org: BoerseOrgProfile): DocumentData {
   };
 }
 
+// Ein abgelehnter Profil-Schreibzugriff wird konkret benannt: Betroffen ist
+// das eigene Kontodokument in boerseUsers. Häufigste Ursache sind veraltete
+// veröffentlichte Firestore-Regeln, deren hhOrgUser die Profilfelder
+// orgName/legalForm noch nicht erlaubt (siehe docs/boerse-rules.fragment).
+function profileWriteError(error: unknown, fields: string): unknown {
+  if (firebaseErrorCode(error) !== 'permission-denied') return error;
+  logLoadFailure('Profil speichern', 'boerseUsers', error);
+  return Error(
+    'Das Speichern deines Profils wurde abgelehnt (Schreibzugriff auf dein Kontodokument in „boerseUsers“, Fehlercode permission-denied). ' +
+      'Die veröffentlichten Börsen-Regeln müssen die Profilfelder ' + fields + ' erlauben. Bitte wende dich an den Verein, falls der Fehler bestehen bleibt.'
+  );
+}
+
+const orgProfileFields = 'name, role, orgName und legalForm';
+const privateProfileFields = 'name, role, firstName, lastName, profession und professionSince';
+
 export async function createProfile(role: string, org?: BoerseOrgProfile, personal?: BoersePrivateProfile): Promise<void> {
   const user = requireAuth().currentUser;
   if (!user?.emailVerified || !roles.includes(role as BoerseRole)) {
@@ -196,11 +212,19 @@ export async function createProfile(role: string, org?: BoerseOrgProfile, person
   }
   if (role === 'Privatperson') {
     if (!personal) throw Error('Die Kontoangaben fehlen.');
-    await setDoc(path('boerseUsers', user.uid), privateUserDoc(personal));
+    try {
+      await setDoc(path('boerseUsers', user.uid), privateUserDoc(personal));
+    } catch (error) {
+      throw profileWriteError(error, privateProfileFields);
+    }
     return;
   }
   if (!org?.orgName.trim()) throw Error('Bitte gib den Namen der Organisation an.');
-  await setDoc(path('boerseUsers', user.uid), orgUserDoc(role, org));
+  try {
+    await setDoc(path('boerseUsers', user.uid), orgUserDoc(role, org));
+  } catch (error) {
+    throw profileWriteError(error, orgProfileFields);
+  }
 }
 
 // Aktualisiert das Organisationsprofil (Name und Rechtsform). Die Rolle bleibt
@@ -210,7 +234,11 @@ export async function saveOrgProfile(org: BoerseOrgProfile, account: BoerseAccou
   if (!user || user.uid !== account.id || !['Festivalveranstalter', 'Unternehmen'].includes(account.role)) {
     throw Error('Nur das eigene Organisationskonto kann bearbeitet werden.');
   }
-  await setDoc(path('boerseUsers', user.uid), orgUserDoc(account.role, org));
+  try {
+    await setDoc(path('boerseUsers', user.uid), orgUserDoc(account.role, org));
+  } catch (error) {
+    throw profileWriteError(error, orgProfileFields);
+  }
 }
 
 // Aktualisiert das Privatkonto und spiegelt Anzeigename bzw. freigegebenen
@@ -221,7 +249,11 @@ export async function savePrivateProfile(personal: BoersePrivateProfile, account
   if (!user || user.uid !== account.id || account.role !== 'Privatperson') {
     throw Error('Nur das eigene Privatkonto kann bearbeitet werden.');
   }
-  await setDoc(path('boerseUsers', user.uid), privateUserDoc(personal));
+  try {
+    await setDoc(path('boerseUsers', user.uid), privateUserDoc(personal));
+  } catch (error) {
+    throw profileWriteError(error, privateProfileFields);
+  }
   const own = await rows<BoerseEntry>('boerseEntries', where('owner', '==', user.uid));
   await Promise.all(
     own
