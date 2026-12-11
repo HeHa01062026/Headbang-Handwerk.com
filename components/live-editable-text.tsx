@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createPortal } from 'react-dom';
+import { toggleBulletList } from './live-editor-lists';
 
 type SupportedTag = 'div' | 'p' | 'span' | 'h1' | 'h2' | 'h3';
 
@@ -14,6 +15,12 @@ interface LiveEditableTextProps {
   isAdmin: boolean;
   title?: string;
   normalizeTypography?: boolean;
+  /**
+   * Für längere Textblöcke: zeigt den Button „Aufzählung“ und gibt dem Text die Klasse
+   * `rich-text-lists`, die die Listenpunkte per CSS zeichnet (Seite und Editor). Nicht für
+   * Überschriften oder Buttontexte, dort ergibt eine Liste keinen Sinn.
+   */
+  allowLists?: boolean;
 }
 
 const FONT_FAMILIES = [
@@ -95,7 +102,7 @@ function hasVisibleText(html: string) {
     .trim().length > 0;
 }
 
-export function LiveEditableText({ as = 'div', className, editorKey, initialHtml, isAdmin, title, normalizeTypography = false }: LiveEditableTextProps) {
+export function LiveEditableText({ as = 'div', className, editorKey, initialHtml, isAdmin, title, normalizeTypography = false, allowLists = false }: LiveEditableTextProps) {
   const Component = as;
   const router = useRouter();
   const editorRef = useRef<HTMLDivElement | null>(null);
@@ -120,7 +127,11 @@ export function LiveEditableText({ as = 'div', className, editorKey, initialHtml
 
     editorRef.current.innerHTML = html;
     editorRef.current.focus();
-  }, [html, isOpen]);
+    // Enter auf einem leeren Listenpunkt beendet die Liste. Der Browser legt danach einen neuen Block
+    // an – bei Textblöcken mit Listen ein <p> wie die übrigen Absätze, sonst wie bisher ein <div>.
+    // Die Einstellung gilt für das ganze Dokument, deshalb bei jedem Öffnen neu setzen.
+    document.execCommand('defaultParagraphSeparator', false, allowLists ? 'p' : 'div');
+  }, [html, isOpen, allowLists]);
 
   useEffect(() => {
     if (!isOpen || !editorRef.current) {
@@ -194,6 +205,17 @@ export function LiveEditableText({ as = 'div', className, editorKey, initialHtml
     captureSelection();
   }
 
+  function handleBulletList() {
+    const selection = window.getSelection();
+
+    if (!editorRef.current || !restoreSelection() || !selection || selection.rangeCount === 0) {
+      return;
+    }
+
+    toggleBulletList(editorRef.current, selection.getRangeAt(0));
+    captureSelection();
+  }
+
   function handleStyleWrap(style: Partial<CSSStyleDeclaration>) {
     if (!restoreSelection()) {
       return;
@@ -243,7 +265,7 @@ export function LiveEditableText({ as = 'div', className, editorKey, initialHtml
   return (
     <>
       <Component
-        className={`${className || ''}${isAdmin ? ' cursor-pointer rounded-md outline outline-1 outline-dashed outline-transparent transition hover:outline-[#ff9d3c]/45' : ''}${showPlaceholder ? ' inline-block min-h-[1.5rem] min-w-[8rem] text-[#ffcf98]' : ''}`}
+        className={`${className || ''}${allowLists ? ' rich-text-lists' : ''}${isAdmin ? ' cursor-pointer rounded-md outline outline-1 outline-dashed outline-transparent transition hover:outline-[#ff9d3c]/45' : ''}${showPlaceholder ? ' inline-block min-h-[1.5rem] min-w-[8rem] text-[#ffcf98]' : ''}`}
         dangerouslySetInnerHTML={{ __html: displayHtml }}
         onClick={isAdmin ? () => setIsOpen(true) : undefined}
         title={isAdmin ? title || 'Zum Bearbeiten anklicken' : undefined}
@@ -266,6 +288,16 @@ export function LiveEditableText({ as = 'div', className, editorKey, initialHtml
               <button type="button" onMouseDown={(event) => { event.preventDefault(); captureSelection(); handleFormat('bold'); }} className="rounded-lg border border-[#704321] px-3 py-2 text-sm font-semibold text-[#f3dfc4]">Fett</button>
               <button type="button" onMouseDown={(event) => { event.preventDefault(); captureSelection(); handleFormat('italic'); }} className="rounded-lg border border-[#704321] px-3 py-2 text-sm font-semibold text-[#f3dfc4]">Kursiv</button>
               <button type="button" onMouseDown={(event) => { event.preventDefault(); captureSelection(); handleFormat('underline'); }} className="rounded-lg border border-[#704321] px-3 py-2 text-sm font-semibold text-[#f3dfc4]">Unterstreichen</button>
+              {allowLists ? (
+                <button
+                  type="button"
+                  onMouseDown={(event) => { event.preventDefault(); captureSelection(); handleBulletList(); }}
+                  title="Markierte Zeilen zu Aufzählungspunkten machen – nochmal klicken macht sie wieder zu Absätzen"
+                  className="rounded-lg border border-[#704321] px-3 py-2 text-sm font-semibold text-[#f3dfc4]"
+                >
+                  • Aufzählung
+                </button>
+              ) : null}
               <select
                 onFocus={captureSelection}
                 onChange={(event) => {
@@ -317,7 +349,7 @@ export function LiveEditableText({ as = 'div', className, editorKey, initialHtml
               onKeyUp={captureSelection}
               onInput={captureSelection}
               onFocus={captureSelection}
-              className="mt-5 min-h-72 rounded-[1.3rem] border border-white/10 bg-[#0f0b08] px-5 py-4 text-base leading-8 text-[#f5e7d5] outline-none"
+              className={`mt-5 min-h-72 max-h-[60vh] overflow-y-auto rounded-[1.3rem] border border-white/10 bg-[#0f0b08] px-5 py-4 text-base leading-8 text-[#f5e7d5] outline-none${allowLists ? ' rich-text-lists' : ''}`}
             />
 
             <div className="mt-5 flex items-center justify-end gap-3">

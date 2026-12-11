@@ -308,6 +308,33 @@ a {
   line-height: 1.55;
 }
 
+/* Aufzählungen aus dem Live-Editor (LiveEditableText mit allowLists). Die Punkte zeichnet CSS statt
+   eines getippten „•“: So bekommt jeder neu angelegte Listenpunkt automatisch einen, unabhängig von
+   Browser und Schrift. In @layer components, damit Utilities an der Aufrufstelle weiter greifen. */
+@layer components {
+  .rich-text-lists ul,
+  .rich-text-lists ol {
+    margin-bottom: 1.25rem;
+    padding-left: 1.4rem;
+  }
+
+  .rich-text-lists ul {
+    list-style: disc;
+  }
+
+  .rich-text-lists ol {
+    list-style: decimal;
+  }
+
+  .rich-text-lists li + li {
+    margin-top: 0.6rem;
+  }
+
+  .rich-text-lists li::marker {
+    color: var(--accent-orange);
+  }
+}
+
 .live-resizable-box {
   width: var(--live-box-width-mobile, auto);
   height: var(--live-box-height-mobile, auto);

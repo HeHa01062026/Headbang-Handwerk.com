@@ -59,9 +59,11 @@ function sanitizeStyleAttribute(value: string) {
   return allowedDeclarations.join('; ');
 }
 
+// Erlaubte Tags im Live-Editor. Aufzählungen (ul/ol/li) gehören dazu: Fehlen sie hier, löscht jedes
+// Speichern die Listenstruktur und die Punkte laufen zu einem Absatz zusammen.
 export function sanitizeLiveEditorHtml(value: string) {
   const stripped = stripDangerousMarkup(value)
-    .replace(/<(?!\/?(b|strong|i|em|u|br|span|p|div)\b)[^>]+>/gi, '')
+    .replace(/<(?!\/?(b|strong|i|em|u|br|span|p|div|ul|ol|li)\b)[^>]+>/gi, '')
     .replace(/style="([^"]*)"/gi, (_, styleValue) => {
       const sanitized = sanitizeStyleAttribute(styleValue);
       return sanitized ? `style="${sanitized}"` : '';
