@@ -30,7 +30,7 @@ export default async function SpendenPage({
   const liveEditor = cms.site.liveEditor;
 
   return (
-    <EditablePageShell cms={cms} isAdmin={isAdmin} mainClassName="min-h-screen bg-transparent pt-28 pb-24">
+    <EditablePageShell cms={cms} isAdmin={isAdmin} mainClassName="min-h-screen bg-transparent pt-6 pb-14 lg:pt-8">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
           <LiveResizableBox boxKey="donation.intro.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'donation.intro.box')} isAdmin={isAdmin} className="section-shell content-box sm:p-10">
@@ -40,7 +40,7 @@ export default async function SpendenPage({
 
           <LiveResizableBox boxKey="donation.status.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'donation.status.box')} isAdmin={isAdmin} className="section-shell content-box">
             <LiveEditableText as="h2" className="section-title" editorKey="donation.statusTitle" initialHtml={normalizeHeadingHtml(resolveLiveRichHtml(liveEditor, 'donation.statusTitle', 'Spenden werden in Kürze möglich'))} isAdmin={isAdmin} title="Spenden Status Titel" normalizeTypography />
-            <LiveEditableText as="div" className="body-copy mt-4 space-y-4 [&_div]:mb-4 [&_div:last-child]:mb-0 [&_p]:mb-4 [&_p:last-child]:mb-0" editorKey="donation.statusBody" initialHtml={resolveLiveRichHtml(liveEditor, 'donation.statusBody', '<p>Aktuell steht noch kein Giro-Konto zur Verfügung.</p><p>Sobald unser Spendenkonto eingerichtet ist, könnt ihr hier direkt alle Informationen und Möglichkeiten zur Unterstützung finden.</p>')} isAdmin={isAdmin} title="Spenden Status Text" normalizeTypography />
+            <LiveEditableText as="div" className="body-copy mt-4 space-y-4 [&_div]:mb-4 [&_div:last-child]:mb-0 [&_p]:mb-4 [&_p:last-child]:mb-0" editorKey="donation.statusBody" initialHtml={resolveLiveRichHtml(liveEditor, 'donation.statusBody', '<p>Aktuell steht noch kein Giro-Konto zur Verfügung.</p><p>Sobald unser Spendenkonto eingerichtet ist, könnt ihr hier direkt alle Informationen und Möglichkeiten zur Unterstützung finden.</p>')} isAdmin={isAdmin} title="Spenden Status Text" normalizeTypography allowLists />
             <div className="mt-6 grid gap-4">
               <Button href="/kontakt" className="w-full justify-center">Kontakt aufnehmen</Button>
               <Button href="/veranstaltungen" variant="secondary" className="w-full justify-center">Zu den Veranstaltungen</Button>

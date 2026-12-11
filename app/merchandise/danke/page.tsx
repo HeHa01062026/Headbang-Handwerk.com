@@ -23,7 +23,7 @@ export default async function MerchandiseDankePage({
     <>
       <MerchandiseCheckoutSuccessReset />
       <SiteNavigation links={cms.site.navigationLinks} ctaLabel={cms.site.navigationCtaLabel} ctaHref={cms.site.navigationCtaHref} />
-      <main className="min-h-screen bg-[#0a0a0a] pt-24 pb-20 flex items-center justify-center">
+      <main className="min-h-screen bg-[#0a0a0a] pt-6 pb-14 lg:pt-8 flex items-center justify-center">
         <div className="content-flow body-copy text-center max-w-lg mx-auto px-4">
           <div className="text-6xl">🛒</div>
           <h1 className="page-title">

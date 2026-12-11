@@ -23,7 +23,7 @@ export default async function PartnerInfoPage({
   const liveEditor = cms.site.liveEditor;
 
   return (
-    <EditablePageShell cms={cms} isAdmin={isAdmin} mainClassName="min-h-screen bg-transparent pt-28 pb-24">
+    <EditablePageShell cms={cms} isAdmin={isAdmin} mainClassName="min-h-screen bg-transparent pt-6 pb-14 lg:pt-8">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
           <LiveResizableBox boxKey="partnerInfo.intro.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'partnerInfo.intro.box')} isAdmin={isAdmin} className="section-shell content-box sm:p-10">

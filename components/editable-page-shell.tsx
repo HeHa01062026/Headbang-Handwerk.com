@@ -8,6 +8,10 @@ import { SiteNavigation } from './site-navigation';
 interface EditablePageShellProps {
   cms: CmsContent;
   isAdmin: boolean;
+  /**
+   * Üblich: `min-h-screen bg-transparent pt-6 pb-14 lg:pt-8`. Die Navigation ist sticky und nimmt
+   * ihren Platz selbst ein – oben braucht es nur noch einen kleinen Abstand (wie auf der Startseite).
+   */
   mainClassName: string;
   children: ReactNode;
 }

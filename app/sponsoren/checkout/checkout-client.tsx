@@ -22,7 +22,7 @@ export function CheckoutClient({ sponsorPackages }: CheckoutClientProps) {
 
   if (!pkg) {
     return (
-      <main className="min-h-screen bg-[#0a0a0a] pt-24 pb-20">
+      <main className="min-h-screen bg-[#0a0a0a] pt-6 pb-14 lg:pt-8">
         <div className="content-flow body-copy mx-auto max-w-2xl px-4 text-center sm:px-6">
           <h1 className="page-title text-[2.4rem]">Derzeit sind keine Sponsoring-Pakete verfügbar.</h1>
           <p>Bitte kontaktiert uns direkt, damit wir euch ein individuelles Angebot erstellen können.</p>
@@ -65,7 +65,7 @@ export function CheckoutClient({ sponsorPackages }: CheckoutClientProps) {
   };
 
   return (
-    <main className="min-h-screen bg-[#0a0a0a] pt-24 pb-20">
+    <main className="min-h-screen bg-[#0a0a0a] pt-6 pb-14 lg:pt-8">
       <div className="content-flow mx-auto max-w-2xl px-4 sm:px-6">
         <h1 className="page-title text-[2.4rem]">
           Paket <span>{pkg.name}</span> buchen

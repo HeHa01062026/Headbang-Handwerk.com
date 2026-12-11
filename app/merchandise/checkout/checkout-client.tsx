@@ -109,7 +109,7 @@ export function MerchandiseCheckoutClient({ products }: MerchandiseCheckoutClien
   }
 
   return (
-    <main className="min-h-screen bg-transparent pt-28 pb-24">
+    <main className="min-h-screen bg-transparent pt-6 pb-14 lg:pt-8">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:px-8">
         <section className="section-shell content-box text-left">
           <p className="body-copy text-sm font-semibold uppercase tracking-[0.24em]">Kasse</p>

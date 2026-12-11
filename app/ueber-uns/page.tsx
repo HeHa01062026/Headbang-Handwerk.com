@@ -11,27 +11,37 @@ export const metadata: Metadata = {
   title: 'Über uns – Headbang Handwerk',
 };
 
+// Speicherschlüssel des Textes. Bis Dezember 2026 hieß er 'about.story.content'. Unter dem alten
+// Schlüssel liegt live eine Fassung, in der der Live-Editor beim Speichern die Aufzählung zerstört hatte
+// (Listen-Tags fehlten im Filter, die Punkte liefen zu einem Absatz zusammen). Der neue Schlüssel lässt
+// die Seite einmalig wieder den Standardtext unten zeigen – inhaltlich war er Wort für Wort gleich.
+// Der alte Eintrag wird nicht mehr gelesen. Ab dem ersten Speichern gilt die gespeicherte Fassung.
+const ABOUT_STORY_EDITOR_KEY = 'about.story.content.v2';
+
+// Abstände zwischen Absätzen und Listenpunkten kommen vom umgebenden Element (Klassen am
+// LiveEditableText bzw. .rich-text-lists), nicht von Klassen an den einzelnen Absätzen. So sehen
+// im Editor neu angelegte Absätze und Punkte genauso aus wie die vorhandenen.
 const ABOUT_STORY_FALLBACK_HTML = `
-<p class="mb-6 text-2xl font-black leading-tight text-white">Handwerk gehört dorthin, wo Menschen begeistert werden.</p>
-<p class="mb-5">Das Handwerk ist unverzichtbar – und trotzdem oft viel zu unsichtbar. Dabei entstehen genau hier Innovationen, Leidenschaft und Zukunft.</p>
-<p class="mb-5">Headbang Handwerk ist ein gemeinnütziger Verein, der neue Wege geht, um Menschen für das Handwerk zu begeistern. Gemeinsam mit Betrieben, Bildungseinrichtungen, Handwerksorganisationen, Verbänden, Veranstaltern und weiteren Partnern entwickeln wir Projekte, die Handwerk erlebbar machen und neue Zielgruppen erreichen.</p>
-<p class="mb-6 text-xl font-black text-white">Wie das aussehen kann?</p>
-<p class="mb-5">Wir schaffen keine klassischen Informationsstände – wir schaffen Erlebnisse.</p>
-<p class="mb-4">Dazu entwickeln wir gemeinsam mit unseren Partnern unter anderem:</p>
-<ul class="mb-6 space-y-3">
-  <li>• Mitmachstände auf Festivals, Veranstaltungen und Messen</li>
-  <li>• Handwerk zum Anfassen – von klassischen Gewerken bis zu modernen Technologien</li>
-  <li>• Innovative Themen wie Smart Home, Virtual Reality, Digitalisierung oder Robotik zum Ausprobieren</li>
-  <li>• Berufsorientierung durch den direkten Austausch mit Betrieben, Auszubildenden und Bildungseinrichtungen</li>
-  <li>• Kooperationen zwischen Handwerk, Kultur, Musik, Bildung und Gesellschaft</li>
-  <li>• Kreative Öffentlichkeitsarbeit, die zeigt, wie vielfältig, modern und spannend Handwerk heute ist</li>
+<p class="text-2xl font-black leading-tight text-white">Handwerk gehört dorthin, wo Menschen begeistert werden.</p>
+<p>Das Handwerk ist unverzichtbar – und trotzdem oft viel zu unsichtbar. Dabei entstehen genau hier Innovationen, Leidenschaft und Zukunft.</p>
+<p>Headbang Handwerk ist ein gemeinnütziger Verein, der neue Wege geht, um Menschen für das Handwerk zu begeistern. Gemeinsam mit Betrieben, Bildungseinrichtungen, Handwerksorganisationen, Verbänden, Veranstaltern und weiteren Partnern entwickeln wir Projekte, die Handwerk erlebbar machen und neue Zielgruppen erreichen.</p>
+<p class="text-xl font-black text-white">Wie das aussehen kann?</p>
+<p>Wir schaffen keine klassischen Informationsstände – wir schaffen Erlebnisse.</p>
+<p>Dazu entwickeln wir gemeinsam mit unseren Partnern unter anderem:</p>
+<ul>
+  <li>Mitmachstände auf Festivals, Veranstaltungen und Messen</li>
+  <li>Handwerk zum Anfassen – von klassischen Gewerken bis zu modernen Technologien</li>
+  <li>Innovative Themen wie Smart Home, Virtual Reality, Digitalisierung oder Robotik zum Ausprobieren</li>
+  <li>Berufsorientierung durch den direkten Austausch mit Betrieben, Auszubildenden und Bildungseinrichtungen</li>
+  <li>Kooperationen zwischen Handwerk, Kultur, Musik, Bildung und Gesellschaft</li>
+  <li>Kreative Öffentlichkeitsarbeit, die zeigt, wie vielfältig, modern und spannend Handwerk heute ist</li>
 </ul>
-<p class="mb-5">Jedes Projekt entsteht gemeinsam mit unseren Partnern und wird individuell auf den jeweiligen Veranstaltungsort und die Zielgruppe abgestimmt. So entstehen keine Standardlösungen, sondern echte Erlebnisse mit Mehrwert – für Besucher, Betriebe und das Handwerk gleichermaßen.</p>
-<p class="mb-5">Ein Beispiel dafür ist unsere Idee, Handwerk auf Festivals wie auf einem der weltweit größten Metalfestival erlebbar zu machen. Nicht mit einem klassischen Infostand, sondern mit Mitmachaktionen, innovativen Technologien, Gesprächen mit Handwerksbetrieben und kreativen Formaten, die Menschen begeistern und zeigen, was modernes Handwerk heute leisten kann.</p>
-<p class="mb-5">Denn unser Ziel ist nicht ein einzelnes Festival oder ein einzelnes Projekt.</p>
-<p class="mb-5">Unser Ziel ist es, das Handwerk dort sichtbar zu machen, wo Menschen zusammenkommen, begeistert werden und neue Perspektiven entdecken.</p>
-<p class="mb-5">Denn wir sind überzeugt:</p>
-<p class="mb-6 text-xl font-black text-white">Menschen erinnern sich nicht an Flyer. Sie erinnern sich an Erlebnisse.</p>
+<p>Jedes Projekt entsteht gemeinsam mit unseren Partnern und wird individuell auf den jeweiligen Veranstaltungsort und die Zielgruppe abgestimmt. So entstehen keine Standardlösungen, sondern echte Erlebnisse mit Mehrwert – für Besucher, Betriebe und das Handwerk gleichermaßen.</p>
+<p>Ein Beispiel dafür ist unsere Idee, Handwerk auf Festivals wie auf einem der weltweit größten Metalfestivals erlebbar zu machen. Nicht mit einem klassischen Infostand, sondern mit Mitmachaktionen, innovativen Technologien, Gesprächen mit Handwerksbetrieben und kreativen Formaten, die Menschen begeistern und zeigen, was modernes Handwerk heute leisten kann.</p>
+<p>Denn unser Ziel ist nicht ein einzelnes Festival oder ein einzelnes Projekt.</p>
+<p>Unser Ziel ist es, das Handwerk dort sichtbar zu machen, wo Menschen zusammenkommen, begeistert werden und neue Perspektiven entdecken.</p>
+<p>Denn wir sind überzeugt:</p>
+<p class="text-xl font-black text-white">Menschen erinnern sich nicht an Flyer. Sie erinnern sich an Erlebnisse.</p>
 <p class="text-xl font-black text-white">Handwerk. Laut. Sichtbar.</p>
 `;
 
@@ -74,7 +84,7 @@ export default async function UeberUnsPage({
   const teamMembers = about.teamMembers;
 
   return (
-    <EditablePageShell cms={cms} isAdmin={isAdmin} mainClassName={isAdmin ? 'min-h-screen bg-transparent pt-28 pb-40' : 'min-h-screen bg-transparent pt-28 pb-24'}>
+    <EditablePageShell cms={cms} isAdmin={isAdmin} mainClassName={isAdmin ? 'min-h-screen bg-transparent pt-6 pb-40 lg:pt-8' : 'min-h-screen bg-transparent pt-6 pb-14 lg:pt-8'}>
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           {isAdmin ? (
             <section className="mb-10 rounded-[1.8rem] border border-[color:var(--color-border)]/70 bg-[linear-gradient(180deg,rgba(22,14,10,0.88)_0%,rgba(10,7,5,0.82)_100%)] p-6 shadow-[0_18px_40px_rgba(0,0,0,0.22)]">
@@ -111,42 +121,45 @@ export default async function UeberUnsPage({
             </section>
           ) : null}
 
-          <LiveResizableBox boxKey="about.hero.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'about.hero.box')} isAdmin={isAdmin} className="copy-center content-flow mb-14 text-center">
-            <LiveEditableText as="h1" className="page-title mb-0" editorKey="about.pageTitle" initialHtml={resolveLiveHtml(liveEditor, 'about.pageTitle', 'Über uns')} isAdmin={isAdmin} title="Über uns Titel" />
-          </LiveResizableBox>
+          {/* Die Abstände zwischen den Bereichen kommen nur von hier (gap), nicht aus dem Live-Editor:
+              allowPosition={false} ignoriert gespeicherte vertikale Verschiebungen, lockHorizontal
+              gespeicherte Breiten und seitliche Versätze (alle Bereiche stehen bündig in der Spalte),
+              applySavedHeight={false} lässt die Höhe vom Inhalt bestimmen. Die gespeicherten Höhen
+              stammen aus einem Layout ohne Absatzabstände und schnitten den Text sonst ab. */}
+          <div className="flex flex-col gap-10 lg:gap-14">
+            <LiveResizableBox boxKey="about.hero.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'about.hero.box')} isAdmin={isAdmin} lockHorizontal allowPosition={false} applySavedHeight={false} className="copy-center text-center">
+              <LiveEditableText as="h1" className="page-title mb-0" editorKey="about.pageTitle" initialHtml={resolveLiveHtml(liveEditor, 'about.pageTitle', 'Über uns')} isAdmin={isAdmin} title="Über uns Titel" />
+            </LiveResizableBox>
 
-          <LiveResizableBox boxKey="about.team.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'about.team.box')} isAdmin={isAdmin} className="section-shell content-box mb-12 mt-16 text-center">
-            <LiveEditableText as="h2" className="section-title mb-8" editorKey="about.teamTitle" initialHtml={resolveLiveHtml(liveEditor, 'about.teamTitle', 'Der Vorstand')} isAdmin={isAdmin} title="Über uns Team Titel" />
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
-              {teamMembers.map((member, index) => (
-                <div key={`${member.role}-${index}`} className="h-full rounded-[1.5rem] border border-white/10 bg-[linear-gradient(180deg,rgba(28,19,14,0.96)_0%,rgba(11,8,6,0.9)_100%)] p-4 text-left shadow-[0_18px_36px_rgba(0,0,0,0.22)]">
-                  <LiveResizableBox
-                    boxKey={`about.teamMembers.${index}.image.box`}
-                    initialStyle={resolveLiveBoxStyle(liveEditor, `about.teamMembers.${index}.image.box`)}
-                    isAdmin={isAdmin}
-                    className="min-h-[16rem] overflow-hidden rounded-[1.2rem] border border-white/8 bg-[linear-gradient(180deg,rgba(42,31,24,0.95)_0%,rgba(21,15,11,0.86)_100%)]"
-                  >
-                    {member.image.assetUrl ? (
-                      <div className="flex h-full w-full items-center justify-center">
+            <LiveResizableBox boxKey="about.team.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'about.team.box')} isAdmin={isAdmin} lockHorizontal allowPosition={false} applySavedHeight={false} className="section-shell content-box text-center">
+              <LiveEditableText as="h2" className="section-title mb-8" editorKey="about.teamTitle" initialHtml={resolveLiveHtml(liveEditor, 'about.teamTitle', 'Der Vorstand')} isAdmin={isAdmin} title="Über uns Team Titel" />
+              {/* Flex statt Grid: Eine Karte allein in der letzten Reihe steht mittig statt links. */}
+              <div className="flex flex-wrap justify-center gap-6">
+                {teamMembers.map((member, index) => (
+                  <div key={`${member.role}-${index}`} className="w-full rounded-[1.5rem] border border-white/10 bg-[linear-gradient(180deg,rgba(28,19,14,0.96)_0%,rgba(11,8,6,0.9)_100%)] p-4 text-left shadow-[0_18px_36px_rgba(0,0,0,0.22)] sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]">
+                    {/* Einheitliches Bildformat 4:3 für alle Fotos (vorher im Live-Editor je Foto
+                        einzeln gezogen, die Fotos ragten dadurch über ihre Karten hinaus). */}
+                    <div className="aspect-[4/3] overflow-hidden rounded-[1.2rem] border border-white/8 bg-[linear-gradient(180deg,rgba(42,31,24,0.95)_0%,rgba(21,15,11,0.86)_100%)]">
+                      {member.image.assetUrl ? (
                         <img src={member.image.assetUrl} alt={member.imageAlt || member.role} className="h-full w-full object-cover object-center" />
-                      </div>
-                    ) : (
-                      <div className="flex h-full min-h-[16rem] items-center justify-center text-center text-sm font-semibold uppercase tracking-[0.18em] text-[#92745b]">
-                        Bild folgt
-                      </div>
-                    )}
-                  </LiveResizableBox>
-                  <div className="mt-4">
-                    <LiveEditableText as="h3" className="text-lg font-black text-white" editorKey={`about.teamMembers.${index}.role`} initialHtml={resolveLiveHtml(liveEditor, `about.teamMembers.${index}.role`, member.role)} isAdmin={isAdmin} title={`Über uns Teamrolle ${index + 1}`} />
+                      ) : (
+                        <div className="flex h-full items-center justify-center text-center text-sm font-semibold uppercase tracking-[0.18em] text-[#92745b]">
+                          Bild folgt
+                        </div>
+                      )}
+                    </div>
+                    <div className="mt-4">
+                      <LiveEditableText as="h3" className="text-lg font-black text-white" editorKey={`about.teamMembers.${index}.role`} initialHtml={resolveLiveHtml(liveEditor, `about.teamMembers.${index}.role`, member.role)} isAdmin={isAdmin} title={`Über uns Teamrolle ${index + 1}`} />
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          </LiveResizableBox>
+                ))}
+              </div>
+            </LiveResizableBox>
 
-          <LiveResizableBox boxKey="about.story.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'about.story.box')} isAdmin={isAdmin} className={`overflow-hidden rounded-[2rem] border border-[color:var(--color-border)]/70 bg-[linear-gradient(135deg,rgba(255,122,0,0.08)_0%,rgba(19,13,9,0.92)_28%,rgba(10,7,5,0.96)_100%)] px-6 py-10 shadow-[0_24px_60px_rgba(0,0,0,0.28)] sm:px-10 ${isAdmin ? 'mb-24' : ''}`}>
-            <LiveEditableText as="div" className="body-copy mx-auto max-w-4xl text-[#ecdcc9] [&_li]:list-none [&_ul]:pl-0 [&_p]:leading-8" editorKey="about.story.content" initialHtml={resolveLiveRichHtml(liveEditor, 'about.story.content', ABOUT_STORY_FALLBACK_HTML)} isAdmin={isAdmin} title="Über uns Inhalt" normalizeTypography />
-          </LiveResizableBox>
+            <LiveResizableBox boxKey="about.story.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'about.story.box')} isAdmin={isAdmin} lockHorizontal allowPosition={false} applySavedHeight={false} className="overflow-hidden rounded-[2rem] border border-[color:var(--color-border)]/70 bg-[linear-gradient(135deg,rgba(255,122,0,0.08)_0%,rgba(19,13,9,0.92)_28%,rgba(10,7,5,0.96)_100%)] px-6 py-10 shadow-[0_24px_60px_rgba(0,0,0,0.28)] sm:px-10">
+              <LiveEditableText as="div" className="body-copy mx-auto max-w-4xl text-[#ecdcc9] [&_p]:mb-5 [&_p]:leading-8 [&>:last-child]:mb-0" editorKey={ABOUT_STORY_EDITOR_KEY} initialHtml={resolveLiveRichHtml(liveEditor, ABOUT_STORY_EDITOR_KEY, ABOUT_STORY_FALLBACK_HTML)} isAdmin={isAdmin} title="Über uns Inhalt" normalizeTypography allowLists />
+            </LiveResizableBox>
+          </div>
         </div>
     </EditablePageShell>
   );
