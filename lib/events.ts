@@ -108,11 +108,12 @@ export const HOMEPAGE_EVENTS_PREVIEW_LIMIT = 3;
 
 export function getUpcomingEvents(
   events: Event[],
-  options?: { limit?: number; referenceDate?: string }
+  options?: { limit?: number; referenceDate?: string; status?: EventStatus }
 ) {
   const referenceDate = normalizeStructuredEventDate(options?.referenceDate) || getBerlinTodayDateString();
   const requestedLimit = options?.limit;
   const limit = typeof requestedLimit === 'number' && Number.isFinite(requestedLimit) ? Math.max(1, Math.floor(requestedLimit)) : undefined;
+  const requestedStatus = options?.status;
 
   const eligibleEvents = events
     .map((event, index) => ({ event, index }))
@@ -122,6 +123,10 @@ export function getUpcomingEvents(
       }
 
       if (event.status === 'cancelled') {
+        return false;
+      }
+
+      if (requestedStatus && event.status !== requestedStatus) {
         return false;
       }
 
