@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createPortal } from 'react-dom';
+import { LIVE_EDITOR_FONT_FAMILIES, LIVE_EDITOR_FONT_SIZES } from '@/lib/cms/live-editor';
 import { toggleBulletList } from './live-editor-lists';
 
 type SupportedTag = 'div' | 'p' | 'span' | 'h1' | 'h2' | 'h3';
@@ -23,16 +24,12 @@ interface LiveEditableTextProps {
   allowLists?: boolean;
 }
 
-const FONT_FAMILIES = [
-  { label: 'Cinzel', value: 'Cinzel' },
-  { label: 'Exo 2', value: 'Exo 2' },
-  { label: 'Georgia', value: 'Georgia' },
-  { label: 'Segoe UI', value: 'Segoe UI' },
-];
+// Die Listen stehen in lib/cms/live-editor.ts, weil der Filter beim Speichern nur diese Werte durchlässt.
+const FONT_FAMILIES = LIVE_EDITOR_FONT_FAMILIES.map((fontFamily) => ({ label: fontFamily, value: fontFamily }));
 
 const BLOCK_ELEMENT_PATTERN = /<(div|p|ul|ol|li)\b/i;
 
-const FONT_SIZES = ['14px', '16px', '18px', '20px', '24px', '28px', '32px', '40px'];
+const FONT_SIZES = LIVE_EDITOR_FONT_SIZES;
 const DEFAULT_TEXT_COLOR = '#f5e7d5';
 
 function applyExecCommand(command: 'bold' | 'italic' | 'underline') {

@@ -31,13 +31,13 @@ export default async function ImpressumPage({
           </LiveResizableBox>
           <div className="legal-copy body-copy">
             <LiveResizableBox boxKey="imprint.company.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'imprint.company.box')} isAdmin={isAdmin} className="content-flow">
-              <LiveEditableText as="div" className="content-flow" editorKey="imprint.company.content" initialHtml={resolveLiveRichHtml(liveEditor, 'imprint.company.content', `${textParagraphHtml('Angaben gemäß § 5 TMG', 'text-xl font-bold text-white')}${textParagraphHtml('Headbang Handwerk', '')}`)} isAdmin={isAdmin} allowLists title="Impressum Angaben" />
+              <LiveEditableText as="div" className="content-flow" editorKey="imprint.company.content" initialHtml={resolveLiveRichHtml(liveEditor, 'imprint.company.content', `${textParagraphHtml('Angaben gemäß § 5 DDG', 'text-xl font-bold text-white')}${textParagraphHtml('Headbang Handwerk', '')}`)} isAdmin={isAdmin} allowLists title="Impressum Angaben" />
             </LiveResizableBox>
             <LiveResizableBox boxKey="imprint.contact.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'imprint.contact.box')} isAdmin={isAdmin} className="content-flow">
               <LiveEditableText as="div" className="content-flow" editorKey="imprint.contact.content" initialHtml={resolveLiveRichHtml(liveEditor, 'imprint.contact.content', `${textParagraphHtml('Kontakt', 'text-xl font-bold text-white')}${textParagraphHtml('E-Mail: info@headbang-handwerk.de', '')}`)} isAdmin={isAdmin} allowLists title="Impressum Kontakt" />
             </LiveResizableBox>
             <LiveResizableBox boxKey="imprint.liability.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'imprint.liability.box')} isAdmin={isAdmin} className="content-flow">
-              <LiveEditableText as="div" className="content-flow" editorKey="imprint.liability.content" initialHtml={resolveLiveRichHtml(liveEditor, 'imprint.liability.content', `${textParagraphHtml('Haftung für Inhalte', 'text-xl font-bold text-white')}${textParagraphHtml('Als Diensteanbieter sind wir gemäß § 7 Abs.1 TMG für eigene Inhalte auf diesen Seiten nach den allgemeinen Gesetzen verantwortlich. Nach §§ 8 bis 10 TMG sind wir als Diensteanbieter jedoch nicht unter der Verpflichtung, übermittelte oder gespeicherte fremde Informationen zu überwachen oder nach Umständen zu forschen, die auf eine rechtswidrige Tätigkeit hinweisen.', '')}`)} isAdmin={isAdmin} allowLists title="Impressum Haftung" />
+              <LiveEditableText as="div" className="content-flow" editorKey="imprint.liability.content" initialHtml={resolveLiveRichHtml(liveEditor, 'imprint.liability.content', `${textParagraphHtml('Haftung für Inhalte', 'text-xl font-bold text-white')}${textParagraphHtml('Die Inhalte dieser Website wurden mit größter Sorgfalt erstellt. Für die Richtigkeit, Vollständigkeit und Aktualität der Inhalte können wir jedoch keine Gewähr übernehmen.', '')}`)} isAdmin={isAdmin} allowLists title="Impressum Haftung" />
             </LiveResizableBox>
             {/* Der Hinweis erscheint öffentlich nur, wenn im CMS wirklich einer gepflegt ist. Früher stand hier
                 für alle Besucher die Arbeitsanweisung „Bitte ersetze die Platzhalter …“. */}
@@ -48,7 +48,7 @@ export default async function ImpressumPage({
             ) : null}
             {isAdmin && !hasCompanyDetails ? (
               <p className="rounded-xl border border-red-500/30 bg-red-950/40 px-4 py-3 text-sm font-semibold text-red-200">
-                Nur für Admins sichtbar: Im Impressum fehlen noch Name und Anschrift des Vereins bzw. der vertretungsberechtigten Person. Bitte oben unter „Angaben gemäß § 5 TMG“ eintragen.
+                Nur für Admins sichtbar: Im Impressum fehlen noch Name und Anschrift des Vereins bzw. der vertretungsberechtigten Person. Bitte oben im ersten Kasten eintragen.
               </p>
             ) : null}
           </div>

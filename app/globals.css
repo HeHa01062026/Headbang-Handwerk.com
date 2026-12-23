@@ -422,6 +422,18 @@ body::before {
   }
 }
 
+/* Rechtstexte in einer Schriftgröße: Im CMS gespeicherte Absätze tragen teils noch `text-sm
+   leading-relaxed` aus einem alten Standardtext (AGB 14px, Impressum und Datenschutz 16px). In
+   @layer utilities, damit die Regel über die höhere Spezifität gegen die Utility gewinnt. */
+@layer utilities {
+  .legal-copy .text-sm,
+  .legal-copy .text-xs,
+  .legal-copy .text-base {
+    font-size: inherit;
+    line-height: inherit;
+  }
+}
+
 .live-resizable-box {
   width: var(--live-box-width-mobile, auto);
   height: var(--live-box-height-mobile, auto);
