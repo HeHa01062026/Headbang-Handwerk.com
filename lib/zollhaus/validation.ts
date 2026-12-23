@@ -27,7 +27,7 @@ function normalizeIsoTimestamp(input: unknown, fallback: string) {
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) {
-    throw new Error('Ungueltiger Zeitstempel.');
+    throw new Error('Ungültiger Zeitstempel.');
   }
 
   return date.toISOString();
@@ -68,7 +68,7 @@ function normalizeInteger(input: unknown, label: string, options?: { min?: numbe
   }
 
   if (typeof options?.max === 'number' && value > options.max) {
-    throw new Error(`${label} ist zu gross.`);
+    throw new Error(`${label} ist zu groß.`);
   }
 
   return value;
@@ -109,7 +109,7 @@ function normalizeProductStatus(input: unknown): ZollhausProductStatus {
     return value;
   }
 
-  throw new Error('Produktstatus ist ungueltig.');
+  throw new Error('Produktstatus ist ungültig.');
 }
 
 function normalizeOrderStatus(input: unknown): ZollhausOrderStatus {
@@ -126,7 +126,7 @@ function normalizeOrderStatus(input: unknown): ZollhausOrderStatus {
     return value;
   }
 
-  throw new Error('Bestellstatus ist ungueltig.');
+  throw new Error('Bestellstatus ist ungültig.');
 }
 
 function normalizeOrderRequestStatus(input: unknown): ZollhausOrderRequestState {
@@ -136,7 +136,7 @@ function normalizeOrderRequestStatus(input: unknown): ZollhausOrderRequestState 
     return value;
   }
 
-  throw new Error('Bestellanfrage-Status ist ungueltig.');
+  throw new Error('Bestellanfrage-Status ist ungültig.');
 }
 
 function normalizeAdminActorRole(input: unknown): ZollhausAdminActorRole {
@@ -146,7 +146,7 @@ function normalizeAdminActorRole(input: unknown): ZollhausAdminActorRole {
     return value;
   }
 
-  throw new Error('Admin-Rolle ist ungueltig.');
+  throw new Error('Admin-Rolle ist ungültig.');
 }
 
 function normalizeImageList(input: unknown, now: string): ZollhausProductImage[] {
@@ -154,7 +154,7 @@ function normalizeImageList(input: unknown, now: string): ZollhausProductImage[]
 
   const normalized = entries.map((entry, index) => {
     if (!entry || typeof entry !== 'object') {
-      throw new Error('Produktbild ist ungueltig.');
+      throw new Error('Produktbild ist ungültig.');
     }
 
     const candidate = entry as Record<string, unknown>;
@@ -166,7 +166,7 @@ function normalizeImageList(input: unknown, now: string): ZollhausProductImage[]
       alt: normalizeBoundedText(candidate.alt, 'Bild-Alternativtext', { maxLength: 240 }),
       sortOrder: normalizeInteger(candidate.sortOrder ?? index, 'Bildreihenfolge', { min: 0, max: 10_000 }),
       contentType: normalizeBoundedText(candidate.contentType, 'Bild-Content-Type', { maxLength: 120 }),
-      sizeBytes: normalizeInteger(candidate.sizeBytes, 'Bildgroesse', { min: 0, max: 50_000_000 }),
+      sizeBytes: normalizeInteger(candidate.sizeBytes, 'Bildgröße', { min: 0, max: 50_000_000 }),
       createdAt: normalizeIsoTimestamp(candidate.createdAt, now),
     } satisfies ZollhausProductImage;
   });
@@ -188,13 +188,13 @@ function normalizeCustomer(input: unknown, options?: { tolerateInvalidEmail?: bo
   const email = normalizeBoundedText(candidate.email, 'E-Mail', { maxLength: 320 });
 
   if (!EMAIL_REGEX.test(email) && !options?.tolerateInvalidEmail) {
-    throw new Error('E-Mail ist ungueltig.');
+    throw new Error('E-Mail ist ungültig.');
   }
 
   return {
     firstName: normalizeBoundedText(candidate.firstName, 'Vorname', { maxLength: 120 }),
     lastName: normalizeBoundedText(candidate.lastName, 'Nachname', { maxLength: 120 }),
-    street: normalizeBoundedText(candidate.street, 'Strasse', { maxLength: 160 }),
+    street: normalizeBoundedText(candidate.street, 'Straße', { maxLength: 160 }),
     houseNumber: normalizeBoundedText(candidate.houseNumber, 'Hausnummer', { maxLength: 40 }),
     postalCode: normalizeBoundedText(candidate.postalCode, 'Postleitzahl', { maxLength: 20 }),
     city: normalizeBoundedText(candidate.city, 'Ort', { maxLength: 120 }),
@@ -357,7 +357,7 @@ export function normalizeZollhausOrder(input: unknown, options?: { now?: string;
 
   const items = itemsRaw.map((entry) => {
     if (!entry || typeof entry !== 'object') {
-      throw new Error('Bestellposition ist ungueltig.');
+      throw new Error('Bestellposition ist ungültig.');
     }
 
     const line = entry as Record<string, unknown>;
@@ -402,7 +402,7 @@ export function normalizeZollhausOrder(input: unknown, options?: { now?: string;
   const orderNumber = normalizeBoundedText(candidate.orderNumber ?? existing?.orderNumber, 'Bestellnummer', { maxLength: 32 });
 
   if (!isZollhausOrderNumber(orderNumber)) {
-    throw new Error('Bestellnummer ist ungueltig.');
+    throw new Error('Bestellnummer ist ungültig.');
   }
 
   return {
@@ -426,7 +426,7 @@ export function normalizeZollhausOrder(input: unknown, options?: { now?: string;
       ? { statusUpdatedAt: normalizeIsoTimestamp(candidate.statusUpdatedAt ?? existing?.statusUpdatedAt, now) }
       : {}),
     ...(candidate.statusUpdatedBy ?? existing?.statusUpdatedBy
-      ? { statusUpdatedBy: normalizeBoundedText(candidate.statusUpdatedBy ?? existing?.statusUpdatedBy, 'Status geaendert von', { maxLength: 120 }) }
+      ? { statusUpdatedBy: normalizeBoundedText(candidate.statusUpdatedBy ?? existing?.statusUpdatedBy, 'Status geändert von', { maxLength: 120 }) }
       : {}),
     ...(candidate.statusUpdatedByRole ?? existing?.statusUpdatedByRole
       ? { statusUpdatedByRole: normalizeAdminActorRole(candidate.statusUpdatedByRole ?? existing?.statusUpdatedByRole) }
@@ -438,7 +438,7 @@ export function normalizeZollhausOrder(input: unknown, options?: { now?: string;
       ? { stockRestoredAt: normalizeIsoTimestamp(candidate.stockRestoredAt ?? existing?.stockRestoredAt, now) }
       : {}),
     ...(candidate.stockRestoredBy ?? existing?.stockRestoredBy
-      ? { stockRestoredBy: normalizeBoundedText(candidate.stockRestoredBy ?? existing?.stockRestoredBy, 'Bestand zurueckgebucht von', { maxLength: 120 }) }
+      ? { stockRestoredBy: normalizeBoundedText(candidate.stockRestoredBy ?? existing?.stockRestoredBy, 'Bestand zurückgebucht von', { maxLength: 120 }) }
       : {}),
     ...(candidate.stockRestoredByRole ?? existing?.stockRestoredByRole
       ? { stockRestoredByRole: normalizeAdminActorRole(candidate.stockRestoredByRole ?? existing?.stockRestoredByRole) }
@@ -457,14 +457,14 @@ export function normalizeZollhausShopSettings(input: unknown, options?: { now?: 
   const supportEmail = normalizeBoundedText(candidate.supportEmail ?? existing?.supportEmail, 'Support-E-Mail', { maxLength: 320 });
 
   if (!EMAIL_REGEX.test(supportEmail)) {
-    throw new Error('Support-E-Mail ist ungueltig.');
+    throw new Error('Support-E-Mail ist ungültig.');
   }
 
   return {
     id: 'shop',
     shopName: normalizeBoundedText(candidate.shopName ?? existing?.shopName ?? 'Zollhaus Shop', 'Shop-Name', { maxLength: 140 }),
     currencyCode: 'EUR',
-    orderNumberPrefix: normalizeBoundedText(candidate.orderNumberPrefix ?? existing?.orderNumberPrefix ?? 'ZH', 'Bestellpraefix', {
+    orderNumberPrefix: normalizeBoundedText(candidate.orderNumberPrefix ?? existing?.orderNumberPrefix ?? 'ZH', 'Bestellpräfix', {
       maxLength: 8,
     }).toUpperCase(),
     checkoutEnabled: Boolean(candidate.checkoutEnabled ?? existing?.checkoutEnabled ?? false),
@@ -480,7 +480,7 @@ export function normalizeZollhausShopSettings(input: unknown, options?: { now?: 
       { maxLength: 600 }
     ),
     checkoutLegalNotice: normalizeBoundedText(
-      candidate.checkoutLegalNotice ?? existing?.checkoutLegalNotice ?? '[PLATZHALTER - VOR LIVEGANG RECHTLICH PRUEFEN] Mit dem Absenden geben Sie eine zahlungspflichtige Bestellung auf Rechnung ab.',
+      candidate.checkoutLegalNotice ?? existing?.checkoutLegalNotice ?? '[PLATZHALTER - VOR LIVEGANG RECHTLICH PRÜFEN] Mit dem Absenden geben Sie eine zahlungspflichtige Bestellung auf Rechnung ab.',
       'Checkout-Rechtstext',
       { maxLength: 600 }
     ),
@@ -491,7 +491,7 @@ export function normalizeZollhausShopSettings(input: unknown, options?: { now?: 
     ),
     checkoutConfirmationNotice: normalizeBoundedText(
       candidate.checkoutConfirmationNotice ?? existing?.checkoutConfirmationNotice ?? '[PLATZHALTER - NICHT PRODUKTIONSREIF] Ihre Rechnung beziehungsweise weitere Informationen folgen später per E-Mail.',
-      'Checkout-Bestaetigungstext',
+      'Checkout-Bestätigungstext',
       { maxLength: 600 }
     ),
     createdAt: normalizeIsoTimestamp(candidate.createdAt ?? existing?.createdAt, now),

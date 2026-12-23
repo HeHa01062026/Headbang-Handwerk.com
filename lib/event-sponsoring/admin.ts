@@ -69,13 +69,13 @@ function normalizePercentNumber(input: unknown, label: string) {
   const numeric = typeof input === 'number' ? input : Number(String(input ?? '').trim());
 
   if (!Number.isFinite(numeric)) {
-    throw new Error(`${label} ist ungueltig.`);
+    throw new Error(`${label} ist ungültig.`);
   }
 
   const normalized = numeric / 100;
 
   if (Math.abs(normalized - roundNormalized(normalized)) > 0.0000001) {
-    throw new Error(`${label} darf hoechstens zwei Nachkommastellen in Prozent enthalten.`);
+    throw new Error(`${label} darf höchstens zwei Nachkommastellen in Prozent enthalten.`);
   }
 
   return roundNormalized(normalized);
@@ -269,7 +269,7 @@ function isProtectedAssignedSlot(slot: EventSponsoringSlot, bookings: EventSpons
 
 function assertBannerBelongsToEvent(banner: EventSponsoringBanner, eventId: string) {
   if (banner.eventId !== eventId) {
-    throw new Error('Das Banner gehoert nicht zu dieser Veranstaltung.');
+    throw new Error('Das Banner gehört nicht zu dieser Veranstaltung.');
   }
 }
 
@@ -280,7 +280,7 @@ function parseSlotSize(input: unknown): EventSponsoringSlotSize {
     return value;
   }
 
-  throw new Error('Die Slotgroesse ist ungueltig.');
+  throw new Error('Die Slotgröße ist ungültig.');
 }
 
 function parseSlotStatusForAdmin(input: unknown, existingSlot?: EventSponsoringSlot) {
@@ -295,10 +295,10 @@ function parseSlotStatusForAdmin(input: unknown, existingSlot?: EventSponsoringS
       return 'assigned';
     }
 
-    throw new Error('Der Status assigned darf nicht manuell ohne gueltige Buchungsreferenz gesetzt werden.');
+    throw new Error('Der Status assigned darf nicht manuell ohne gültige Buchungsreferenz gesetzt werden.');
   }
 
-  throw new Error('Der Slot-Status ist ungueltig.');
+  throw new Error('Der Slot-Status ist ungültig.');
 }
 
 function areSlotsEquivalent(left: EventSponsoringSlot, right: EventSponsoringSlot) {
@@ -388,7 +388,7 @@ function parseLayoutSlotsInput(
     const slotId = existingSlot ? existingSlot.id : buildNextSlotDocumentId(banner.id, [...existingSlots, ...nextSlots]);
 
     if (nextIds.has(slotId)) {
-      throw new Error('Dasselbe Positionselement wurde mehrfach uebermittelt.');
+      throw new Error('Dasselbe Positionselement wurde mehrfach übermittelt.');
     }
 
     const normalized = normalizeEventSponsoringSlot(
@@ -401,7 +401,7 @@ function parseLayoutSlotsInput(
         x: normalizePercentNumber(draft.xPercent, 'X-Position'),
         y: normalizePercentNumber(draft.yPercent, 'Y-Position'),
         width: normalizePercentNumber(draft.widthPercent, 'Breite'),
-        height: normalizePercentNumber(draft.heightPercent, 'Hoehe'),
+        height: normalizePercentNumber(draft.heightPercent, 'Höhe'),
         sortOrder: parseSortOrder(draft.sortOrder),
         status: parseSlotStatusForAdmin(draft.status, existingSlot),
         displayLabel: sanitizeText(draft.displayLabel),
@@ -413,7 +413,7 @@ function parseLayoutSlotsInput(
     );
 
     if (protectedSlot && !areSlotsEquivalent(existingSlot!, normalized)) {
-      throw new Error(`Die bereits zugewiesene Position ${existingSlot!.slotCode} darf nicht veraendert werden.`);
+      throw new Error(`Die bereits zugewiesene Position ${existingSlot!.slotCode} darf nicht verändert werden.`);
     }
 
     nextSlots.push(normalized);
@@ -433,7 +433,7 @@ function parseLayoutSlotsInput(
   const overlaps = findOverlappingActiveSlots(nextSlots);
 
   if (overlaps.length > 0) {
-    throw new Error('Aktive Slots eines Banners duerfen sich nicht ueberschneiden.');
+    throw new Error('Aktive Slots eines Banners dürfen sich nicht überschneiden.');
   }
 
   return nextSlots;
@@ -472,7 +472,7 @@ export function getActiveBannerSlotWarnings(packages: EventSponsoringPackage[], 
 
   return (['small', 'medium', 'large'] as EventSponsoringSlotSize[])
     .filter((size) => packages.some((pkg) => pkg.active && pkg.grantsBannerPlacement && pkg.logoSlotSize === size) && activeCounts[size] === 0)
-    .map((size) => `Fuer das aktive Paket ${size} sind noch keine Bannerplaetze vorhanden.`);
+    .map((size) => `Für das aktive Paket ${size} sind noch keine Bannerplätze vorhanden.`);
 }
 
 interface EventSponsoringAdminDependencies {
@@ -543,8 +543,8 @@ export async function saveEventSponsoringConfigForAdmin(
   const existing = await dependencies.store.runTransaction((transaction) => transaction.getConfig(input.eventId));
   const draft = buildEventSponsoringConfigDraft(input.eventId, existing, dependencies.now);
   const anonymousMinimumAmountCents = input.anonymousSupportEnabled
-    ? parseEuroAmountToCents(input.anonymousMinimumAmountEuro, 'Der Mindestbetrag fuer anonyme Unterstuetzung', { allowZero: false })
-    : parseEuroAmountToCents(input.anonymousMinimumAmountEuro, 'Der Mindestbetrag fuer anonyme Unterstuetzung', { allowZero: true, allowEmpty: true });
+    ? parseEuroAmountToCents(input.anonymousMinimumAmountEuro, 'Der Mindestbetrag für anonyme Unterstützung', { allowZero: false })
+    : parseEuroAmountToCents(input.anonymousMinimumAmountEuro, 'Der Mindestbetrag für anonyme Unterstützung', { allowZero: true, allowEmpty: true });
 
   const normalized = normalizeEventSponsoringConfig(
     {
@@ -778,7 +778,7 @@ export async function saveEventSponsoringBannerLayoutForAdmin(
     assertBannerBelongsToEvent(banner, input.eventId);
 
     if (banner.layoutVersion !== input.baseLayoutVersion) {
-      throw new Error('Das Bannerlayout wurde zwischenzeitlich geaendert. Bitte Seite neu laden und den Stand erneut bearbeiten.');
+      throw new Error('Das Bannerlayout wurde zwischenzeitlich geändert. Bitte Seite neu laden und den Stand erneut bearbeiten.');
     }
 
     const existingSlots = await transaction.listSlotsByBanner(input.eventId, banner.id);

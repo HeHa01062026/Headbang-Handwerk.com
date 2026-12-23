@@ -55,7 +55,7 @@ export default async function GamePage({
   const viewSuffix = params?.view === 'user' ? '&view=user' : '';
 
   return (
-    <EditablePageShell cms={cms} isAdmin={isAdmin} mainClassName="min-h-screen bg-transparent pt-28 pb-24">
+    <EditablePageShell cms={cms} isAdmin={isAdmin} mainClassName="min-h-screen bg-transparent pt-6 pb-14 lg:pt-8">
       <div className="mx-auto flex w-full max-w-5xl flex-col items-center">
         <LiveResizableBox
           boxKey="game.hero.box"

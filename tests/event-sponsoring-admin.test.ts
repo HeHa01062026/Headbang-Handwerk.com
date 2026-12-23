@@ -117,7 +117,7 @@ test('nicht autorisierte Adminaktionen werden abgewiesen', async () => {
   );
 });
 
-test('ungueltige eventId wird in Adminaktionen abgewiesen', async () => {
+test('ungültige eventId wird in Adminaktionen abgewiesen', async () => {
   const harness = createAdminDeps();
 
   await assert.rejects(
@@ -136,7 +136,7 @@ test('ungueltige eventId wird in Adminaktionen abgewiesen', async () => {
   );
 });
 
-test('Standardpakete werden vollstaendig und idempotent angelegt', async () => {
+test('Standardpakete werden vollständig und idempotent angelegt', async () => {
   const harness = createAdminDeps();
 
   const first = await ensureDefaultEventSponsoringPackagesForAdmin({ eventId: 'wacken-2027' }, harness.deps);
@@ -148,7 +148,7 @@ test('Standardpakete werden vollstaendig und idempotent angelegt', async () => {
   assert.equal(packages.length, 5);
 });
 
-test('teilweise vorhandene Standardpakete werden nur fehlend ergaenzt', async () => {
+test('teilweise vorhandene Standardpakete werden nur fehlend ergänzt', async () => {
   const harness = createAdminDeps();
   const defaults = buildDefaultEventSponsoringPackages('wacken-2027', NOW);
 
@@ -164,7 +164,7 @@ test('teilweise vorhandene Standardpakete werden nur fehlend ergaenzt', async ()
   assert.equal(packages.length, 5);
 });
 
-test('Paketart erzwingt Slotgroesse, Bannerberechtigung und den Anfragefluss serverseitig', async () => {
+test('Paketart erzwingt Slotgröße, Bannerberechtigung und den Anfragefluss serverseitig', async () => {
   const harness = createAdminDeps();
 
   await ensureDefaultEventSponsoringPackagesForAdmin({ eventId: 'wacken-2027' }, harness.deps);
@@ -200,13 +200,13 @@ test('Euro-zu-Cent-Umwandlung akzeptiert ganze, Komma- und Punktwerte', () => {
   assert.equal(formatEuroCentsForInput(25_000), '250,00');
 });
 
-test('negative, ungueltige und zu genaue Preise werden abgelehnt', () => {
-  assert.throws(() => parseEuroAmountToCents('-1', 'Preis'), /gueltiger Eurobetrag|negativ/);
-  assert.throws(() => parseEuroAmountToCents('abc', 'Preis'), /gueltiger Eurobetrag/);
-  assert.throws(() => parseEuroAmountToCents('10,999', 'Preis'), /hoechstens zwei Nachkommastellen/);
+test('negative, ungültige und zu genaue Preise werden abgelehnt', () => {
+  assert.throws(() => parseEuroAmountToCents('-1', 'Preis'), /gültiger Eurobetrag|negativ/);
+  assert.throws(() => parseEuroAmountToCents('abc', 'Preis'), /gültiger Eurobetrag/);
+  assert.throws(() => parseEuroAmountToCents('10,999', 'Preis'), /höchstens zwei Nachkommastellen/);
 });
 
-test('Logopakete mit 0 Euro werden abgelehnt, custom_request und anonymous_support mit 0 Euro sind zulaessig', async () => {
+test('Logopakete mit 0 Euro werden abgelehnt, custom_request und anonymous_support mit 0 Euro sind zulässig', async () => {
   const harness = createAdminDeps();
   await ensureDefaultEventSponsoringPackagesForAdmin({ eventId: 'wacken-2027' }, harness.deps);
   const packages = await harness.store.runTransaction((transaction) => transaction.listPackages('wacken-2027'));
@@ -225,7 +225,7 @@ test('Logopakete mit 0 Euro werden abgelehnt, custom_request und anonymous_suppo
       active: true,
       sortOrder: '10',
     }, harness.deps),
-    /groesser als 0/,
+    /größer als 0/,
   );
 
   await assert.doesNotReject(() => saveEventSponsoringPackageForAdmin({
@@ -266,7 +266,7 @@ test('Mindestbetrag wird korrekt validiert und gespeichert', async () => {
       customSponsoringEnabled: true,
       showOccupiedLogosPublicly: true,
     }, harness.deps),
-    /groesser als 0/,
+    /größer als 0/,
   );
 
   const saved = await saveEventSponsoringConfigForAdmin({
@@ -284,7 +284,7 @@ test('Mindestbetrag wird korrekt validiert und gespeichert', async () => {
   assert.equal(saved.anonymousMinimumAmountCents, 2500);
 });
 
-test('allgemeine Sponsorenpakete bleiben unveraendert', async () => {
+test('allgemeine Sponsorenpakete bleiben unverändert', async () => {
   const sponsorPackages: SponsorPackage[] = [{
     id: 'general-1',
     name: 'Allgemein',
@@ -303,7 +303,7 @@ test('allgemeine Sponsorenpakete bleiben unveraendert', async () => {
   assert.deepEqual(harness.cms.sponsorPackages, sponsorPackages);
 });
 
-test('Entwurfswerte fuer neue Konfiguration werden kontrolliert vorbelegt', () => {
+test('Entwurfswerte für neue Konfiguration werden kontrolliert vorbelegt', () => {
   const draft = buildEventSponsoringConfigDraft('wacken-2027', null, NOW);
 
   assert.equal(draft.enabled, false);

@@ -15,7 +15,7 @@ function ensureSafeProductPathSegment(value: string) {
   const normalized = value.trim();
 
   if (!/^[A-Za-z0-9_-]{8,120}$/.test(normalized)) {
-    throw new Error('Produkt-ID ist ungueltig.');
+    throw new Error('Produkt-ID ist ungültig.');
   }
 
   return normalized;
@@ -89,22 +89,22 @@ function normalizeContentType(kind: ZollhausProductImageKind) {
 
 export async function validateZollhausProductImageUpload(file: File): Promise<ValidatedZollhausProductImageUpload> {
   if (!(file instanceof File)) {
-    throw new Error('Bitte ein Produktbild auswaehlen.');
+    throw new Error('Bitte ein Produktbild auswählen.');
   }
 
   const extension = normalizeFileExtension(file.name);
   const contentType = String(file.type || '').trim().toLowerCase();
 
   if (extension === 'svg' || contentType === 'image/svg+xml') {
-    throw new Error('SVG-Dateien sind fuer Produktbilder nicht erlaubt.');
+    throw new Error('SVG-Dateien sind für Produktbilder nicht erlaubt.');
   }
 
   if (file.size <= 0) {
-    throw new Error('Das ausgewaehlte Bild ist leer.');
+    throw new Error('Das ausgewählte Bild ist leer.');
   }
 
   if (file.size > MAX_IMAGE_BYTES) {
-    throw new Error('Produktbilder duerfen maximal 5 MB gross sein.');
+    throw new Error('Produktbilder dürfen maximal 5 MB groß sein.');
   }
 
   const expectedKind = normalizeExpectedKind(extension, contentType);
@@ -117,7 +117,7 @@ export async function validateZollhausProductImageUpload(file: File): Promise<Va
   const detectedKind = detectImageKind(bytes);
 
   if (!detectedKind) {
-    throw new Error('Das Produktbild hat kein gueltiges Dateiformat.');
+    throw new Error('Das Produktbild hat kein gültiges Dateiformat.');
   }
 
   if (detectedKind !== expectedKind) {

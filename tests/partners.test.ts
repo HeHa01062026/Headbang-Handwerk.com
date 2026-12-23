@@ -37,7 +37,7 @@ const packages: SponsorPackage[] = [
   buildPackage({ id: 'headliner', name: 'Headliner', price: 7500, logoSize: 'XXL' }),
 ];
 
-test('Partnerart wird nur fuer gueltige Werte uebernommen', () => {
+test('Partnerart wird nur für gültige Werte übernommen', () => {
   assert.equal(normalizePartnerKind('sponsor'), 'sponsor');
   assert.equal(normalizePartnerKind('cooperation'), 'cooperation');
   assert.equal(normalizePartnerKind('network'), 'network');
@@ -46,14 +46,14 @@ test('Partnerart wird nur fuer gueltige Werte uebernommen', () => {
   assert.equal(normalizePartnerKind(undefined), undefined);
 });
 
-test('Logogroesse des Pakets bestimmt die Stufe', () => {
+test('Logogröße des Pakets bestimmt die Stufe', () => {
   assert.equal(resolveSponsorTier(packages[3], packages), 'xxl');
   assert.equal(resolveSponsorTier(packages[2], packages), 'large');
   assert.equal(resolveSponsorTier(packages[1], packages), 'medium');
   assert.equal(resolveSponsorTier(packages[0], packages), 'footer');
 });
 
-test('ohne eindeutige Logogroesse entscheidet der Preisrang', () => {
+test('ohne eindeutige Logogröße entscheidet der Preisrang', () => {
   const unlabeled = [
     buildPackage({ id: 'a', price: 500, logoSize: '' }),
     buildPackage({ id: 'b', price: 1500, logoSize: '' }),
@@ -76,7 +76,7 @@ test('leere Pakete erzeugen keine Gruppe, belegte behalten die Stufenreihenfolge
 
   const grouped = groupPartners(partners, packages);
 
-  // Kein Impulsgeber vorhanden: keine Gruppe und damit keine Ueberschrift/Luecke.
+  // Kein Impulsgeber vorhanden: keine Gruppe und damit keine Überschrift/Lücke.
   assert.deepEqual(
     grouped.sponsorGroups.map((group) => group.package.id),
     ['headliner', 'wegbereiter']
@@ -89,7 +89,7 @@ test('leere Pakete erzeugen keine Gruppe, belegte behalten die Stufenreihenfolge
   assert.equal(grouped.footerSponsorGroups.length, 0);
 });
 
-test('ausschliesslich Buehnenbauer landen nur im Footer', () => {
+test('ausschließlich Bühnenbauer landen nur im Footer', () => {
   const partners = [buildPartner({ id: 's1', kind: 'sponsor', sponsorPackageId: 'buehnenbauer' })];
   const grouped = groupPartners(partners, packages);
 
@@ -112,7 +112,7 @@ test('Kooperations- und Netzwerkpartner werden getrennt gruppiert', () => {
   assert.equal(grouped.unassigned.length, 0);
 });
 
-test('Eintraege ohne Partnerart bleiben als Weitere Partner sichtbar', () => {
+test('Einträge ohne Partnerart bleiben als Weitere Partner sichtbar', () => {
   const partners = [
     buildPartner({ id: 'alt1' }),
     buildPartner({ id: 'k1', kind: 'cooperation' }),
@@ -123,7 +123,7 @@ test('Eintraege ohne Partnerart bleiben als Weitere Partner sichtbar', () => {
   assert.deepEqual(grouped.unassigned.map((partner) => partner.id), ['alt1']);
 });
 
-test('Sponsor mit geloeschtem Paket faellt neutral zurueck statt eine Stufe zu erraten', () => {
+test('Sponsor mit gelöschtem Paket fällt neutral zurück statt eine Stufe zu erraten', () => {
   const partners = [buildPartner({ id: 's1', kind: 'sponsor', sponsorPackageId: 'geloeschtes-paket' })];
   const grouped = groupPartners(partners, packages);
 

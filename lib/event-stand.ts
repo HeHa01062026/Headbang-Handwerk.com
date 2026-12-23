@@ -11,7 +11,7 @@ const defaultBannerSlotTemplates: BannerSlot[] = [
     visibilityLevel: 'Sehr hoch',
     available: 'available',
     description:
-      'Die Premiumfläche direkt an der Frontseite des Standes – maximale Sichtbarkeit für alle Passanten. Ideal für Ihr Logo oder eine Markenbotschaft.',
+      'Die Premiumfläche direkt an der Frontseite des Standes – maximale Sichtbarkeit für alle Passanten. Ideal für euer Logo oder eine Markenbotschaft.',
   },
   {
     id: 'side-left',

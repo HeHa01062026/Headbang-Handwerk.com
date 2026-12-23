@@ -46,7 +46,7 @@ function buildConfig(overrides: Partial<ReturnType<typeof normalizeEventSponsori
     eventId: 'wacken-2027',
     enabled: true,
     publicTitle: 'Festival Sponsoring',
-    publicDescription: 'Sponsoring fuer das Event.',
+    publicDescription: 'Sponsoring für das Event.',
     currencyCode: 'eur',
     anonymousSupportEnabled: true,
     anonymousMinimumAmountCents: 5000,
@@ -165,7 +165,7 @@ function buildRequest() {
     packageId: 'package-custom',
     packageKind: 'custom_request',
     packageNameSnapshot: 'Individuelles Sponsoring',
-    packageFeaturesSnapshot: ['Individuelle Unterstuetzung nach Abstimmung'],
+    packageFeaturesSnapshot: ['Individuelle Unterstützung nach Abstimmung'],
     packagePriceCents: 0,
     currencyCode: 'EUR',
     companyName: 'Material GmbH',
@@ -184,7 +184,7 @@ function buildRequest() {
     email: 'alex@example.com',
     phone: '+4911111111',
     supportTypes: ['material', 'transport'],
-    message: 'Wir koennen Material und Transport unterstuetzen.',
+    message: 'Wir können Material und Transport unterstützen.',
     publicDisplayEnabled: true,
     anonymousSupport: false,
     acceptDataProcessing: true,
@@ -211,7 +211,7 @@ test('Collection-Namen bleiben klar getrennt und vollständig', () => {
   });
 });
 
-test('Paketarten werden fachlich korrekt ihren Slotgroessen und Buchungstypen zugeordnet', () => {
+test('Paketarten werden fachlich korrekt ihren Slotgrößen und Buchungstypen zugeordnet', () => {
   assert.equal(getExpectedLogoSlotSizeForPackageKind('small_logo'), 'small');
   assert.equal(getExpectedLogoSlotSizeForPackageKind('medium_logo'), 'medium');
   assert.equal(getExpectedLogoSlotSizeForPackageKind('large_logo'), 'large');
@@ -222,19 +222,19 @@ test('Paketarten werden fachlich korrekt ihren Slotgroessen und Buchungstypen zu
   assert.equal(getExpectedBookingTypeForPackageKind('anonymous_support'), 'anonymous_support');
 });
 
-test('ungueltige Paketarten und negative Preise werden abgewiesen', () => {
-  assert.throws(() => normalizeEventSponsoringPackage({ ...buildPackage(), kind: 'bronze' }, { now: NOW }), /ungueltig/);
+test('ungültige Paketarten und negative Preise werden abgewiesen', () => {
+  assert.throws(() => normalizeEventSponsoringPackage({ ...buildPackage(), kind: 'bronze' }, { now: NOW }), /ungültig/);
   assert.throws(() => normalizeEventSponsoringPackage({ ...buildPackage(), priceCents: -1 }, { now: NOW }), /zu klein/);
 });
 
-test('nur Logopakete duerfen Bannerplatzierung erhalten', () => {
+test('nur Logopakete dürfen Bannerplatzierung erhalten', () => {
   assert.throws(
     () => normalizeEventSponsoringPackage({ ...buildPackage(), kind: 'custom_request', logoSlotSize: 'none', grantsBannerPlacement: true }, { now: NOW }),
     /Nur Logopakete/,
   );
 });
 
-test('Bannermaeße und aktive Bannergrenze werden geprueft', () => {
+test('Bannermaße und aktive Bannergrenze werden geprüft', () => {
   const first = buildBanner({ id: 'banner-1' });
   const second = buildBanner({ id: 'banner-2', sortOrder: 1 });
   const third = buildBanner({ id: 'banner-3', sortOrder: 2 });
@@ -243,15 +243,15 @@ test('Bannermaeße und aktive Bannergrenze werden geprueft', () => {
   assert.equal(first.heightMm, 1000);
   assert.throws(() => normalizeEventSponsoringBanner({ ...buildBanner(), widthMm: 0 }, { now: NOW }), /zu klein/);
   assert.doesNotThrow(() => assertMaxTwoActiveBannersPerEvent([first, second], 'wacken-2027'));
-  assert.throws(() => assertMaxTwoActiveBannersPerEvent([first, second, third], 'wacken-2027'), /hoechstens zwei aktive Banner/);
+  assert.throws(() => assertMaxTwoActiveBannersPerEvent([first, second, third], 'wacken-2027'), /höchstens zwei aktive Banner/);
 });
 
 test('Slotkoordinaten werden validiert', () => {
   assert.equal(buildSlot().width > 0, true);
-  assert.throws(() => normalizeEventSponsoringSlot({ ...buildSlot(), x: -0.1 }, { now: NOW }), /zu klein|ungueltig/);
+  assert.throws(() => normalizeEventSponsoringSlot({ ...buildSlot(), x: -0.1 }, { now: NOW }), /zu klein|ungültig/);
   assert.throws(() => normalizeEventSponsoringSlot({ ...buildSlot(), width: 0 }, { now: NOW }), /zu klein/);
-  assert.throws(() => normalizeEventSponsoringSlot({ ...buildSlot(), x: 0.9, width: 0.2 }, { now: NOW }), /laeuft aus dem Banner heraus/);
-  assert.throws(() => normalizeEventSponsoringSlot({ ...buildSlot(), y: 0.9, height: 0.2 }, { now: NOW }), /laeuft aus dem Banner heraus/);
+  assert.throws(() => normalizeEventSponsoringSlot({ ...buildSlot(), x: 0.9, width: 0.2 }, { now: NOW }), /läuft aus dem Banner heraus/);
+  assert.throws(() => normalizeEventSponsoringSlot({ ...buildSlot(), y: 0.9, height: 0.2 }, { now: NOW }), /läuft aus dem Banner heraus/);
 });
 
 test('Slotstatus assigned verlangt bookingId und available verbietet bookingId', () => {
@@ -261,7 +261,7 @@ test('Slotstatus assigned verlangt bookingId und available verbietet bookingId',
   assert.equal(assigned.bookingId, 'booking-a');
 });
 
-test('ueberlappende aktive Slots werden erkannt', () => {
+test('überlappende aktive Slots werden erkannt', () => {
   const overlaps = findOverlappingActiveSlots([
     buildSlot({ id: 'slot-1', x: 0, y: 0, width: 0.3, height: 0.3 }),
     buildSlot({ id: 'slot-2', x: 0.2, y: 0.2, width: 0.3, height: 0.3 }),
@@ -271,7 +271,7 @@ test('ueberlappende aktive Slots werden erkannt', () => {
   assert.deepEqual(overlaps, [{ bannerId: 'banner-a', firstSlotId: 'slot-1', secondSlotId: 'slot-2' }]);
 });
 
-test('beruehrende Kanten gelten nicht als Ueberlappung', () => {
+test('berührende Kanten gelten nicht als Überlappung', () => {
   const overlaps = findOverlappingActiveSlots([
     buildSlot({ id: 'slot-1', x: 0, y: 0, width: 0.2, height: 0.2 }),
     buildSlot({ id: 'slot-2', x: 0.2, y: 0, width: 0.2, height: 0.2 }),
@@ -280,7 +280,7 @@ test('beruehrende Kanten gelten nicht als Ueberlappung', () => {
   assert.deepEqual(overlaps, []);
 });
 
-test('Kapazitaeten fuer kleine, mittlere und grosse Slots werden korrekt berechnet', () => {
+test('Kapazitäten für kleine, mittlere und große Slots werden korrekt berechnet', () => {
   const slots = [
     buildSlot({ id: 's1', packageSize: 'small', status: 'available' }),
     buildSlot({ id: 's2', packageSize: 'small', status: 'blocked', x: 0.25 }),
@@ -291,12 +291,12 @@ test('Kapazitaeten fuer kleine, mittlere und grosse Slots werden korrekt berechn
   assert.deepEqual(getTotalCapacityBySize(slots), { small: 1, medium: 1, large: 1 });
 });
 
-test('bezahlte Buchung ohne Slotwahl verbraucht Kapazitaet', () => {
+test('bezahlte Buchung ohne Slotwahl verbraucht Kapazität', () => {
   const bookings = [buildBooking({ selectedSlotId: undefined, status: 'paid' })];
   assert.deepEqual(getConsumedCapacityBySize(bookings), { small: 1, medium: 0, large: 0 });
 });
 
-test('unbezahlte Buchungen verbrauchen keine dauerhafte Kapazitaet', () => {
+test('unbezahlte Buchungen verbrauchen keine dauerhafte Kapazität', () => {
   const bookings = [
     buildBooking({ id: 'draft', status: 'draft' }),
     buildBooking({ id: 'checkout', status: 'checkout_created' }),
@@ -306,7 +306,7 @@ test('unbezahlte Buchungen verbrauchen keine dauerhafte Kapazitaet', () => {
   assert.deepEqual(getConsumedCapacityBySize(bookings), { small: 0, medium: 0, large: 0 });
 });
 
-test('stornierte, abgelaufene und erstattete Buchungen geben Kapazitaet frei', () => {
+test('stornierte, abgelaufene und erstattete Buchungen geben Kapazität frei', () => {
   const bookings = [
     buildBooking({ id: 'cancelled', status: 'cancelled' }),
     buildBooking({ id: 'expired', status: 'expired' }),
@@ -316,7 +316,7 @@ test('stornierte, abgelaufene und erstattete Buchungen geben Kapazitaet frei', (
   assert.deepEqual(getConsumedCapacityBySize(bookings), { small: 0, medium: 0, large: 0 });
 });
 
-test('verkaufbare Restkapazitaet und Nachverkaufspruefung stimmen', () => {
+test('verkaufbare Restkapazität und Nachverkaufsprüfung stimmen', () => {
   const slots = [buildSlot({ id: 's1' }), buildSlot({ id: 's2', x: 0.25 })];
   const bookings = [buildBooking({ id: 'b1' })];
 
@@ -325,14 +325,14 @@ test('verkaufbare Restkapazitaet und Nachverkaufspruefung stimmen', () => {
   assert.equal(canSellAnotherPackageOfSize('medium', slots, bookings), false);
 });
 
-test('Buchung kann nur einen Slot derselben Groesse und desselben Events auswaehlen', () => {
+test('Buchung kann nur einen Slot derselben Größe und desselben Events auswählen', () => {
   const booking = buildBooking({ id: 'booking-fit', slotSize: 'small' });
   assert.equal(doesSlotMatchBooking(buildSlot({ id: 'slot-ok', packageSize: 'small' }), booking), true);
   assert.equal(doesSlotMatchBooking(buildSlot({ id: 'slot-big', packageSize: 'large' }), booking), false);
   assert.equal(doesSlotMatchBooking(buildSlot({ id: 'slot-other', eventId: 'summer-breeze-2027' }), booking), false);
 });
 
-test('anonyme Unterstuetzung und individuelles Sponsoring erhalten keine Slotgroesse', () => {
+test('anonyme Unterstützung und individuelles Sponsoring erhalten keine Slotgröße', () => {
   const anonymous = normalizeEventSponsoringBooking({
     ...buildBooking(),
     id: 'anonymous',
@@ -404,7 +404,7 @@ test('Store liest und schreibt die neue Fachlogik getrennt vom CMS-Dokument', as
   assert.deepEqual(await getEventSponsoringRequestById('request-a', { store }), request);
 });
 
-test('Store lehnt dritten aktiven Banner fuer ein Event ab', async () => {
+test('Store lehnt dritten aktiven Banner für ein Event ab', async () => {
   const store = createInMemoryEventSponsoringStore();
 
   await saveEventSponsoringBanner(buildBanner({ id: 'banner-1' }), { store });
@@ -412,17 +412,17 @@ test('Store lehnt dritten aktiven Banner fuer ein Event ab', async () => {
 
   await assert.rejects(
     () => saveEventSponsoringBanner(buildBanner({ id: 'banner-3', sortOrder: 2 }), { store }),
-    /hoechstens zwei aktive Banner/,
+    /höchstens zwei aktive Banner/,
   );
 });
 
-test('Store lehnt ueberlappende aktive Slots desselben Banners ab', async () => {
+test('Store lehnt überlappende aktive Slots desselben Banners ab', async () => {
   const store = createInMemoryEventSponsoringStore();
 
   await saveEventSponsoringSlot(buildSlot({ id: 'slot-1', x: 0, y: 0, width: 0.3, height: 0.3 }), { store });
 
   await assert.rejects(
     () => saveEventSponsoringSlot(buildSlot({ id: 'slot-2', x: 0.2, y: 0.2, width: 0.3, height: 0.3 }), { store }),
-    /duerfen sich nicht ueberschneiden/,
+    /dürfen sich nicht überschneiden/,
   );
 });

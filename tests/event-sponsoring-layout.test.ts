@@ -116,7 +116,7 @@ test('mehr als zwei aktive Banner werden abgewiesen', async () => {
   );
 });
 
-test('pro Banner entstehen 1 grosse, 2 mittlere und 6 kleine Positionen ohne Ueberschneidung', async () => {
+test('pro Banner entstehen 1 große, 2 mittlere und 6 kleine Positionen ohne Überschneidung', async () => {
   const harness = await seedBannersAndSlots();
   const banners = await harness.store.runTransaction((transaction) => transaction.listBanners('wacken-2027'));
   const slots = await harness.store.runTransaction((transaction) => transaction.listSlotsByEvent('wacken-2027'));
@@ -144,7 +144,7 @@ test('Codes der Standardpositionen sind eindeutig und wiederholtes Anlegen erzeu
   assert.equal(new Set(slots.map((slot) => slot.slotCode)).size, slots.length);
 });
 
-test('vorhandene Layouts werden durch Standardpositionen nicht ueberschrieben', async () => {
+test('vorhandene Layouts werden durch Standardpositionen nicht überschrieben', async () => {
   const harness = createAdminDeps();
   const [banner] = buildDefaultEventSponsoringBanners('wacken-2027', NOW);
   const [customSlot] = buildDefaultEventSponsoringSlotsForBanner(banner, NOW).slice(0, 1);
@@ -161,7 +161,7 @@ test('vorhandene Layouts werden durch Standardpositionen nicht ueberschrieben', 
   assert.equal(slots.length, 1);
 });
 
-test('Position ausserhalb des Banners und mit Breite oder Hoehe 0 wird abgewiesen', async () => {
+test('Position außerhalb des Banners und mit Breite oder Höhe 0 wird abgewiesen', async () => {
   const harness = await seedBannersAndSlots();
   const [banner] = await harness.store.runTransaction((transaction) => transaction.listBanners('wacken-2027'));
   const slots = await harness.store.runTransaction((transaction) => transaction.listSlotsByBanner('wacken-2027', banner.id));
@@ -177,7 +177,7 @@ test('Position ausserhalb des Banners und mit Breite oder Hoehe 0 wird abgewiese
         ...rest.map((slot) => ({ id: slot.id, slotCode: slot.slotCode, displayLabel: slot.displayLabel, packageSize: slot.packageSize, xPercent: slot.x * 100, yPercent: slot.y * 100, widthPercent: slot.width * 100, heightPercent: slot.height * 100, sortOrder: slot.sortOrder, status: slot.status, active: slot.active })),
       ],
     }, harness.deps),
-    /zwischenzeitlich geaendert|laeuft aus dem Banner heraus/,
+    /zwischenzeitlich geändert|läuft aus dem Banner heraus/,
   );
 
   await assert.rejects(
@@ -187,11 +187,11 @@ test('Position ausserhalb des Banners und mit Breite oder Hoehe 0 wird abgewiese
       baseLayoutVersion: banner.layoutVersion,
       slots: slots.map((slot, index) => ({ id: slot.id, slotCode: slot.slotCode, displayLabel: slot.displayLabel, packageSize: slot.packageSize, xPercent: slot.x * 100, yPercent: slot.y * 100, widthPercent: index === 0 ? 0 : slot.width * 100, heightPercent: slot.height * 100, sortOrder: slot.sortOrder, status: slot.status, active: slot.active })),
     }, harness.deps),
-    /groesser als 0|zu klein/,
+    /größer als 0|zu klein/,
   );
 });
 
-test('Ueberschneidung und doppelter Positionscode werden abgewiesen', async () => {
+test('Überschneidung und doppelter Positionscode werden abgewiesen', async () => {
   const harness = await seedBannersAndSlots();
   const [banner] = await harness.store.runTransaction((transaction) => transaction.listBanners('wacken-2027'));
   const slots = await harness.store.runTransaction((transaction) => transaction.listSlotsByBanner('wacken-2027', banner.id));
@@ -215,7 +215,7 @@ test('Ueberschneidung und doppelter Positionscode werden abgewiesen', async () =
         active: slot.active,
       })),
     }, harness.deps),
-    /mehrfach uebermittelt|bereits vergeben/,
+    /mehrfach übermittelt|bereits vergeben/,
   );
 
   await assert.rejects(
@@ -237,11 +237,11 @@ test('Ueberschneidung und doppelter Positionscode werden abgewiesen', async () =
         active: slot.active,
       })),
     }, harness.deps),
-    /ueberschneiden/,
+    /überschneiden/,
   );
 });
 
-test('gueltige Verschiebung und Groessenaenderung werden gespeichert und erhoehen die layoutVersion', async () => {
+test('gültige Verschiebung und Größenänderung werden gespeichert und erhöhen die layoutVersion', async () => {
   const harness = await seedBannersAndSlots();
   const [bannerBefore] = await harness.store.runTransaction((transaction) => transaction.listBanners('wacken-2027'));
   const slotsBefore = await harness.store.runTransaction((transaction) => transaction.listSlotsByBanner('wacken-2027', bannerBefore.id));
@@ -277,7 +277,7 @@ test('gueltige Verschiebung und Groessenaenderung werden gespeichert und erhoehe
   assert.equal(updated?.packageSize, 'medium');
 });
 
-test('veraltete layoutVersion verhindert Ueberschreiben', async () => {
+test('veraltete layoutVersion verhindert Überschreiben', async () => {
   const harness = await seedBannersAndSlots();
   const [banner] = await harness.store.runTransaction((transaction) => transaction.listBanners('wacken-2027'));
   const slots = await harness.store.runTransaction((transaction) => transaction.listSlotsByBanner('wacken-2027', banner.id));
@@ -289,11 +289,11 @@ test('veraltete layoutVersion verhindert Ueberschreiben', async () => {
       baseLayoutVersion: banner.layoutVersion - 1,
       slots: slots.map((slot) => ({ id: slot.id, slotCode: slot.slotCode, displayLabel: slot.displayLabel, packageSize: slot.packageSize, xPercent: slot.x * 100, yPercent: slot.y * 100, widthPercent: slot.width * 100, heightPercent: slot.height * 100, sortOrder: slot.sortOrder, status: slot.status, active: slot.active })),
     }, harness.deps),
-    /zwischenzeitlich geaendert/,
+    /zwischenzeitlich geändert/,
   );
 });
 
-test('zugewiesene Position kann nicht veraendert oder geloescht werden', async () => {
+test('zugewiesene Position kann nicht verändert oder gelöscht werden', async () => {
   const harness = await seedBannersAndSlots();
   const [banner] = await harness.store.runTransaction((transaction) => transaction.listBanners('wacken-2027'));
   const slots = await harness.store.runTransaction((transaction) => transaction.listSlotsByBanner('wacken-2027', banner.id));
@@ -341,7 +341,7 @@ test('zugewiesene Position kann nicht veraendert oder geloescht werden', async (
         active: slot.active,
       })),
     }, harness.deps),
-    /darf nicht veraendert werden/,
+    /darf nicht verändert werden/,
   );
 
   await assert.rejects(
@@ -383,11 +383,11 @@ test('nicht autorisierte Aktionen sowie Banner anderer Veranstaltungen werden ab
 
   await assert.rejects(
     () => saveEventSponsoringBannerLayoutForAdmin({ eventId: 'wacken-2027', bannerId: otherBanner.id, baseLayoutVersion: otherBanner.layoutVersion, slots: [] }, harness.deps),
-    /gehoert nicht zu dieser Veranstaltung/,
+    /gehört nicht zu dieser Veranstaltung/,
   );
 });
 
-test('Kapazitaetsanzeige behandelt blockierte, deaktivierte, zugewiesene und freie Positionen korrekt', async () => {
+test('Kapazitätsanzeige behandelt blockierte, deaktivierte, zugewiesene und freie Positionen korrekt', async () => {
   const harness = await seedBannersAndSlots();
   const packages = buildDefaultEventSponsoringPackages('wacken-2027', NOW);
   const slots = await harness.store.runTransaction((transaction) => transaction.listSlotsByEvent('wacken-2027'));
@@ -420,7 +420,7 @@ test('Kapazitaetsanzeige behandelt blockierte, deaktivierte, zugewiesene und fre
   assert.equal(summary.find((row) => row.size === 'small')?.sellable! > 0, true);
 });
 
-test('Warnung fuer aktive Pakete ohne passende Position funktioniert', () => {
+test('Warnung für aktive Pakete ohne passende Position funktioniert', () => {
   const packages = buildDefaultEventSponsoringPackages('wacken-2027', NOW);
   const warnings = getActiveBannerSlotWarnings(packages, []);
 

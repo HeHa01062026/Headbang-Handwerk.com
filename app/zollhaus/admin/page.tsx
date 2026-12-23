@@ -40,7 +40,7 @@ function getSavedMessage(saved?: string) {
   }
 
   if (saved === 'deleted') {
-    return 'Produkt geloescht.';
+    return 'Produkt gelöscht.';
   }
 
   if (saved === 'archived') {
@@ -311,7 +311,7 @@ export default async function ZollhausAdminPage({
                 <section className={adminStyles.stack}>
                   <div>
                     <h3 className={adminStyles.productTitle}>Produktbilder</h3>
-                    <p className={styles.panelBody}>Erlaubt sind JPG, PNG und WEBP bis 5 MB. Pro Artikel sind maximal 5 Bilder moeglich.</p>
+                    <p className={styles.panelBody}>Erlaubt sind JPG, PNG und WEBP bis 5 MB. Pro Artikel sind maximal 5 Bilder möglich.</p>
                   </div>
 
                   {selectedProduct?.images.length ? (
@@ -353,7 +353,7 @@ export default async function ZollhausAdminPage({
                   <div className={adminStyles.field}>
                     <label htmlFor="zollhaus-new-images" className={adminStyles.fieldLabel}>Neue Bilder hochladen</label>
                     <input id="zollhaus-new-images" name="newImages" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple />
-                    <span className={adminStyles.fieldHint}>Sie koennen bis zu 5 Bilder pro Artikel auswaehlen und nach dem Speichern direkt zuordnen.</span>
+                    <span className={adminStyles.fieldHint}>Sie können bis zu 5 Bilder pro Artikel auswählen und nach dem Speichern direkt zuordnen.</span>
                   </div>
 
                   <div className={adminStyles.field}>

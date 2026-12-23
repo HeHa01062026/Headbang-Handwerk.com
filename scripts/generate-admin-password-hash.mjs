@@ -15,7 +15,7 @@ function promptHidden(label) {
     const stdout = process.stdout;
 
     if (!stdin.isTTY || !stdout.isTTY) {
-      reject(new Error('Bitte das Skript interaktiv in einem Terminal ausfuehren.'));
+      reject(new Error('Bitte das Skript interaktiv in einem Terminal ausführen.'));
       return;
     }
 
@@ -68,7 +68,7 @@ async function main() {
   }
 
   if (password !== confirmation) {
-    throw new Error('Die Passwoerter stimmen nicht ueberein.');
+    throw new Error('Die Passwörter stimmen nicht überein.');
   }
 
   const salt = randomBytes(16);

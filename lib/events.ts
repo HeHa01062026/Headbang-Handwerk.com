@@ -163,13 +163,95 @@ export function getUpcomingEvents(
   return typeof limit === 'number' ? eligibleEvents.slice(0, limit) : eligibleEvents;
 }
 
+const GERMAN_MONTH_NAMES = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+
+function splitIsoDate(value: string) {
+  const [year, month, day] = value.split('-').map((part) => Number.parseInt(part, 10));
+  return { year, month, day };
+}
+
+/**
+ * Einheitliche Datumsangabe aus Start- und Enddatum (JJJJ-MM-TT), ohne Zeitzonenrechnung:
+ * „11. Juli 2027“, „10.–14. März 2027“, „30. Juni – 2. Juli 2027“, „30. Dezember 2026 – 2. Januar 2027“.
+ * Ungültige Angaben liefern einen leeren Text.
+ */
+export function formatEventDateRange(startDate?: string, endDate?: string) {
+  if (!startDate || !isValidIsoDateString(startDate)) {
+    return '';
+  }
+
+  const start = splitIsoDate(startDate);
+  const startMonth = GERMAN_MONTH_NAMES[start.month - 1];
+
+  if (!endDate || !isValidIsoDateString(endDate) || endDate <= startDate) {
+    return `${start.day}. ${startMonth} ${start.year}`;
+  }
+
+  const end = splitIsoDate(endDate);
+  const endMonth = GERMAN_MONTH_NAMES[end.month - 1];
+
+  if (start.year !== end.year) {
+    return `${start.day}. ${startMonth} ${start.year} – ${end.day}. ${endMonth} ${end.year}`;
+  }
+
+  if (start.month !== end.month) {
+    return `${start.day}. ${startMonth} – ${end.day}. ${endMonth} ${end.year}`;
+  }
+
+  return `${start.day}.–${end.day}. ${endMonth} ${end.year}`;
+}
+
+/**
+ * Angezeigtes Datum einer Veranstaltung. Maßgeblich sind die strukturierten Felder startDate/endDate.
+ * Das alte Freitextfeld `date` dient nur noch als Rückfall für Einträge ohne gültiges Startdatum.
+ */
+export function getEventDateLabel(event: Pick<Event, 'date' | 'startDate' | 'endDate'>) {
+  return formatEventDateRange(event.startDate, event.endDate) || event.date || '';
+}
+
+/**
+ * Sortiert Veranstaltungen nach Startdatum, bei gleichem Start nach Enddatum, dann nach Titel.
+ * `ascending` für kommende Termine (nächster zuerst), `descending` für abgeschlossene (neuester
+ * zuerst). Einträge ohne gültiges Startdatum stehen immer am Ende, in ihrer bisherigen Reihenfolge.
+ */
+export function sortEventsByDate(events: Event[], direction: 'ascending' | 'descending' = 'ascending') {
+  const factor = direction === 'ascending' ? 1 : -1;
+
+  return events
+    .map((event, index) => ({ event, index, hasDate: Boolean(event.startDate && isValidIsoDateString(event.startDate)) }))
+    .sort((left, right) => {
+      if (left.hasDate !== right.hasDate) {
+        return left.hasDate ? -1 : 1;
+      }
+
+      if (!left.hasDate) {
+        return left.index - right.index;
+      }
+
+      const startComparison = left.event.startDate!.localeCompare(right.event.startDate!);
+
+      if (startComparison !== 0) {
+        return startComparison * factor;
+      }
+
+      const endComparison = (getEffectiveEventEndDate(left.event) || '').localeCompare(getEffectiveEventEndDate(right.event) || '');
+
+      if (endComparison !== 0) {
+        return endComparison * factor;
+      }
+
+      return compareEventIdentity(left.event, right.event) || left.index - right.index;
+    })
+    .map(({ event }) => event);
+}
+
 export function validateStructuredEventDates(startDate: string, endDate: string) {
   if (!startDate) {
     return 'Das Startdatum ist erforderlich.';
   }
 
   if (!isValidIsoDateString(startDate)) {
-    return 'Das Startdatum muss ein gueltiges Datum im Format JJJJ-MM-TT sein.';
+    return 'Das Startdatum muss ein gültiges Datum im Format JJJJ-MM-TT sein.';
   }
 
   if (!endDate) {
@@ -177,7 +259,7 @@ export function validateStructuredEventDates(startDate: string, endDate: string)
   }
 
   if (!isValidIsoDateString(endDate)) {
-    return 'Das Enddatum muss leer bleiben oder ein gueltiges Datum im Format JJJJ-MM-TT sein.';
+    return 'Das Enddatum muss leer bleiben oder ein gültiges Datum im Format JJJJ-MM-TT sein.';
   }
 
   if (endDate < startDate) {
@@ -205,7 +287,7 @@ export function validateEventImageFile(file: File) {
   }
 
   if (file.size > EVENT_IMAGE_MAX_UPLOAD_BYTES) {
-    return 'Das Veranstaltungsbild ist zu gross. Erlaubt sind maximal 3,5 MB.';
+    return 'Das Veranstaltungsbild ist zu groß. Erlaubt sind maximal 3,5 MB.';
   }
 
   return null;

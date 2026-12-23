@@ -32,20 +32,20 @@ export function Button({
     danger: 'bg-red-600 hover:bg-red-500 text-white',
   };
 
-  // Masse nach Material Design 3, Abschnitt "Measurements"
-  // (Hoehe / Innenabstand seitlich / Icon / Abstand Icon zu Label):
+  // Maße nach Material Design 3, Abschnitt "Measurements"
+  // (Höhe / Innenabstand seitlich / Icon / Abstand Icon zu Label):
   //   sm = MD3 Extra small   32dp / 12dp / 20dp / 4dp
   //   md = MD3 Small         40dp / 16dp / 20dp / 8dp
   //   lg = MD3 Medium        56dp / 24dp / 24dp / 8dp
   //
-  // MD3 bestimmt die Buttongroesse ueber eine feste Containerhoehe mit mittig
-  // sitzendem Label, nicht ueber vertikales Padding. Deshalb min-h statt py als
-  // Massgeber. min-h und nicht h, damit ein langes Label aus dem CMS umbrechen
+  // MD3 bestimmt die Buttongröße über eine feste Containerhöhe mit mittig
+  // sitzendem Label, nicht über vertikales Padding. Deshalb min-h statt py als
+  // Maßgeber. min-h und nicht h, damit ein langes Label aus dem CMS umbrechen
   // kann, ohne aus dem Button zu laufen; das py greift nur in diesem Fall.
   //
   // Eckenradius nach der MD3-Konfiguration "Square" (12dp / 12dp / 16dp). Die
-  // MD3-Vorgabe waere voll rund; Square passt zur kantigen Marke und ist in
-  // M3 Expressive ausdruecklich vorgesehen.
+  // MD3-Vorgabe wäre voll rund; Square passt zur kantigen Marke und ist in
+  // M3 Expressive ausdrücklich vorgesehen.
   const sizes = {
     sm: 'min-h-8 gap-1 rounded-xl px-3 py-1 text-sm [&_svg]:size-5',
     md: 'min-h-10 gap-2 rounded-xl px-4 py-1.5 text-sm [&_svg]:size-5',

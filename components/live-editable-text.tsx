@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createPortal } from 'react-dom';
+import { LIVE_EDITOR_FONT_FAMILIES, LIVE_EDITOR_FONT_SIZES } from '@/lib/cms/live-editor';
+import { toggleBulletList } from './live-editor-lists';
 
 type SupportedTag = 'div' | 'p' | 'span' | 'h1' | 'h2' | 'h3';
 
@@ -14,16 +16,20 @@ interface LiveEditableTextProps {
   isAdmin: boolean;
   title?: string;
   normalizeTypography?: boolean;
+  /**
+   * Für längere Textblöcke: zeigt den Button „Aufzählung“ und gibt dem Text die Klasse
+   * `rich-text-lists`, die die Listenpunkte per CSS zeichnet (Seite und Editor). Nicht für
+   * Überschriften oder Buttontexte, dort ergibt eine Liste keinen Sinn.
+   */
+  allowLists?: boolean;
 }
 
-const FONT_FAMILIES = [
-  { label: 'Cinzel', value: 'Cinzel' },
-  { label: 'Exo 2', value: 'Exo 2' },
-  { label: 'Georgia', value: 'Georgia' },
-  { label: 'Segoe UI', value: 'Segoe UI' },
-];
+// Die Listen stehen in lib/cms/live-editor.ts, weil der Filter beim Speichern nur diese Werte durchlässt.
+const FONT_FAMILIES = LIVE_EDITOR_FONT_FAMILIES.map((fontFamily) => ({ label: fontFamily, value: fontFamily }));
 
-const FONT_SIZES = ['14px', '16px', '18px', '20px', '24px', '28px', '32px', '40px'];
+const BLOCK_ELEMENT_PATTERN = /<(div|p|ul|ol|li)\b/i;
+
+const FONT_SIZES = LIVE_EDITOR_FONT_SIZES;
 const DEFAULT_TEXT_COLOR = '#f5e7d5';
 
 function applyExecCommand(command: 'bold' | 'italic' | 'underline') {
@@ -95,8 +101,7 @@ function hasVisibleText(html: string) {
     .trim().length > 0;
 }
 
-export function LiveEditableText({ as = 'div', className, editorKey, initialHtml, isAdmin, title, normalizeTypography = false }: LiveEditableTextProps) {
-  const Component = as;
+export function LiveEditableText({ as = 'div', className, editorKey, initialHtml, isAdmin, title, normalizeTypography = false, allowLists = false }: LiveEditableTextProps) {
   const router = useRouter();
   const editorRef = useRef<HTMLDivElement | null>(null);
   const selectionRef = useRef<Range | null>(null);
@@ -120,7 +125,11 @@ export function LiveEditableText({ as = 'div', className, editorKey, initialHtml
 
     editorRef.current.innerHTML = html;
     editorRef.current.focus();
-  }, [html, isOpen]);
+    // Enter auf einem leeren Listenpunkt beendet die Liste. Der Browser legt danach einen neuen Block
+    // an – bei Textblöcken mit Listen ein <p> wie die übrigen Absätze, sonst wie bisher ein <div>.
+    // Die Einstellung gilt für das ganze Dokument, deshalb bei jedem Öffnen neu setzen.
+    document.execCommand('defaultParagraphSeparator', false, allowLists ? 'p' : 'div');
+  }, [html, isOpen, allowLists]);
 
   useEffect(() => {
     if (!isOpen || !editorRef.current) {
@@ -194,6 +203,17 @@ export function LiveEditableText({ as = 'div', className, editorKey, initialHtml
     captureSelection();
   }
 
+  function handleBulletList() {
+    const selection = window.getSelection();
+
+    if (!editorRef.current || !restoreSelection() || !selection || selection.rangeCount === 0) {
+      return;
+    }
+
+    toggleBulletList(editorRef.current, selection.getRangeAt(0));
+    captureSelection();
+  }
+
   function handleStyleWrap(style: Partial<CSSStyleDeclaration>) {
     if (!restoreSelection()) {
       return;
@@ -239,11 +259,16 @@ export function LiveEditableText({ as = 'div', className, editorKey, initialHtml
   const renderedHtml = normalizeTypography ? stripTypographyStyles(html) : html;
   const showPlaceholder = isAdmin && !hasVisibleText(renderedHtml);
   const displayHtml = showPlaceholder ? `<span style="opacity:.7">${title || 'Text hinzufügen'}</span>` : renderedHtml;
+  // Ein <p> darf keine Blöcke enthalten. Drückt jemand im Editor Enter, entstehen aber <div>-Zeilen.
+  // Der HTML-Parser schließt den Absatz dann vor dem ersten <div>, Server und Browser erzeugen
+  // verschiedene Seiten und React meldet einen Hydration-Fehler (live auf /veranstaltungen).
+  // In dem Fall wird ein <div> mit denselben Klassen ausgegeben.
+  const Component = as === 'p' && BLOCK_ELEMENT_PATTERN.test(displayHtml) ? 'div' : as;
 
   return (
     <>
       <Component
-        className={`${className || ''}${isAdmin ? ' cursor-pointer rounded-md outline outline-1 outline-dashed outline-transparent transition hover:outline-[#ff9d3c]/45' : ''}${showPlaceholder ? ' inline-block min-h-[1.5rem] min-w-[8rem] text-[#ffcf98]' : ''}`}
+        className={`${className || ''}${allowLists ? ' rich-text-lists' : ''}${isAdmin ? ' cursor-pointer rounded-md outline outline-1 outline-dashed outline-transparent transition hover:outline-[#ff9d3c]/45' : ''}${showPlaceholder ? ' inline-block min-h-[1.5rem] min-w-[8rem] text-[#ffcf98]' : ''}`}
         dangerouslySetInnerHTML={{ __html: displayHtml }}
         onClick={isAdmin ? () => setIsOpen(true) : undefined}
         title={isAdmin ? title || 'Zum Bearbeiten anklicken' : undefined}
@@ -266,6 +291,16 @@ export function LiveEditableText({ as = 'div', className, editorKey, initialHtml
               <button type="button" onMouseDown={(event) => { event.preventDefault(); captureSelection(); handleFormat('bold'); }} className="rounded-lg border border-[#704321] px-3 py-2 text-sm font-semibold text-[#f3dfc4]">Fett</button>
               <button type="button" onMouseDown={(event) => { event.preventDefault(); captureSelection(); handleFormat('italic'); }} className="rounded-lg border border-[#704321] px-3 py-2 text-sm font-semibold text-[#f3dfc4]">Kursiv</button>
               <button type="button" onMouseDown={(event) => { event.preventDefault(); captureSelection(); handleFormat('underline'); }} className="rounded-lg border border-[#704321] px-3 py-2 text-sm font-semibold text-[#f3dfc4]">Unterstreichen</button>
+              {allowLists ? (
+                <button
+                  type="button"
+                  onMouseDown={(event) => { event.preventDefault(); captureSelection(); handleBulletList(); }}
+                  title="Markierte Zeilen zu Aufzählungspunkten machen – nochmal klicken macht sie wieder zu Absätzen"
+                  className="rounded-lg border border-[#704321] px-3 py-2 text-sm font-semibold text-[#f3dfc4]"
+                >
+                  • Aufzählung
+                </button>
+              ) : null}
               <select
                 onFocus={captureSelection}
                 onChange={(event) => {
@@ -317,7 +352,7 @@ export function LiveEditableText({ as = 'div', className, editorKey, initialHtml
               onKeyUp={captureSelection}
               onInput={captureSelection}
               onFocus={captureSelection}
-              className="mt-5 min-h-72 rounded-[1.3rem] border border-white/10 bg-[#0f0b08] px-5 py-4 text-base leading-8 text-[#f5e7d5] outline-none"
+              className={`mt-5 min-h-72 max-h-[60vh] overflow-y-auto rounded-[1.3rem] border border-white/10 bg-[#0f0b08] px-5 py-4 text-base leading-8 text-[#f5e7d5] outline-none${allowLists ? ' rich-text-lists' : ''}`}
             />
 
             <div className="mt-5 flex items-center justify-end gap-3">

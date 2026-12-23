@@ -24,7 +24,7 @@ export function formatZollhausOrderDateSegment(input?: Date | number | string) {
   const date = normalizeDateInput(input);
 
   if (Number.isNaN(date.getTime())) {
-    throw new Error('Ungueltiges Bestellnummer-Datum.');
+    throw new Error('Ungültiges Bestellnummer-Datum.');
   }
 
   return `${date.getUTCFullYear()}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}`;
@@ -32,11 +32,11 @@ export function formatZollhausOrderDateSegment(input?: Date | number | string) {
 
 export function encodeZollhausOrderEntropy(bytes: Uint8Array, length = DEFAULT_ENTROPY_LENGTH) {
   if (!(bytes instanceof Uint8Array) || bytes.length === 0) {
-    throw new Error('Fuer die Bestellnummer wird Entropie benoetigt.');
+    throw new Error('Für die Bestellnummer wird Entropie benötigt.');
   }
 
   if (!Number.isInteger(length) || length <= 0) {
-    throw new Error('Die Laenge der Bestellnummer-Entropie ist ungueltig.');
+    throw new Error('Die Länge der Bestellnummer-Entropie ist ungültig.');
   }
 
   let result = '';
@@ -58,11 +58,11 @@ export function formatZollhausOrderNumber(input: {
   const entropy = String(input.entropy || '').trim().toUpperCase();
 
   if (!/^[A-Z0-9]{2,8}$/.test(prefix)) {
-    throw new Error('Das Bestellnummer-Praefix ist ungueltig.');
+    throw new Error('Das Bestellnummer-Präfix ist ungültig.');
   }
 
   if (!/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6,16}$/.test(entropy)) {
-    throw new Error('Der Bestellnummer-Entropieblock ist ungueltig.');
+    throw new Error('Der Bestellnummer-Entropieblock ist ungültig.');
   }
 
   return `${prefix}-${formatZollhausOrderDateSegment(input.date)}-${entropy}`;

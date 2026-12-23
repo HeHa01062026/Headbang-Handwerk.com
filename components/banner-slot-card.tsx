@@ -25,22 +25,21 @@ export function BannerSlotCard({ slot }: BannerSlotCardProps) {
     <>
       <button
         onClick={() => setModalOpen(true)}
-        className="w-full cursor-pointer rounded-xl border border-[color:var(--color-border)] bg-[color:var(--color-surface)] p-7 text-left transition-all duration-300 hover:-translate-y-1 hover:border-[color:var(--color-accent)]/40"
+        className="flex h-full w-full cursor-pointer flex-col rounded-[1.4rem] bg-[linear-gradient(180deg,rgba(28,18,12,0.72)_0%,rgba(12,9,7,0.3)_100%)] p-6 text-left ring-1 ring-white/6 transition-all duration-300 hover:-translate-y-1 hover:ring-[color:var(--color-accent)]/40"
       >
-        <div className="flex items-start justify-between mb-3">
-          <h3 className="section-title text-[1.55rem]">{slot.name}</h3>
-          <Badge variant={variant}>{label}</Badge>
-        </div>
-        <div className="space-y-2 mb-4">
-          <div className="body-copy flex items-center gap-2 text-sm">
+        {/* Badge über dem Titel: Nebeneinander schob der Badge lange Titel aus der Karte („Seitenbanner“ abgeschnitten). */}
+        <Badge variant={variant} className="mb-3 self-start">{label}</Badge>
+        <h3 className="card-title mb-3">{slot.name}</h3>
+        <div className="mb-4 flex-1 space-y-2">
+          <div className="body-copy flex items-center gap-2">
             <MapPin className="h-4 w-4 flex-shrink-0 text-[color:var(--color-accent)]" />
             {slot.position}
           </div>
-          <div className="body-copy flex items-center gap-2 text-sm">
+          <div className="body-copy flex items-center gap-2">
             <Ruler className="h-4 w-4 flex-shrink-0 text-[color:var(--color-accent)]" />
             {slot.size}
           </div>
-          <div className="body-copy flex items-center gap-2 text-sm">
+          <div className="body-copy flex items-center gap-2">
             <Euro className="h-4 w-4 flex-shrink-0 text-[color:var(--color-accent)]" />
             {formatPrice(slot.price)} pro Festival
           </div>
@@ -62,7 +61,7 @@ export function BannerSlotCard({ slot }: BannerSlotCardProps) {
           >
             <div className="flex items-start justify-between mb-6">
               <div>
-                <h2 className="section-title mb-1 text-[1.7rem]">{slot.name}</h2>
+                <h2 className="card-title mb-1">{slot.name}</h2>
                 <Badge variant={variant}>{label}</Badge>
               </div>
               <button
@@ -98,12 +97,11 @@ export function BannerSlotCard({ slot }: BannerSlotCardProps) {
               <Button
                 href={`/kontakt?interesse=banner&slot=${slot.id}`}
                 className="w-full"
-                size="lg"
               >
                 Jetzt buchen
               </Button>
             ) : (
-              <Button href="/kontakt" variant="ghost" className="w-full" size="lg">
+              <Button href="/kontakt" variant="ghost" className="w-full">
                 Auf Warteliste setzen
               </Button>
             )}

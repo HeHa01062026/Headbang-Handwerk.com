@@ -95,7 +95,7 @@ function sanitizeEmailHeaderValue(value: string, label: string) {
   }
 
   if (/[\r\n]/.test(value)) {
-    throw new Error(`${label} ist ungueltig.`);
+    throw new Error(`${label} ist ungültig.`);
   }
 
   return normalized;
@@ -109,7 +109,7 @@ function sanitizeEmailAddress(value: string, label: string) {
   const normalized = sanitizeEmailHeaderValue(value, label);
 
   if (!isValidEmailAddress(normalized)) {
-    throw new Error(`${label} ist ungueltig.`);
+    throw new Error(`${label} ist ungültig.`);
   }
 
   return normalized;
@@ -163,7 +163,7 @@ function categorizeEmailError(error: unknown): ZollhausOrderEmailErrorCategory {
     return 'not_configured';
   }
 
-  if (message.includes('Empfaengeradresse ist ungueltig') || message.includes('Kundenadresse ist ungueltig') || message.includes('Reply-To ist ungueltig') || message.includes('Absenderadresse ist ungueltig')) {
+  if (message.includes('Empfängeradresse ist ungültig') || message.includes('Kundenadresse ist ungültig') || message.includes('Reply-To ist ungültig') || message.includes('Absenderadresse ist ungültig')) {
     return 'invalid_recipient';
   }
 
@@ -208,7 +208,7 @@ function getSafeEmailErrorMessage(category: ZollhausOrderEmailErrorCategory) {
     case 'not_configured':
       return 'Mailversand ist nicht konfiguriert.';
     case 'invalid_recipient':
-      return 'Empfaengeradresse ist ungueltig.';
+      return 'Empfängeradresse ist ungültig.';
     case 'transport_error':
       return 'Mailversand fehlgeschlagen.';
     default:
@@ -235,7 +235,7 @@ export function buildZollhausOrderEmailContent(order: ZollhausOrder) {
     `Bestelldatum: ${orderDate}`,
     `Vorname: ${order.customer.firstName}`,
     `Nachname: ${order.customer.lastName}`,
-    `Strasse: ${order.customer.street}`,
+    `Straße: ${order.customer.street}`,
     `Hausnummer: ${order.customer.houseNumber}`,
     `Postleitzahl: ${order.customer.postalCode}`,
     `Ort: ${order.customer.city}`,
@@ -259,7 +259,7 @@ export function buildZollhausOrderEmailContent(order: ZollhausOrder) {
     `<tr><td style="padding:4px 12px 4px 0;"><strong>Bestelldatum</strong></td><td>${escapeHtml(orderDate)}</td></tr>`,
     `<tr><td style="padding:4px 12px 4px 0;"><strong>Vorname</strong></td><td>${escapeHtml(order.customer.firstName)}</td></tr>`,
     `<tr><td style="padding:4px 12px 4px 0;"><strong>Nachname</strong></td><td>${escapeHtml(order.customer.lastName)}</td></tr>`,
-    `<tr><td style="padding:4px 12px 4px 0;"><strong>Strasse</strong></td><td>${escapeHtml(order.customer.street)}</td></tr>`,
+    `<tr><td style="padding:4px 12px 4px 0;"><strong>Straße</strong></td><td>${escapeHtml(order.customer.street)}</td></tr>`,
     `<tr><td style="padding:4px 12px 4px 0;"><strong>Hausnummer</strong></td><td>${escapeHtml(order.customer.houseNumber)}</td></tr>`,
     `<tr><td style="padding:4px 12px 4px 0;"><strong>Postleitzahl</strong></td><td>${escapeHtml(order.customer.postalCode)}</td></tr>`,
     `<tr><td style="padding:4px 12px 4px 0;"><strong>Ort</strong></td><td>${escapeHtml(order.customer.city)}</td></tr>`,
@@ -577,7 +577,7 @@ async function sendZollhausOrderEmailByKind(
 
   try {
     const result = await transport.send({
-      to: sanitizeEmailAddress(recipient, kind === 'internal' ? 'Empfaengeradresse' : 'Kundenadresse'),
+      to: sanitizeEmailAddress(recipient, kind === 'internal' ? 'Empfängeradresse' : 'Kundenadresse'),
       subject: content.subject,
       text: content.text,
       html: content.html,

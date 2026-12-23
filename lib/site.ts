@@ -144,6 +144,12 @@ export function normalizeExternalUrl(url: string) {
     return trimmed;
   }
 
+  // Reine E-Mail-Adresse als Link: ohne mailto: wäre sie ein relativer Pfad und führte auf eine
+  // Fehlerseite (live bei einer Veranstaltung passiert: „info@headbang-handwerk.de“).
+  if (/^[^\s@/:]+@[^\s@/:]+\.[a-z]{2,}$/i.test(trimmed)) {
+    return `mailto:${trimmed}`;
+  }
+
   if (trimmed.startsWith('//')) {
     return `https:${trimmed}`;
   }

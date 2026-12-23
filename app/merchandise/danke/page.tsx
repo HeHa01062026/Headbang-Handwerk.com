@@ -24,8 +24,10 @@ export default async function MerchandiseDankePage({
     <>
       <MerchandiseCheckoutSuccessReset />
       <SiteNavigation links={cms.site.navigationLinks} ctaLabel={cms.site.navigationCtaLabel} ctaHref={cms.site.navigationCtaHref} />
-      <main className="min-h-screen bg-[#0a0a0a] pt-24 pb-20 flex items-center justify-center">
-        <div className="content-flow body-copy text-center max-w-lg mx-auto px-4">
+      <main className="min-h-screen bg-transparent pt-6 pb-14 lg:pt-8">
+        {/* Oben in der Seitenspalte wie alle anderen Seiten – nicht in einer schmalen, vertikal zentrierten Spalte. */}
+        <div className="site-shell page-column">
+        <div className="page-intro">
           <div className="text-6xl">🛒</div>
           <h1 className="page-title">
             Danke für deine <span>Bestellung!</span>
@@ -33,13 +35,14 @@ export default async function MerchandiseDankePage({
           <p className="body-copy-lg">
             Deine Zahlung ist erfolgreich eingegangen. Wir bearbeiten deine Bestellung schnellstmöglich und senden dir die Rechnung anschließend separat per E-Mail zu.
           </p>
-          <p className="body-copy rounded-[1.2rem] border border-[color:var(--color-border)]/80 bg-black/20 px-5 py-4 text-sm">
+          <p className="body-copy rounded-[1.2rem] border border-[color:var(--color-border)]/80 bg-black/20 px-5 py-4">
             {MERCHANDISE_SUPPORT_TEXT}
           </p>
-          <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <Button href="/merchandise" size="lg">Zurück zum Shop</Button>
-            <Button href="/kontakt" size="lg" variant="secondary">Kontakt aufnehmen</Button>
+          <div className="flex flex-col justify-center gap-3 sm:flex-row">
+            <Button href="/merchandise">Zurück zum Shop</Button>
+            <Button href="/kontakt" variant="secondary">Kontakt aufnehmen</Button>
           </div>
+        </div>
         </div>
       </main>
       <Footer content={cms.site.footer} isAdmin={isAdmin} liveEditor={cms.site.liveEditor} contactEmail={cms.site.contact.email} sponsorGroups={groupPartners(cms.site.partners, cms.site.sponsorPackages).footerSponsorGroups} />

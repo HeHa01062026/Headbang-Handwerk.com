@@ -8,6 +8,26 @@ import { getCmsContent } from '@/lib/cms/storage';
 
 export const metadata: Metadata = { title: 'AGB – Headbang Handwerk' };
 
+// Standardtexte der vier Abschnitte. Sie gelten nur, solange im CMS nichts gespeichert ist.
+const TERMS_SECTIONS = [
+  {
+    title: '§ 1 Geltungsbereich',
+    text: 'Diese Allgemeinen Geschäftsbedingungen gelten für alle Verträge, die über die Website headbang-handwerk.com abgeschlossen werden.',
+  },
+  {
+    title: '§ 2 Vertragsschluss',
+    text: 'Mit der Buchung eines Sponsoring-Pakets oder einer Bannerfläche kommt ein verbindlicher Vertrag zwischen dem Kunden und Headbang Handwerk zustande.',
+  },
+  {
+    title: '§ 3 Zahlung',
+    text: 'Die Zahlung erfolgt per Stripe (Kreditkarte, SEPA). Die Zahlungsabwicklung unterliegt den AGB von Stripe Inc.',
+  },
+  {
+    title: '§ 4 Spendenquittung und Zahlungsbestätigung',
+    text: 'Headbang Handwerk ist als gemeinnütziger Verein anerkannt. Für Spenden stellt der Verein auf Wunsch eine Zuwendungsbestätigung (Spendenquittung) aus. Zahlungen für Sponsoring und Merchandise sind keine Spenden, weil ihnen eine Gegenleistung gegenübersteht; dafür gibt es auf Wunsch eine Zahlungsbestätigung.',
+  },
+];
+
 export default async function AGBPage({
   searchParams,
 }: {
@@ -20,24 +40,30 @@ export default async function AGBPage({
   const liveEditor = cms.site.liveEditor;
 
   return (
-    <EditablePageShell cms={cms} isAdmin={isAdmin} mainClassName="min-h-screen bg-transparent pt-28 pb-24">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6">
-          <LiveResizableBox boxKey="terms.title.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'terms.title.box')} isAdmin={isAdmin} className="mb-10 text-center">
-            <LiveEditableText as="h1" className="page-title" editorKey="terms.title" initialHtml={resolveLiveHtml(liveEditor, 'terms.title', 'Allgemeine Geschäftsbedingungen')} isAdmin={isAdmin} title="AGB Titel" />
+    <EditablePageShell cms={cms} isAdmin={isAdmin} mainClassName="min-h-screen bg-transparent pt-6 pb-14 lg:pt-8">
+        <div className="page-column page-stack">
+          <LiveResizableBox boxKey="terms.title.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'terms.title.box')} isAdmin={isAdmin} className="page-intro">
+            <LiveEditableText as="h1" className="page-title" editorKey="terms.title" initialHtml={resolveLiveHtml(liveEditor, 'terms.title', 'Allgemeine Geschäfts\u00ADbedingungen')} isAdmin={isAdmin} title="AGB Titel" />
           </LiveResizableBox>
-          <div className="legal-copy content-flow body-copy">
-            <LiveResizableBox boxKey="terms.section.0.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'terms.section.0.box')} isAdmin={isAdmin} className="content-flow">
-              <LiveEditableText as="div" className="content-flow" editorKey="terms.section.0.content" initialHtml={resolveLiveRichHtml(liveEditor, 'terms.section.0.content', `${textParagraphHtml('§ 1 Geltungsbereich', 'mb-3 text-xl font-bold text-white')}${textParagraphHtml('Diese Allgemeinen Geschäftsbedingungen gelten für alle Verträge, die über die Website headbang-handwerk.com abgeschlossen werden.', 'text-sm leading-relaxed')}`)} isAdmin={isAdmin} title="AGB Abschnitt 1" />
-            </LiveResizableBox>
-            <LiveResizableBox boxKey="terms.section.1.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'terms.section.1.box')} isAdmin={isAdmin} className="content-flow">
-              <LiveEditableText as="div" className="content-flow" editorKey="terms.section.1.content" initialHtml={resolveLiveRichHtml(liveEditor, 'terms.section.1.content', `${textParagraphHtml('§ 2 Vertragsschluss', 'mb-3 text-xl font-bold text-white')}${textParagraphHtml('Mit der Buchung eines Sponsoring-Pakets oder einer Bannerfläche kommt ein verbindlicher Vertrag zwischen dem Kunden und Headbang Handwerk zustande.', 'text-sm leading-relaxed')}`)} isAdmin={isAdmin} title="AGB Abschnitt 2" />
-            </LiveResizableBox>
-            <LiveResizableBox boxKey="terms.section.2.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'terms.section.2.box')} isAdmin={isAdmin} className="content-flow">
-              <LiveEditableText as="div" className="content-flow" editorKey="terms.section.2.content" initialHtml={resolveLiveRichHtml(liveEditor, 'terms.section.2.content', `${textParagraphHtml('§ 3 Zahlung', 'mb-3 text-xl font-bold text-white')}${textParagraphHtml('Die Zahlung erfolgt per Stripe (Kreditkarte, SEPA). Die Zahlungsabwicklung unterliegt den AGB von Stripe Inc.', 'text-sm leading-relaxed')}`)} isAdmin={isAdmin} title="AGB Abschnitt 3" />
-            </LiveResizableBox>
-            <LiveResizableBox boxKey="terms.section.3.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'terms.section.3.box')} isAdmin={isAdmin} className="content-flow">
-              <LiveEditableText as="div" className="content-flow" editorKey="terms.section.3.content" initialHtml={resolveLiveRichHtml(liveEditor, 'terms.section.3.content', `${textParagraphHtml('§ 4 Zahlungsbestätigung', 'mb-3 text-xl font-bold text-white')}${textParagraphHtml('Headbang Handwerk ist als gemeinnütziger Verein anerkannt. Zahlungen für Sponsoring und Merchandise sind jedoch keine Spenden, weil ihnen eine Gegenleistung gegenübersteht. Dafür werden keine Zuwendungsbestätigungen (Spendenquittungen) ausgestellt. Auf Wunsch wird eine Zahlungsbestätigung ausgestellt.', 'text-sm leading-relaxed')}`)} isAdmin={isAdmin} title="AGB Abschnitt 4" />
-            </LiveResizableBox>
+          <div className="legal-copy body-copy">
+            {TERMS_SECTIONS.map((section, index) => {
+              const html = resolveLiveRichHtml(
+                liveEditor,
+                `terms.section.${index}.content`,
+                `${textParagraphHtml(section.title, 'text-xl font-bold text-white')}${textParagraphHtml(section.text, '')}`,
+              );
+
+              // Im CMS geleerte Abschnitte sehen nur Admins (als Platzhalter zum Befüllen).
+              if (!html && !isAdmin) {
+                return null;
+              }
+
+              return (
+                <LiveResizableBox key={index} boxKey={`terms.section.${index}.box`} initialStyle={resolveLiveBoxStyle(liveEditor, `terms.section.${index}.box`)} isAdmin={isAdmin} className="content-flow">
+                  <LiveEditableText as="div" className="content-flow" editorKey={`terms.section.${index}.content`} initialHtml={html} isAdmin={isAdmin} allowLists title={`AGB Abschnitt ${index + 1}`} />
+                </LiveResizableBox>
+              );
+            })}
           </div>
         </div>
     </EditablePageShell>

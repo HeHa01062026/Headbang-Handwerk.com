@@ -76,7 +76,7 @@ function assertCheckoutError(condition: unknown, code: string, message: string):
 }
 
 function normalizeCheckoutSettings(settings: ZollhausShopSettings | null, now: string) {
-  assertCheckoutError(settings, 'checkout_unavailable', 'Der Zollhaus-Shop ist derzeit nicht fuer Bestellungen eingerichtet.');
+  assertCheckoutError(settings, 'checkout_unavailable', 'Der Zollhaus-Shop ist derzeit nicht für Bestellungen eingerichtet.');
 
   return normalizeZollhausShopSettings(settings, { existing: settings, now });
 }
@@ -112,7 +112,7 @@ function normalizeOrderCustomerForCheckout(customer: ZollhausOrderCustomer) {
 
 function normalizeCartItems(items: ZollhausCheckoutCartItemInput[]) {
   assertCheckoutError(Array.isArray(items) && items.length > 0, 'empty_cart', 'Der Warenkorb ist leer.');
-  assertCheckoutError(items.length <= ZOLLHAUS_CHECKOUT_MAX_CART_ITEMS, 'cart_too_large', 'Der Warenkorb ist zu gross.');
+  assertCheckoutError(items.length <= ZOLLHAUS_CHECKOUT_MAX_CART_ITEMS, 'cart_too_large', 'Der Warenkorb ist zu groß.');
 
   const merged = new Map<string, number>();
 
@@ -120,16 +120,16 @@ function normalizeCartItems(items: ZollhausCheckoutCartItemInput[]) {
     const productId = String(entry?.productId || '').trim();
     const quantity = Number(entry?.quantity);
 
-    assertCheckoutError(/^[A-Za-z0-9_-]{1,120}$/.test(productId), 'invalid_cart', 'Der Warenkorb enthaelt ungueltige Artikel.');
-    assertCheckoutError(Number.isInteger(quantity) && quantity > 0, 'invalid_quantity', 'Mindestens eine Artikelmenge ist ungueltig.');
-    assertCheckoutError(quantity <= ZOLLHAUS_CHECKOUT_MAX_QUANTITY_PER_ITEM, 'invalid_quantity', 'Mindestens eine Artikelmenge ist zu gross.');
+    assertCheckoutError(/^[A-Za-z0-9_-]{1,120}$/.test(productId), 'invalid_cart', 'Der Warenkorb enthält ungültige Artikel.');
+    assertCheckoutError(Number.isInteger(quantity) && quantity > 0, 'invalid_quantity', 'Mindestens eine Artikelmenge ist ungültig.');
+    assertCheckoutError(quantity <= ZOLLHAUS_CHECKOUT_MAX_QUANTITY_PER_ITEM, 'invalid_quantity', 'Mindestens eine Artikelmenge ist zu groß.');
 
     merged.set(productId, (merged.get(productId) || 0) + quantity);
   }
 
   const normalized = [...merged.entries()].map(([productId, quantity]) => ({ productId, quantity }));
   const totalQuantity = normalized.reduce((sum, entry) => sum + entry.quantity, 0);
-  assertCheckoutError(totalQuantity <= ZOLLHAUS_CHECKOUT_MAX_TOTAL_QUANTITY, 'cart_too_large', 'Der Warenkorb ist zu gross.');
+  assertCheckoutError(totalQuantity <= ZOLLHAUS_CHECKOUT_MAX_TOTAL_QUANTITY, 'cart_too_large', 'Der Warenkorb ist zu groß.');
 
   return normalized.sort((left, right) => left.productId.localeCompare(right.productId));
 }
@@ -179,7 +179,7 @@ export async function submitZollhausCheckout(
   const normalizedItems = normalizeCartItems(submission.items);
   const idempotencyKey = String(submission.idempotencyKey || '').trim();
 
-  assertCheckoutError(idempotencyKey.length >= 8 && idempotencyKey.length <= 200, 'invalid_request', 'Die Bestellung konnte nicht bestaetigt werden.');
+  assertCheckoutError(idempotencyKey.length >= 8 && idempotencyKey.length <= 200, 'invalid_request', 'Die Bestellung konnte nicht bestätigt werden.');
 
   const requestHash = createZollhausOrderRequestHash({
     idempotencyKey,
@@ -214,10 +214,10 @@ export async function submitZollhausCheckout(
     const orderItems = normalizedItems.map((entry) => {
       const product = products.get(entry.productId) || null;
 
-      assertCheckoutError(product, 'product_missing', 'Mindestens ein Artikel ist nicht mehr verfuegbar.');
-      assertCheckoutError(product.status === 'active', 'product_archived', 'Mindestens ein Artikel ist nicht mehr verfuegbar.');
+      assertCheckoutError(product, 'product_missing', 'Mindestens ein Artikel ist nicht mehr verfügbar.');
+      assertCheckoutError(product.status === 'active', 'product_archived', 'Mindestens ein Artikel ist nicht mehr verfügbar.');
       assertCheckoutError(product.stockQuantity > 0, 'product_sold_out', 'Mindestens ein Artikel ist inzwischen ausverkauft.');
-      assertCheckoutError(entry.quantity <= product.stockQuantity, 'insufficient_stock', 'Die gewuenschte Menge ist nicht mehr vollstaendig verfuegbar.');
+      assertCheckoutError(entry.quantity <= product.stockQuantity, 'insufficient_stock', 'Die gewünschte Menge ist nicht mehr vollständig verfügbar.');
 
       return {
         product,

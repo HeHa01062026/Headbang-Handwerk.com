@@ -23,7 +23,7 @@ export default async function CheckoutPage({
         ctaLabel={cms.site.navigationCtaLabel}
         ctaHref={cms.site.navigationCtaHref}
       />
-      <Suspense fallback={<div className="body-copy min-h-screen bg-[#0a0a0a] pt-24 flex items-center justify-center">Laden...</div>}>
+      <Suspense fallback={<div className="body-copy min-h-screen bg-transparent pt-6 flex items-center justify-center">Laden...</div>}>
         <CheckoutClient sponsorPackages={cms.site.sponsorPackages} />
       </Suspense>
       <Footer content={cms.site.footer} isAdmin={isAdmin} liveEditor={cms.site.liveEditor} contactEmail={cms.site.contact.email} sponsorGroups={groupPartners(cms.site.partners, cms.site.sponsorPackages).footerSponsorGroups} />

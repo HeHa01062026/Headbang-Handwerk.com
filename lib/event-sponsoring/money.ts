@@ -16,7 +16,7 @@ export function parseEuroAmountToCents(
   const canonical = normalized.replace(',', '.');
 
   if (!/^\d+(?:\.\d{1,2})?$/.test(canonical)) {
-    throw new Error(`${label} muss ein gueltiger Eurobetrag mit hoechstens zwei Nachkommastellen sein.`);
+    throw new Error(`${label} muss ein gültiger Eurobetrag mit höchstens zwei Nachkommastellen sein.`);
   }
 
   const [wholePart, decimalPart = ''] = canonical.split('.');
@@ -27,7 +27,7 @@ export function parseEuroAmountToCents(
   }
 
   if (!options?.allowZero && cents === 0) {
-    throw new Error(`${label} muss groesser als 0 sein.`);
+    throw new Error(`${label} muss größer als 0 sein.`);
   }
 
   return cents;

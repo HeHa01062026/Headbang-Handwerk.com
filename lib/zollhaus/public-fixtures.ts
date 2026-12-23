@@ -6,7 +6,7 @@ export function getLocalZollhausFixtureProducts() {
       id: 'local-zollhaus-screenprint',
       name: 'Zollhaus Screenprint Poster',
       description:
-        'Limitierter Kunstdruck fuer besondere Ecken im Zollhaus. Der kräftige Print setzt einen klaren Akzent und bringt die offene Atmosphäre des Hauses in jedes Zimmer.',
+        'Limitierter Kunstdruck für besondere Ecken im Zollhaus. Der kräftige Print setzt einen klaren Akzent und bringt die offene Atmosphäre des Hauses in jedes Zimmer.',
       priceCents: 2800,
       stockQuantity: 14,
       status: 'active',
@@ -37,7 +37,7 @@ export function getLocalZollhausFixtureProducts() {
       id: 'local-zollhaus-mug',
       name: 'Zollhaus Becher',
       description:
-        'Keramikbecher fuer den ersten Kaffee, den langen Probentag oder eine ruhige Pause zwischendurch. Ein kleiner Zollhaus-Moment fuer jeden Tag.',
+        'Keramikbecher für den ersten Kaffee, den langen Probentag oder eine ruhige Pause zwischendurch. Ein kleiner Zollhaus-Moment für jeden Tag.',
       priceCents: 1600,
       stockQuantity: 0,
       status: 'active',

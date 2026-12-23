@@ -54,8 +54,8 @@ export default async function GalleryPage({
                     : null;
 
   return (
-    <EditablePageShell cms={cms} isAdmin={isAdmin} mainClassName="min-h-screen bg-transparent pt-28 pb-24">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <EditablePageShell cms={cms} isAdmin={isAdmin} mainClassName="min-h-screen bg-transparent pt-6 pb-14 lg:pt-8">
+      <div className="page-column">
         {isAdmin ? (
           <section className="mb-10 rounded-[1.8rem] border border-[color:var(--color-border)]/70 bg-[linear-gradient(180deg,rgba(22,14,10,0.88)_0%,rgba(10,7,5,0.82)_100%)] p-6 shadow-[0_18px_40px_rgba(0,0,0,0.22)]">
             <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
@@ -140,22 +140,24 @@ export default async function GalleryPage({
           </section>
         ) : null}
 
-        <section className="section-shell content-box text-center sm:p-10 lg:p-12">
-          <LiveResizableBox boxKey="gallery.intro.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'gallery.intro.box')} isAdmin={isAdmin} className="copy-center content-flow mx-auto max-w-5xl">
-            <p className="body-copy text-sm font-semibold uppercase tracking-[0.28em]">
-              <LiveEditableText as="span" className="inline" editorKey="gallery.eyebrow" initialHtml={resolveLiveHtml(liveEditor, 'gallery.eyebrow', gallery.eyebrow)} isAdmin={isAdmin} title="Gallerie Eyebrow" />
+        {/* Titel frei über der Seite, die Ordner direkt in der Seitenspalte (wie Partner, Sponsoren, Shop) –
+            nicht mehr alles zusammen in einer zusätzlichen Box. */}
+        <section className="page-stack text-center">
+          <LiveResizableBox boxKey="gallery.intro.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'gallery.intro.box')} isAdmin={isAdmin} className="page-intro">
+            <p className="eyebrow">
+              <LiveEditableText as="span" className="inline" editorKey="gallery.eyebrow" initialHtml={resolveLiveHtml(liveEditor, 'gallery.eyebrow', gallery.eyebrow)} isAdmin={isAdmin} title="Galerie Eyebrow" />
             </p>
-            <h1 className="page-title mt-5">
+            <h1 className="page-title">
               <LiveEditableText as="span" className="inline" editorKey="gallery.title" initialHtml={resolveLiveHtml(liveEditor, 'gallery.title', gallery.title)} isAdmin={isAdmin} title="Galerie Titel" />
             </h1>
-            <LiveEditableText as="p" className="body-copy-lg mx-auto mt-6 max-w-3xl" editorKey="gallery.lead" initialHtml={resolveLiveHtml(liveEditor, 'gallery.lead', gallery.lead)} isAdmin={isAdmin} title="Galerie Einleitung" />
+            <LiveEditableText as="div" className="body-copy-lg" editorKey="gallery.lead" initialHtml={resolveLiveHtml(liveEditor, 'gallery.lead', gallery.lead)} isAdmin={isAdmin} title="Galerie Einleitung" />
           </LiveResizableBox>
-          <div className="mt-12">
+          <div>
             {gallery.folders.length ? (
               <GalleryViewer folders={gallery.folders} isAdmin={isAdmin} initialFolderId={initialFolderId} />
             ) : (
               <div className="rounded-[1.4rem] border border-dashed border-[color:var(--color-border)] bg-black/15 px-6 py-10 text-left sm:text-center">
-                <p className="body-copy text-sm">Noch keine Galerie-Ordner vorhanden. {isAdmin ? 'Lege oben den ersten Ordner an und lade anschließend Bilder hoch.' : 'Schau bald wieder vorbei.'}</p>
+                <p className="body-copy">Noch keine Galerie-Ordner vorhanden. {isAdmin ? 'Lege oben den ersten Ordner an und lade anschließend Bilder hoch.' : 'Schau bald wieder vorbei.'}</p>
               </div>
             )}
           </div>

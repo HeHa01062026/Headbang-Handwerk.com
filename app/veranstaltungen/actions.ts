@@ -12,6 +12,7 @@ import {
 import { hasFirebaseConfig, isFirebaseAuthError, isInvalidFirebaseConfigError } from '@/lib/cms/firebase';
 import { getCmsContent, saveCmsContent } from '@/lib/cms/storage';
 import {
+  formatEventDateRange,
   normalizeEventDetailViewMode,
   normalizeStructuredEventDate,
   normalizeEventStatus,
@@ -44,19 +45,19 @@ function redirectWithAdminError(message: string): never {
 
 function redirectForUploadError(error: unknown): never {
   if (isInvalidFirebaseConfigError(error)) {
-    redirectWithAdminError('Firebase ist fuer Bild-Uploads ungueltig konfiguriert. Bitte besonders FIREBASE_PRIVATE_KEY und FIREBASE_STORAGE_BUCKET pruefen.');
+    redirectWithAdminError('Firebase ist für Bild-Uploads ungültig konfiguriert. Bitte besonders FIREBASE_PRIVATE_KEY und FIREBASE_STORAGE_BUCKET prüfen.');
   }
 
   if (isFirebaseStorageBucketNotFoundError(error)) {
-    redirectWithAdminError('Der Firebase-Storage-Bucket fuer Veranstaltungsbilder wurde nicht gefunden.');
+    redirectWithAdminError('Der Firebase-Storage-Bucket für Veranstaltungsbilder wurde nicht gefunden.');
   }
 
   if (isFirebaseStoragePermissionError(error)) {
-    redirectWithAdminError('Dem Firebase-Service-Account fehlen Schreibrechte fuer Veranstaltungsbilder.');
+    redirectWithAdminError('Dem Firebase-Service-Account fehlen Schreibrechte für Veranstaltungsbilder.');
   }
 
   if (isFirebaseStorageUploadError(error) || isFirebaseAuthError(error)) {
-    redirectWithAdminError('Das Veranstaltungsbild konnte nicht hochgeladen werden. Bitte Firebase Storage pruefen.');
+    redirectWithAdminError('Das Veranstaltungsbild konnte nicht hochgeladen werden. Bitte Firebase Storage prüfen.');
   }
 
   throw error;
@@ -110,7 +111,7 @@ async function applyEventImageFromFormData(formData: FormData, event: Event, exi
   }
 
   if (!hasFirebaseConfig()) {
-    redirectWithAdminError('Fuer Veranstaltungsbilder fehlt aktuell die Firebase-Konfiguration.');
+    redirectWithAdminError('Für Veranstaltungsbilder fehlt aktuell die Firebase-Konfiguration.');
   }
 
   try {
@@ -126,9 +127,13 @@ async function applyEventImageFromFormData(formData: FormData, event: Event, exi
 
 function parseEventFromFormData(formData: FormData, existingId?: string, existingEvent?: Event): Event {
   const title = sanitizeText(formData.get('title'));
-  const date = sanitizeText(formData.get('date'));
   const startDate = sanitizeText(formData.get('startDate'));
   const endDate = sanitizeText(formData.get('endDate'));
+  // Das Freitext-Datum hat kein Formularfeld mehr, angezeigt wird das strukturierte Datum. Das Feld
+  // wird als formatierter Spiegel mitgeführt; ohne gültiges Startdatum bleibt der alte Wert als Rückfall.
+  const date = formData.has('date')
+    ? sanitizeText(formData.get('date'))
+    : formatEventDateRange(normalizeStructuredEventDate(startDate), normalizeStructuredEventDate(endDate)) || existingEvent?.date || '';
   const location = sanitizeText(formData.get('location'));
   const festivalName = sanitizeText(formData.get('festivalName'));
   const description = sanitizeText(formData.get('description'));
@@ -202,8 +207,8 @@ export async function addEventAction(formData: FormData) {
   const current = await getCmsContent();
   let nextEvent = parseEventFromFormData(formData);
 
-  if (!nextEvent.title || !nextEvent.date || !nextEvent.location) {
-    redirectWithAdminError('Bitte Titel, Datumsanzeige und Ort der Veranstaltung ausfuellen.');
+  if (!nextEvent.title || !nextEvent.location) {
+    redirectWithAdminError('Bitte Titel und Ort der Veranstaltung ausfüllen.');
   }
 
   const dateValidationError = validateStructuredEventDates(

@@ -11,7 +11,7 @@ const submission = {
   company: 'Mustermann GmbH',
   email: 'visitor@example.com',
   subject: 'Kontakt Test',
-  interests: ['Sponsoring Bronze', 'Sponsoring Gold'],
+  interests: ['Sponsoring', 'Mitgliedschaft'],
   message: 'Testnachricht.\nZweite Zeile.',
 };
 
@@ -29,7 +29,7 @@ test('Kontaktvalidierung normalisiert alle Felder und erlaubt optionale Angaben'
     ...submission, company: '', interests: [],
   });
   assert.deepEqual(validateContactSubmission({ ...submission, interests: contactInterestOptions })?.interests, contactInterestOptions);
-  assert.deepEqual(validateContactSubmission({ ...submission, interests: ['Sponsoring Gold', 'Sponsoring Gold'] })?.interests, ['Sponsoring Gold']);
+  assert.deepEqual(validateContactSubmission({ ...submission, interests: ['Mitgliedschaft', 'Mitgliedschaft'] })?.interests, ['Mitgliedschaft']);
   assert.ok(validateContactSubmission({ ...submission, message: 'x'.repeat(contactFieldLimits.message) }));
 });
 
@@ -50,7 +50,7 @@ test('Kontaktvalidierung lehnt falsche Typen, leere Werte, Überlängen und Head
   for (const email of ['invalid', 'a@b', 'a@b.com,other@example.com', 'Visitor <a@b.com>']) {
     assert.equal(validateContactSubmission({ ...submission, email }), null, email);
   }
-  for (const interests of ['Sponsoring Gold', {}, [null], ['unknown'], Array(7).fill('Sponsoring Gold')]) {
+  for (const interests of ['Mitgliedschaft', {}, [null], ['unknown'], Array(7).fill('Mitgliedschaft')]) {
     assert.equal(validateContactSubmission({ ...submission, interests }), null);
   }
   assert.equal(validateContactSubmission({ ...submission, message: 'text\u0000text' }), null);
@@ -198,7 +198,7 @@ test('Kontakt-Endpunkt verwendet SMTP und bestätigt nur die tatsächliche Annah
     assert.match(mail.content, /Subject: Kontaktanfrage: Kontakt Test/);
     for (const text of [
       'Name: Max Mustermann', 'Unternehmen: Mustermann GmbH', 'E-Mail: visitor@example.com',
-      'Betreff: Kontakt Test', 'Interessen: Sponsoring Bronze, Sponsoring Gold',
+      'Betreff: Kontakt Test', 'Interessen: Sponsoring, Mitgliedschaft',
       'Testnachricht.\r\nZweite Zeile.',
     ]) assert.ok(mail.content.includes(text), text);
     assert.doesNotMatch(mail.content, /attacker@example/);

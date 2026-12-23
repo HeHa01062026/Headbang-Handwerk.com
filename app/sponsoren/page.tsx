@@ -29,8 +29,8 @@ export default async function SponsorenPage({
   const liveEditor = cms.site.liveEditor;
 
   return (
-    <EditablePageShell cms={cms} isAdmin={isAdmin} mainClassName="min-h-screen bg-transparent pt-28 pb-24">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <EditablePageShell cms={cms} isAdmin={isAdmin} mainClassName="min-h-screen bg-transparent pt-6 pb-14 lg:pt-8">
+        <div className="page-column">
           {isAdmin ? (
             <section className="mb-10 rounded-[1.8rem] border border-[color:var(--color-border)]/70 bg-[linear-gradient(180deg,rgba(22,14,10,0.88)_0%,rgba(10,7,5,0.82)_100%)] p-6 shadow-[0_18px_40px_rgba(0,0,0,0.22)]">
               <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
@@ -97,45 +97,47 @@ export default async function SponsorenPage({
             </section>
           ) : null}
 
-          <LiveResizableBox boxKey="sponsors.intro.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'sponsors.intro.box')} isAdmin={isAdmin} className="content-flow text-center mb-14 max-w-3xl mx-auto">
-            <h1 className="page-title">
-              <LiveEditableText as="span" className="inline" editorKey="sponsors.title" initialHtml={resolveLiveHtml(liveEditor, 'sponsors.title', sponsors.title)} isAdmin={isAdmin} title="Sponsoren Titel" />{' '}
-              <LiveEditableText as="span" className="inline" editorKey="sponsors.accentWord" initialHtml={resolveLiveHtml(liveEditor, 'sponsors.accentWord', sponsors.accentWord)} isAdmin={isAdmin} title="Sponsoren Hervorhebung" />
-            </h1>
-            <LiveEditableText as="p" className="body-copy-lg" editorKey="sponsors.lead" initialHtml={resolveLiveHtml(liveEditor, 'sponsors.lead', sponsors.lead)} isAdmin={isAdmin} title="Sponsoren Einleitung" />
-          </LiveResizableBox>
-
-          <LiveResizableBox boxKey="sponsors.benefits.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'sponsors.benefits.box')} isAdmin={isAdmin} applySavedHeight={false} className="section-shell content-box mb-14 text-center">
-            <LiveEditableText as="h2" className="section-title mb-6 text-[1.8rem]" editorKey="sponsors.benefitsTitle" initialHtml={resolveLiveHtml(liveEditor, 'sponsors.benefitsTitle', sponsors.benefitsTitle)} isAdmin={isAdmin} title="Sponsoren Vorteile Titel" />
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {sponsors.benefits.map((b, index) => (
-                <LiveResizableBox key={b} boxKey={`sponsors.benefits.${index}.box`} initialStyle={resolveLiveBoxStyle(liveEditor, `sponsors.benefits.${index}.box`)} isAdmin={isAdmin} className="flex items-start justify-center gap-3 text-center">
-                  <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-[color:var(--color-accent)]" />
-                  <LiveEditableText as="span" className="body-copy text-sm" editorKey={`sponsors.benefits.${index}`} initialHtml={resolveLiveHtml(liveEditor, `sponsors.benefits.${index}`, b)} isAdmin={isAdmin} title={`Sponsoren Vorteil ${index + 1}`} />
-                </LiveResizableBox>
-              ))}
-            </div>
-          </LiveResizableBox>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 mb-14">
-            {sponsorPackages.map((pkg, index) => (
-              <LiveResizableBox key={pkg.id} boxKey={`sponsors.packages.${index}.box`} initialStyle={resolveLiveBoxStyle(liveEditor, `sponsors.packages.${index}.box`)} isAdmin={isAdmin} className="h-full">
-                <SponsorPackageCard pkg={pkg} />
-              </LiveResizableBox>
-            ))}
-          </div>
-
-          <LiveResizableBox boxKey="sponsors.custom.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'sponsors.custom.box')} isAdmin={isAdmin} className="section-shell content-box text-center">
-            <LiveEditableText as="h3" className="section-title text-[1.8rem]" editorKey="sponsors.customPackageTitle" initialHtml={resolveLiveHtml(liveEditor, 'sponsors.customPackageTitle', sponsors.customPackageTitle)} isAdmin={isAdmin} title="Sponsoren Individuelles Paket Titel" />
-            <LiveResizableBox boxKey="sponsors.custom.text.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'sponsors.custom.text.box')} isAdmin={isAdmin} className="mx-auto mt-6 max-w-lg">
-              <LiveEditableText as="div" className="body-copy text-center text-sm [&_*]:mx-auto [&_*]:w-full [&_*]:text-center" editorKey="sponsors.customPackageText" initialHtml={resolveLiveHtml(liveEditor, 'sponsors.customPackageText', sponsors.customPackageText)} isAdmin={isAdmin} title="Sponsoren Individuelles Paket Text" normalizeTypography />
+          <div className="page-stack">
+            <LiveResizableBox boxKey="sponsors.intro.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'sponsors.intro.box')} isAdmin={isAdmin} className="page-intro">
+              <h1 className="page-title">
+                <LiveEditableText as="span" className="inline" editorKey="sponsors.title" initialHtml={resolveLiveHtml(liveEditor, 'sponsors.title', sponsors.title)} isAdmin={isAdmin} title="Sponsoren Titel" />{' '}
+                <LiveEditableText as="span" className="inline" editorKey="sponsors.accentWord" initialHtml={resolveLiveHtml(liveEditor, 'sponsors.accentWord', sponsors.accentWord)} isAdmin={isAdmin} title="Sponsoren Hervorhebung" />
+              </h1>
+              {/* div statt p: Der Text enthält eigene Absätze, in einem <p> wäre das ungültiges HTML. */}
+              <LiveEditableText as="div" className="body-copy-lg" editorKey="sponsors.lead" initialHtml={resolveLiveHtml(liveEditor, 'sponsors.lead', sponsors.lead)} isAdmin={isAdmin} title="Sponsoren Einleitung" />
             </LiveResizableBox>
-            <div className="mt-6">
-            <Button href={sponsors.customPackageCtaHref} size="md">
-              <LiveEditableText as="span" className="inline" editorKey="sponsors.customPackageCtaLabel" initialHtml={resolveLiveHtml(liveEditor, 'sponsors.customPackageCtaLabel', sponsors.customPackageCtaLabel)} isAdmin={isAdmin} title="Sponsoren Individuelles Paket CTA" />
-            </Button>
+
+            {/* Ohne gepflegte Vorteile entfällt der ganze Kasten – sonst stünde nur die Überschrift in einer leeren Box. */}
+            {sponsors.benefits.length ? (
+              <LiveResizableBox boxKey="sponsors.benefits.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'sponsors.benefits.box')} isAdmin={isAdmin} className="section-shell content-box text-center">
+                <LiveEditableText as="h2" className="section-title mb-6" editorKey="sponsors.benefitsTitle" initialHtml={resolveLiveHtml(liveEditor, 'sponsors.benefitsTitle', sponsors.benefitsTitle)} isAdmin={isAdmin} title="Sponsoren Vorteile Titel" />
+                <ul className="grid grid-cols-1 gap-x-8 gap-y-3 text-left sm:grid-cols-2 lg:grid-cols-3">
+                  {sponsors.benefits.map((b, index) => (
+                    <li key={b} className="flex items-start gap-3">
+                      <Check className="mt-1.5 h-4 w-4 flex-shrink-0 text-[color:var(--color-accent)]" />
+                      <LiveEditableText as="span" className="body-copy" editorKey={`sponsors.benefits.${index}`} initialHtml={resolveLiveHtml(liveEditor, `sponsors.benefits.${index}`, b)} isAdmin={isAdmin} title={`Sponsoren Vorteil ${index + 1}`} />
+                    </li>
+                  ))}
+                </ul>
+              </LiveResizableBox>
+            ) : null}
+
+            {/* Die Karten stehen direkt im Grid (gleiche Höhe je Reihe). Früher gespeicherte Einzelmaße je
+                Karte haben sie verschoben und innen scrollen lassen. */}
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {sponsorPackages.map((pkg) => <SponsorPackageCard key={pkg.id} pkg={pkg} />)}
             </div>
-          </LiveResizableBox>
+
+            <LiveResizableBox boxKey="sponsors.custom.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'sponsors.custom.box')} isAdmin={isAdmin} className="section-shell content-box text-center">
+              <LiveEditableText as="h2" className="section-title" editorKey="sponsors.customPackageTitle" initialHtml={resolveLiveHtml(liveEditor, 'sponsors.customPackageTitle', sponsors.customPackageTitle)} isAdmin={isAdmin} title="Sponsoren Individuelles Paket Titel" />
+              <LiveEditableText as="div" className="body-copy mx-auto mt-4 max-w-xl" editorKey="sponsors.customPackageText" initialHtml={resolveLiveHtml(liveEditor, 'sponsors.customPackageText', sponsors.customPackageText)} isAdmin={isAdmin} title="Sponsoren Individuelles Paket Text" />
+              <div className="mt-6">
+                <Button href={sponsors.customPackageCtaHref}>
+                  <LiveEditableText as="span" className="inline" editorKey="sponsors.customPackageCtaLabel" initialHtml={resolveLiveHtml(liveEditor, 'sponsors.customPackageCtaLabel', sponsors.customPackageCtaLabel)} isAdmin={isAdmin} title="Sponsoren Individuelles Paket CTA" />
+                </Button>
+              </div>
+            </LiveResizableBox>
+          </div>
         </div>
     </EditablePageShell>
   );

@@ -129,7 +129,7 @@ function validateInternalLink(rawValue: string, fallback: string, label: string)
   const normalized = normalizeInternalHref(rawValue, '__invalid__');
 
   if (!rawValue.startsWith('/') || normalized === '__invalid__' || normalized !== rawValue) {
-    throw new Error(`${label} muss ein gueltiger interner Link beginnen mit / sein.`);
+    throw new Error(`${label} muss ein gültiger interner Link beginnen mit / sein.`);
   }
 
   return normalizeInternalHref(rawValue, fallback);
@@ -141,7 +141,7 @@ function validateOptionalPublishedAt(value: string) {
   }
 
   if (!isValidIsoDateString(value)) {
-    throw new Error('Das Veroeffentlichungsdatum muss im Format JJJJ-MM-TT vorliegen.');
+    throw new Error('Das Veröffentlichungsdatum muss im Format JJJJ-MM-TT vorliegen.');
   }
 
   return value;
@@ -155,7 +155,7 @@ function validateOptionalNewsLink(linkLabel: string, linkHref: string) {
   const normalized = resolveHomeNewsLinkHref(linkHref);
 
   if (!normalized) {
-    throw new Error('Der News-Link ist ungueltig. Erlaubt sind interne Links sowie https, mailto und tel.');
+    throw new Error('Der News-Link ist ungültig. Erlaubt sind interne Links sowie https, mailto und tel.');
   }
 
   return {
@@ -180,14 +180,14 @@ async function uploadImageOrFail(file: File, folder: string, fileName: string) {
   }
 
   if (!hasFirebaseConfig()) {
-    throw new Error('Firebase ist fuer Bild-Uploads noch nicht vollstaendig eingerichtet.');
+    throw new Error('Firebase ist für Bild-Uploads noch nicht vollständig eingerichtet.');
   }
 
   try {
     return await uploadCmsAsset(file, folder, fileName);
   } catch (error) {
     if (isInvalidFirebaseConfigError(error)) {
-      throw new Error('Firebase ist gesetzt, aber ungueltig formatiert.');
+      throw new Error('Firebase ist gesetzt, aber ungültig formatiert.');
     }
 
     if (isFirebaseStorageBucketNotFoundError(error)) {
@@ -240,7 +240,7 @@ export async function updateHomeHeroAction(formData: FormData) {
         ...current.site,
         home: {
           ...current.site.home,
-          heroTitle: requireText(formData, 'heroTitle', 'Die Hero-Ueberschrift'),
+          heroTitle: requireText(formData, 'heroTitle', 'Die Hero-Überschrift'),
           heroSubtitle: requireText(formData, 'heroSubtitle', 'Die Hero-Zusatzzeile'),
           heroDescription: getTextareaValue(formData, 'heroDescription'),
           heroPrimaryCtaLabel: requireText(formData, 'heroPrimaryCtaLabel', 'Der erste Hero-Button'),
@@ -273,7 +273,7 @@ export async function updateHomeEventsSectionAction(formData: FormData) {
         ...current.site,
         home: {
           ...current.site.home,
-          eventsSectionTitle: requireText(formData, 'eventsSectionTitle', 'Die Veranstaltungs-Ueberschrift'),
+          eventsSectionTitle: requireText(formData, 'eventsSectionTitle', 'Die Veranstaltungs-Überschrift'),
           eventsSectionIntro: getTextareaValue(formData, 'eventsSectionIntro'),
           eventsSectionCtaLabel: requireText(formData, 'eventsSectionCtaLabel', 'Die Veranstaltungs-Buttonbeschriftung'),
           eventsEmptyText: requireText(formData, 'eventsEmptyText', 'Der Hinweistext bei fehlenden Veranstaltungen'),
@@ -299,7 +299,7 @@ export async function updateHomeNewsSectionAction(formData: FormData) {
         ...current.site,
         home: {
           ...current.site.home,
-          newsSectionTitle: requireText(formData, 'newsSectionTitle', 'Die News-Ueberschrift'),
+          newsSectionTitle: requireText(formData, 'newsSectionTitle', 'Die News-Überschrift'),
           newsSectionIntro: getTextareaValue(formData, 'newsSectionIntro'),
           newsEmptyText: requireText(formData, 'newsEmptyText', 'Der Hinweistext bei fehlenden News'),
         },
@@ -440,7 +440,7 @@ export async function deleteHomeNewsAction(formData: FormData) {
 
     await saveAndRedirect(next, 'news-deleted');
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Der News-Eintrag konnte nicht geloescht werden.';
+    const message = error instanceof Error ? error.message : 'Der News-Eintrag konnte nicht gelöscht werden.';
     await redirectWithError(message);
   }
 }
@@ -481,7 +481,7 @@ export async function moveHomeNewsAction(formData: FormData) {
 
     await saveAndRedirect(next, 'news-sorted');
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Die News-Reihenfolge konnte nicht geaendert werden.';
+    const message = error instanceof Error ? error.message : 'Die News-Reihenfolge konnte nicht geändert werden.';
     await redirectWithError(message);
   }
 }
@@ -514,7 +514,7 @@ export async function updateHomeMembershipAction(formData: FormData) {
         ...current.site,
         home: {
           ...current.site.home,
-          membershipTitle: requireText(formData, 'membershipTitle', 'Die Mitglieder-Ueberschrift'),
+          membershipTitle: requireText(formData, 'membershipTitle', 'Die Mitglieder-Überschrift'),
           membershipBody: requireText(formData, 'membershipBody', 'Der Mitglieder-Text'),
           membershipCtaLabel: requireText(formData, 'membershipCtaLabel', 'Die Mitglieder-Buttonbeschriftung'),
           membershipCtaHref: validateInternalLink(getValue(formData, 'membershipCtaHref'), '/formular', 'Das Mitglieder-Button-Ziel'),

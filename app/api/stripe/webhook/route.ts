@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
           'Bestellte Artikel:',
           ...itemLines,
           '',
-          'Hinweis: Rechnung wird manuell ueber die Vereinssoftware erstellt und anschliessend per E-Mail an den Kunden versandt.',
+          'Hinweis: Rechnung wird manuell über die Vereinssoftware erstellt und anschließend per E-Mail an den Kunden versandt.',
         ].join('\n');
 
         await sendMail({
@@ -92,24 +92,24 @@ export async function POST(req: NextRequest) {
           const customerText = [
             `Hallo ${customerName || 'und vielen Dank'},`,
             '',
-            'wir bestaetigen den Eingang Ihrer Zahlung fuer Ihre Merchandise-Bestellung bei Headbang Handwerk.',
-            'Ihre Bestellung wird nun schnellstmoeglich bearbeitet.',
-            'Die Rechnung wird im naechsten Schritt manuell von uns erstellt und Ihnen per E-Mail zugesandt.',
+            'wir bestätigen den Eingang deiner Zahlung für deine Merchandise-Bestellung bei Headbang Handwerk.',
+            'Deine Bestellung wird nun schnellstmöglich bearbeitet.',
+            'Die Rechnung erstellen wir im nächsten Schritt von Hand und schicken sie dir per E-Mail.',
             '',
             `Gesamtbetrag: ${totalAmount}`,
             '',
             'Bestellte Artikel:',
             ...itemLines,
             '',
-            'Bei Rueckfragen antworten Sie bitte einfach auf diese E-Mail oder schreiben Sie uns an info@headbang-handwerk.de.',
+            'Bei Rückfragen antworte einfach auf diese E-Mail oder schreib uns an info@headbang-handwerk.de.',
             '',
-            'Viele Gruesse',
+            'Viele Grüße',
             'Headbang Handwerk e.V.',
           ].join('\n');
 
           await sendMail({
             to: customerEmail,
-            subject: 'Zahlung eingegangen - Ihre Bestellung bei Headbang Handwerk',
+            subject: 'Zahlung eingegangen – deine Bestellung bei Headbang Handwerk',
             text: customerText,
             html: customerText.replace(/\n/g, '<br />'),
           });

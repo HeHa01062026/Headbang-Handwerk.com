@@ -1,7 +1,7 @@
 import type { MerchandiseCartItem, MerchandiseCheckoutCustomer, MerchandiseProduct } from '@/lib/types';
 
 export const MERCHANDISE_SUPPORT_TEXT =
-  'Unsere Merchandise-Artikel werden zum Selbstkostenpreis zzgl. eines Vereinsanteils angeboten. Mit diesem Vereinsanteil unterstützen Sie die gemeinnützige Arbeit von Headbang Handwerk und helfen dabei, neue Projekte zur Nachwuchsgewinnung und Sichtbarkeit des Handwerks zu realisieren.';
+  'Unsere Merchandise-Artikel werden zum Selbstkostenpreis zzgl. eines Vereinsanteils angeboten. Mit diesem Vereinsanteil unterstützt du die gemeinnützige Arbeit von Headbang Handwerk und hilfst dabei, neue Projekte zur Nachwuchsgewinnung und Sichtbarkeit des Handwerks zu realisieren.';
 
 export const MERCHANDISE_CART_STORAGE_KEY = 'headbang-handwerk-merch-cart';
 
@@ -34,12 +34,12 @@ export function validateCheckoutCustomer(customer: MerchandiseCheckoutCustomer) 
     .map(([key]) => key);
 
   if (missingFields.length > 0) {
-    return { valid: false, message: 'Bitte füllen Sie alle Rechnungsdaten vollständig aus.' } as const;
+    return { valid: false, message: 'Bitte füll alle Rechnungsdaten vollständig aus.' } as const;
   }
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!emailRegex.test(trimmed.email)) {
-    return { valid: false, message: 'Bitte geben Sie eine gültige E-Mail-Adresse ein.' } as const;
+    return { valid: false, message: 'Bitte gib eine gültige E-Mail-Adresse ein.' } as const;
   }
 
   return { valid: true, customer: trimmed } as const;
@@ -66,4 +66,15 @@ export function parseCartMetadata(metadata: Record<string, string | undefined>) 
     size: sizes[index] && sizes[index] !== '-' ? sizes[index] : undefined,
     color: colors[index] && colors[index] !== '-' ? colors[index] : undefined,
   }));
+}
+
+/**
+ * Spaltenzahl des Produktrasters auf breiten Bildschirmen: 3 oder 4 – je nachdem, bei welcher Zahl in
+ * der letzten Reihe weniger Plätze leer bleiben (4 Artikel → 4 Spalten statt 3 + 1 einzelner Artikel).
+ * Bei Gleichstand 3, weil die Karten dann breiter sind.
+ */
+export function getShopGridColumns(productCount: number): 3 | 4 {
+  const emptySlots = (columns: number) => (columns - (productCount % columns)) % columns;
+
+  return emptySlots(4) < emptySlots(3) ? 4 : 3;
 }

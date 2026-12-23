@@ -44,7 +44,7 @@ function parseSlotsJson(value: string) {
   const parsed = JSON.parse(value);
 
   if (!Array.isArray(parsed)) {
-    throw new Error('Das Slot-Layout ist ungueltig.');
+    throw new Error('Das Slot-Layout ist ungültig.');
   }
 
   return parsed as Array<Record<string, unknown>>;
@@ -328,7 +328,7 @@ export async function retryEventSponsoringRequestEmailAction(formData: FormData)
     }
 
     if (existing.emailDelivery.state !== 'failed') {
-      throw new Error('Der interne Mailversand kann nur nach einem fehlgeschlagenen Versand erneut angestossen werden.');
+      throw new Error('Der interne Mailversand kann nur nach einem fehlgeschlagenen Versand erneut angestoßen werden.');
     }
 
     await sendEventSponsoringRequestNotification(requestId, {

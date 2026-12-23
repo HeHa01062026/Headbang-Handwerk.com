@@ -24,13 +24,13 @@ function revalidateSuccessfulZollhausCheckout(productIds: string[]) {
 
 export async function POST(request: Request) {
   if (!hasTrustedRequestOrigin(request)) {
-    return NextResponse.json({ error: 'Die Anfrage konnte nicht bestaetigt werden.' }, { status: 403 });
+    return NextResponse.json({ error: 'Die Anfrage konnte nicht bestätigt werden.' }, { status: 403 });
   }
 
   const rateLimit = await assertZollhausOrderAllowed(getPublicOrderClientIp(request));
 
   if (!rateLimit.allowed) {
-    return NextResponse.json({ error: 'Zu viele Bestellversuche. Bitte spaeter erneut versuchen.' }, { status: 429 });
+    return NextResponse.json({ error: 'Zu viele Bestellversuche. Bitte später erneut versuchen.' }, { status: 429 });
   }
 
   await recordZollhausOrderAttempt(rateLimit.store, rateLimit.key);
@@ -44,20 +44,20 @@ export async function POST(request: Request) {
   }
 
   if (!body || typeof body !== 'object') {
-    return NextResponse.json({ error: 'Die Bestellung ist ungueltig.' }, { status: 400 });
+    return NextResponse.json({ error: 'Die Bestellung ist ungültig.' }, { status: 400 });
   }
 
   const payload = body as Record<string, unknown>;
 
   if (String(payload[ZOLLHAUS_CHECKOUT_HONEYPOT_FIELD] || '').trim()) {
-    return NextResponse.json({ error: 'Die Bestellung konnte nicht bestaetigt werden.' }, { status: 400 });
+    return NextResponse.json({ error: 'Die Bestellung konnte nicht bestätigt werden.' }, { status: 400 });
   }
 
   const items = Array.isArray(payload.items) ? payload.items : [];
   const totalQuantity = items.reduce((sum, entry) => sum + Number((entry as Record<string, unknown>)?.quantity || 0), 0);
 
   if (items.length > ZOLLHAUS_CHECKOUT_MAX_CART_ITEMS || totalQuantity > ZOLLHAUS_CHECKOUT_MAX_TOTAL_QUANTITY) {
-    return NextResponse.json({ error: 'Der Warenkorb ist zu gross.' }, { status: 400 });
+    return NextResponse.json({ error: 'Der Warenkorb ist zu groß.' }, { status: 400 });
   }
 
   try {

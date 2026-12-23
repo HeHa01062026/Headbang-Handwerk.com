@@ -63,7 +63,7 @@ export function MerchandiseCheckoutClient({ products }: MerchandiseCheckoutClien
 
   async function handleCheckout() {
     if (cartItems.length === 0) {
-      alert('Ihr Warenkorb ist leer.');
+      alert('Dein Warenkorb ist leer.');
       return;
     }
 
@@ -109,15 +109,21 @@ export function MerchandiseCheckoutClient({ products }: MerchandiseCheckoutClien
   }
 
   return (
-    <main className="min-h-screen bg-transparent pt-28 pb-24">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:px-8">
-        <section className="section-shell content-box text-left">
-          <p className="body-copy text-sm font-semibold uppercase tracking-[0.24em]">Kasse</p>
-          <h1 className="page-title mt-4 text-[2.8rem]">Rechnungsdaten und Bestellung prüfen</h1>
-          <p className="body-copy-lg mt-5 max-w-3xl">Bitte tragen Sie hier alle Rechnungsdaten ein. Anschließend leiten wir Sie zu Stripe weiter, wo Sie mit Kreditkarte sowie - sofern in Stripe aktiviert - PayPal, Apple Pay oder Google Pay bezahlen können.</p>
-          <p className="body-copy mt-5 rounded-[1.2rem] border border-[color:var(--color-border)]/80 bg-black/20 px-5 py-4 text-sm">{MERCHANDISE_SUPPORT_TEXT}</p>
+    <main className="min-h-screen bg-transparent pt-6 pb-14 lg:pt-8">
+      <div className="site-shell page-column page-stack">
+        {/* Seitentitel frei über beiden Spalten: In der schmalen Formularspalte brach er auf drei Zeilen um. */}
+        <div className="page-intro">
+          <p className="eyebrow">Kasse</p>
+          <h1 className="page-title">Rechnungsdaten und Bestellung prüfen</h1>
+          <p className="body-copy-lg">Bitte trag hier alle Rechnungsdaten ein. Anschließend leiten wir dich zu Stripe weiter, wo du mit Kreditkarte sowie – sofern in Stripe aktiviert – PayPal, Apple Pay oder Google Pay bezahlen kannst.</p>
+        </div>
 
-          <div className="mt-8 grid gap-4 md:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+        <section className="section-shell content-box min-w-0 text-left">
+          <h2 className="section-title">Rechnungsdaten</h2>
+          <p className="body-copy mt-4">{MERCHANDISE_SUPPORT_TEXT}</p>
+
+          <div className="mt-6 grid gap-4 md:grid-cols-2">
             {[
               ['firstName', 'Vorname'],
               ['lastName', 'Nachname'],
@@ -129,7 +135,7 @@ export function MerchandiseCheckoutClient({ products }: MerchandiseCheckoutClien
               ['email', 'E-Mail-Adresse'],
             ].map(([field, label]) => (
               <label key={field} className="block">
-                <span className="body-copy mb-2 block text-sm font-semibold">{label}</span>
+                <span className="body-copy mb-2 block font-semibold">{label}</span>
                 <input
                   type={field === 'email' ? 'email' : field === 'phone' ? 'tel' : 'text'}
                   value={customer[field as keyof MerchandiseCheckoutCustomer]}
@@ -141,20 +147,17 @@ export function MerchandiseCheckoutClient({ products }: MerchandiseCheckoutClien
           </div>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Button onClick={handleCheckout} size="lg" className="sm:flex-1" disabled={loading || cartItems.length === 0}>
+            <Button onClick={handleCheckout} className="sm:flex-1" disabled={loading || cartItems.length === 0}>
               {loading ? <><Loader2 className="h-4 w-4 animate-spin" /> Weiterleitung zu Stripe...</> : 'Kostenpflichtig bestellen'}
             </Button>
-            <Button href="/merchandise" variant="secondary" size="lg" className="sm:flex-1">Zurück zum Shop</Button>
+            <Button href="/merchandise" variant="secondary" className="sm:flex-1">Zurück zum Shop</Button>
           </div>
         </section>
 
-        <aside className="section-shell content-box h-fit text-left">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="body-copy text-sm font-semibold uppercase tracking-[0.24em]">Bestellübersicht</p>
-              <h2 className="section-title mt-3 text-[2rem]">Ihr Warenkorb</h2>
-            </div>
-            <p className="text-2xl font-black text-white">{formatPrice(total)}</p>
+        <aside className="section-shell content-box h-fit min-w-0 text-left">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="section-title">Dein Warenkorb</h2>
+            <p className="text-2xl font-bold leading-tight text-[color:var(--text-heading)]">{formatPrice(total)}</p>
           </div>
 
           {enrichedItems.length ? (
@@ -166,12 +169,12 @@ export function MerchandiseCheckoutClient({ products }: MerchandiseCheckoutClien
                   <div key={getCartItemKey(item)} className="rounded-[1.2rem] border border-white/10 bg-black/20 px-4 py-4">
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <h3 className="text-lg font-black text-white">{product.name}</h3>
-                        <p className="body-copy mt-1 text-sm">Menge: {item.quantity}</p>
-                        {variantLabel ? <p className="body-copy mt-1 text-sm">{variantLabel}</p> : null}
-                        {product.estimatedDeliveryTime ? <p className="body-copy mt-1 text-sm">Lieferzeit: {product.estimatedDeliveryTime}</p> : null}
+                        <h3 className="card-title">{product.name}</h3>
+                        <p className="body-copy mt-1">Menge: {item.quantity}</p>
+                        {variantLabel ? <p className="body-copy mt-1">{variantLabel}</p> : null}
+                        {product.estimatedDeliveryTime ? <p className="body-copy mt-1">Lieferzeit: {product.estimatedDeliveryTime}</p> : null}
                       </div>
-                      <p className="text-lg font-black text-white">{formatPrice(product.price * item.quantity)}</p>
+                      <p className="text-lg font-bold text-[color:var(--text-heading)]">{formatPrice(product.price * item.quantity)}</p>
                     </div>
                   </div>
                 );
@@ -179,11 +182,12 @@ export function MerchandiseCheckoutClient({ products }: MerchandiseCheckoutClien
             </div>
           ) : (
             <div className="mt-6 rounded-[1.2rem] border border-dashed border-[color:var(--color-border)] px-5 py-6">
-              <p className="body-copy text-sm">Ihr Warenkorb ist leer. Wählen Sie zuerst im Shop Ihre Artikel aus.</p>
-              <Button href="/merchandise" size="lg" className="mt-4 w-full">Zum Merchandise-Shop</Button>
+              <p className="body-copy">Dein Warenkorb ist leer. Wähl zuerst im Shop deine Artikel aus.</p>
+              <Button href="/merchandise" className="mt-4 w-full">Zum Merchandise-Shop</Button>
             </div>
           )}
         </aside>
+        </div>
       </div>
     </main>
   );

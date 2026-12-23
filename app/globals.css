@@ -36,7 +36,7 @@
 }
 
 /* Kein eigener *-Reset: Tailwind-Preflight setzt box-sizing, margin und padding
-   bereits in @layer base. Ein Reset ausserhalb einer Layer schlaegt jede
+   bereits in @layer base. Ein Reset außerhalb einer Layer schlägt jede
    Utility-Klasse (px-6, mt-8, mx-auto ...) und setzt sie effektiv auf 0. */
 
 html {
@@ -89,223 +89,349 @@ body::before {
   color: #000;
 }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  font-family: var(--font-cinzel), Georgia, serif;
-  letter-spacing: 0.01em;
-  color: var(--text-heading);
+/* Element-Grundregeln in @layer base, eigene Klassen in @layer components: Ohne Layer schlagen sie jede
+   Tailwind-Utility (alle Utilities liegen in @layer utilities). Bis 12/2026 standen sie ohne Layer –
+   Farb-Utilities auf Links und Überschriften sowie Größen, Abstände und Innenabstände an Elementen mit
+   .section-title, .body-copy, .content-box usw. blieben deshalb wirkungslos. */
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-cinzel), Georgia, serif;
+    letter-spacing: 0.01em;
+    color: var(--text-heading);
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
-}
+@layer components {
+  /* Schriftskala der Seite. Größen stehen nur hier – an den Aufrufstellen keine eigenen text-[…]-Größen
+     für Titel und Fließtext vergeben, sonst laufen die Seiten wieder auseinander.
+       .page-title     Seitentitel (h1), einmal pro Seite
+       .section-title  Überschrift eines Abschnitts oder einer großen Box (h2)
+       .card-title     Überschrift einer Karte in einem Raster (h3)
+       .eyebrow        kleine Zeile über einem Titel
+       .body-copy-lg   Einleitung unter dem Seitentitel
+       .body-copy      Fließtext
+     Titel brechen lange Wörter mit Trennstrich um (hyphens, <html lang="de">), statt aus der Box zu laufen.
+     Die Zeilenhöhe bleibt ≥ 1.12: Cinzel hat hohe Versalien, Umlautpunkte würden sonst die Zeile darüber
+     berühren oder in Boxen mit overflow abgeschnitten. */
+  .page-title,
+  .section-title,
+  .card-title {
+    color: var(--text-heading);
+    font-family: var(--font-cinzel), Georgia, serif;
+    font-weight: 900;
+    overflow-wrap: break-word;
+    /* Silbentrennung nur für wirklich lange Wörter („Geschäftsbedingungen“, „Datenschutzerklärung“), die
+       mobil sonst aus der Spalte laufen. Ohne die Grenze trennte der Browser auch „Head-bang“ und „Hand-werk“. */
+    hyphens: auto;
+    hyphenate-limit-chars: 12 5 5;
+    text-wrap: balance;
+  }
 
-.page-title {
-  color: var(--text-heading);
-  font-family: var(--font-cinzel), Georgia, serif;
-  font-size: clamp(2.45rem, 4vw, 3.6rem);
-  font-weight: 900;
-  line-height: 1.12;
-  padding-top: 0.08em;
-  padding-bottom: 0.12em;
-}
+  .page-title {
+    font-size: clamp(2rem, 4vw, 3.6rem);
+    line-height: 1.12;
+  }
 
-.section-title {
-  color: var(--text-heading);
-  font-family: var(--font-cinzel), Georgia, serif;
-  font-size: clamp(1.8rem, 2.8vw, 2.45rem);
-  font-weight: 900;
-  line-height: 1.18;
-  padding-top: 0.08em;
-  padding-bottom: 0.12em;
-}
+  .section-title {
+    font-size: clamp(1.6rem, 2.8vw, 2.45rem);
+    line-height: 1.16;
+  }
 
-.body-copy {
-  color: var(--text-copy);
-  font-size: 1rem;
-  line-height: 1.7;
-}
+  .card-title {
+    font-size: clamp(1.25rem, 1.5vw, 1.45rem);
+    line-height: 1.2;
+  }
 
-.body-copy-lg {
-  color: var(--text-copy);
-  font-size: 1.125rem;
-  line-height: 1.75;
-}
+  .eyebrow {
+    color: var(--accent-gold);
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.24em;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
 
-.link-copy {
-  color: var(--text-link);
-}
+  .body-copy {
+    color: var(--text-copy);
+    font-size: 1rem;
+    line-height: 1.7;
+  }
 
-.content-box {
-  padding: 1.55rem 1.65rem;
-}
+  .body-copy-lg {
+    color: var(--text-copy);
+    font-size: 1.125rem;
+    line-height: 1.75;
+  }
 
-@media (min-width: 640px) {
+  .link-copy {
+    color: var(--text-link);
+  }
+
+  /* Innenabstand aller Inhaltsboxen. Einheitlich, damit Boxinhalte seitenübergreifend auf denselben
+     Kanten stehen. */
   .content-box {
-    padding: 1.85rem 2rem;
+    padding: 1.5rem;
   }
-}
 
-.copy-center {
-  max-width: 52rem;
-  margin: 0 auto;
-  text-align: center;
-}
+  @media (min-width: 640px) {
+    .content-box {
+      padding: 2rem;
+    }
+  }
 
-.site-shell {
-  width: min(1120px, calc(100% - 2rem));
-  margin-inline: auto;
-}
+  /* Kopf einer Seite: Titel und Einleitung mittig, auf jeder Seite gleich breit und auf gleicher Höhe. */
+  .page-intro {
+    max-width: 52rem;
+    margin-inline: auto;
+    text-align: center;
+  }
 
-@media (min-width: 640px) {
+  .page-intro > * + * {
+    margin-top: 1.25rem;
+  }
+
+  /* Senkrechter Abstand zwischen den großen Bereichen einer Seite (Kopf, Abschnitte, Boxen). */
+  .page-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 2.5rem;
+  }
+
+  @media (min-width: 1024px) {
+    .page-stack {
+      gap: 3.5rem;
+    }
+  }
+
+  /* In @layer components: Ohne Layer hat `margin: 0 auto` jede Margin-Utility an derselben Box
+     aufgehoben (mb-14 unter der Einleitung auf /veranstaltungen war wirkungslos). */
+  .copy-center {
+    max-width: 52rem;
+    margin-inline: auto;
+    text-align: center;
+  }
+
   .site-shell {
-    width: min(1120px, calc(100% - 3rem));
+    width: min(1120px, calc(100% - 2rem));
+    margin-inline: auto;
+  }
+
+  @media (min-width: 640px) {
+    .site-shell {
+      width: min(1120px, calc(100% - 3rem));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .site-shell {
+      width: min(1120px, calc(100% - 4rem));
+    }
+  }
+
+  /* Inhaltsspalte innerhalb von .site-shell: Navigation, Seiteninhalt und Footer nutzen dieselbe,
+     damit linke und rechte Kanten auf allen Seiten übereinander stehen. */
+  .page-column {
+    /* Bewusst ohne width/margin: Die Klasse sitzt teils auf demselben Element wie .site-shell. */
+    padding-inline: 0.5rem;
+  }
+
+  @media (min-width: 640px) {
+    .page-column {
+      padding-inline: 1.5rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .page-column {
+      padding-inline: 2rem;
+    }
+  }
+
+  .content-flow > * + * {
+    margin-top: 1.5rem;
+  }
+
+  .content-flow h1 + p,
+  .content-flow h2 + p,
+  .content-flow h3 + p,
+  .content-flow h4 + p,
+  .content-flow h5 + p,
+  .content-flow h6 + p {
+    margin-top: 0.85rem;
+  }
+
+  .content-flow p + p,
+  .content-flow p + ul,
+  .content-flow p + ol,
+  .content-flow ul + p,
+  .content-flow ol + p {
+    margin-top: 1.25rem;
+  }
+
+  .content-flow section > * + * {
+    margin-top: 0.9rem;
+  }
+
+  .section-shell {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .section-shell::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 2rem;
+    background:
+      radial-gradient(circle at top, color-mix(in srgb, var(--accent-orange) 14%, transparent), transparent 54%),
+      linear-gradient(180deg, rgba(28, 18, 12, 0.72) 0%, rgba(14, 10, 8, 0.3) 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 215, 171, 0.08),
+      0 24px 60px rgba(0, 0, 0, 0.22);
+    z-index: -1;
+  }
+
+  .text-panel {
+    background: linear-gradient(180deg, rgba(18, 12, 9, 0.46) 0%, rgba(18, 12, 9, 0.18) 100%);
+    border-radius: 1.75rem;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 223, 188, 0.04),
+      0 18px 48px rgba(0, 0, 0, 0.14);
+  }
+
+  .text-panel-tight {
+    padding: 1.4rem 1.6rem;
+  }
+
+  .text-panel-roomy {
+    padding: 1.8rem 2rem;
+  }
+
+  /* Rechtstexte: linksbündige Lesespalte. Die Abschnitte sind LiveResizableBoxen, deren margin-top von
+     der (ungelayerten) .live-resizable-box-Regel auf 0 gesetzt wird – der Abstand kommt deshalb über gap. */
+  .legal-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    width: 100%;
+    max-width: 48rem;
+    margin: 0 auto;
+    text-align: left;
+    color: var(--text-copy);
+  }
+
+  .legal-copy section {
+    padding: 1.5rem 1.75rem;
+    border-radius: 1.5rem;
+    background: linear-gradient(180deg, rgba(18, 12, 9, 0.42) 0%, rgba(18, 12, 9, 0.16) 100%);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: inset 0 1px 0 rgba(255, 223, 188, 0.03);
+  }
+
+  .fire-divider {
+    height: 2px;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent-orange) 90%, transparent), transparent);
+    box-shadow: 0 0 24px color-mix(in srgb, var(--accent-orange) 45%, transparent);
+  }
+
+  .cms-box-label {
+    font-family: var(--cms-box-label-font);
+    font-size: var(--cms-box-label-size);
+  }
+
+  .cms-box-title {
+    font-family: var(--cms-box-title-font);
+    font-size: var(--cms-box-title-size);
+  }
+
+  .cms-box-body {
+    font-family: var(--cms-box-body-font);
+    font-size: var(--cms-box-body-size);
+  }
+
+  .home-action-copy {
+    color: var(--text-copy);
+  }
+
+  .home-action-copy > * + * {
+    margin-top: 0.7rem;
+  }
+
+  .home-action-copy > :first-child {
+    color: var(--text-heading);
+    font-family: var(--font-cinzel), Georgia, serif;
+    font-size: clamp(1.18rem, 1.32vw, 1.55rem);
+    font-weight: 900;
+    letter-spacing: 0.01em;
+    line-height: 1.08;
+    padding-top: 0.08em;
+    padding-bottom: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .home-action-copy > :not(:first-child) {
+    color: var(--text-copy);
+    font-family: var(--font-exo), 'Segoe UI', Tahoma, sans-serif;
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.55;
+  }
+
+  /* Aufzählungen aus dem Live-Editor (LiveEditableText mit allowLists). Die Punkte zeichnet CSS statt
+     eines getippten „•“: So bekommt jeder neu angelegte Listenpunkt automatisch einen, unabhängig von
+     Browser und Schrift. */
+  .rich-text-lists ul,
+  .rich-text-lists ol {
+    margin-bottom: 1.25rem;
+    padding-left: 1.4rem;
+    text-align: left;
+  }
+
+  /* Endet der Text mit einer Liste, bleibt unter ihr kein zusätzlicher Leerraum in der Box. */
+  .rich-text-lists > :last-child {
+    margin-bottom: 0;
+  }
+
+  .rich-text-lists ul {
+    list-style: disc;
+  }
+
+  .rich-text-lists ol {
+    list-style: decimal;
+  }
+
+  .rich-text-lists li + li {
+    margin-top: 0.6rem;
+  }
+
+  .rich-text-lists li::marker {
+    color: var(--accent-orange);
   }
 }
 
-@media (min-width: 1024px) {
-  .site-shell {
-    width: min(1120px, calc(100% - 4rem));
+/* Rechtstexte in einer Schriftgröße: Im CMS gespeicherte Absätze tragen teils noch `text-sm
+   leading-relaxed` aus einem alten Standardtext (AGB 14px, Impressum und Datenschutz 16px). In
+   @layer utilities, damit die Regel über die höhere Spezifität gegen die Utility gewinnt. */
+@layer utilities {
+  .legal-copy .text-sm,
+  .legal-copy .text-xs,
+  .legal-copy .text-base {
+    font-size: inherit;
+    line-height: inherit;
   }
-}
-
-.content-flow > * + * {
-  margin-top: 1.5rem;
-}
-
-.content-flow h1 + p,
-.content-flow h2 + p,
-.content-flow h3 + p,
-.content-flow h4 + p,
-.content-flow h5 + p,
-.content-flow h6 + p {
-  margin-top: 0.85rem;
-}
-
-.content-flow p + p,
-.content-flow p + ul,
-.content-flow p + ol,
-.content-flow ul + p,
-.content-flow ol + p {
-  margin-top: 1.25rem;
-}
-
-.content-flow section > * + * {
-  margin-top: 0.9rem;
-}
-
-.section-shell {
-  position: relative;
-  isolation: isolate;
-}
-
-.section-shell::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 2rem;
-  background:
-    radial-gradient(circle at top, color-mix(in srgb, var(--accent-orange) 14%, transparent), transparent 54%),
-    linear-gradient(180deg, rgba(28, 18, 12, 0.72) 0%, rgba(14, 10, 8, 0.3) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 215, 171, 0.08),
-    0 24px 60px rgba(0, 0, 0, 0.22);
-  z-index: -1;
-}
-
-.text-panel {
-  background: linear-gradient(180deg, rgba(18, 12, 9, 0.46) 0%, rgba(18, 12, 9, 0.18) 100%);
-  border-radius: 1.75rem;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 223, 188, 0.04),
-    0 18px 48px rgba(0, 0, 0, 0.14);
-}
-
-.text-panel-tight {
-  padding: 1.4rem 1.6rem;
-}
-
-.text-panel-roomy {
-  padding: 1.8rem 2rem;
-}
-
-.legal-copy {
-  max-width: 48rem;
-  margin: 0 auto;
-  text-align: center;
-  color: var(--text-copy);
-}
-
-.legal-copy section,
-.legal-copy p {
-  max-width: 42rem;
-  margin-left: auto;
-  margin-right: auto;
-}
-
-.legal-copy section {
-  padding: 1.5rem 1.75rem;
-  border-radius: 1.5rem;
-  background: linear-gradient(180deg, rgba(18, 12, 9, 0.42) 0%, rgba(18, 12, 9, 0.16) 100%);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  box-shadow: inset 0 1px 0 rgba(255, 223, 188, 0.03);
-}
-
-.fire-divider {
-  height: 2px;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent-orange) 90%, transparent), transparent);
-  box-shadow: 0 0 24px color-mix(in srgb, var(--accent-orange) 45%, transparent);
-}
-
-.cms-box-label {
-  font-family: var(--cms-box-label-font);
-  font-size: var(--cms-box-label-size);
-}
-
-.cms-box-title {
-  font-family: var(--cms-box-title-font);
-  font-size: var(--cms-box-title-size);
-}
-
-.cms-box-body {
-  font-family: var(--cms-box-body-font);
-  font-size: var(--cms-box-body-size);
-}
-
-.home-action-copy {
-  color: var(--text-copy);
-}
-
-.home-action-copy > * + * {
-  margin-top: 0.7rem;
-}
-
-.home-action-copy > :first-child {
-  color: var(--text-heading);
-  font-family: var(--font-cinzel), Georgia, serif;
-  font-size: clamp(1.18rem, 1.32vw, 1.55rem);
-  font-weight: 900;
-  letter-spacing: 0.01em;
-  line-height: 1.08;
-  padding-top: 0.08em;
-  padding-bottom: 0.12em;
-  text-transform: uppercase;
-}
-
-.home-action-copy > :not(:first-child) {
-  color: var(--text-copy);
-  font-family: var(--font-exo), 'Segoe UI', Tahoma, sans-serif;
-  font-size: 1rem;
-  font-weight: 500;
-  line-height: 1.55;
 }
 
 .live-resizable-box {
@@ -324,10 +450,6 @@ a {
     margin-top: var(--live-box-offset-y-desktop, 0px);
     transform: translateX(var(--live-box-offset-x-desktop, 0px));
   }
-}
-
-.merchandise-shop .content-box {
-  padding: clamp(1rem, 3cqw, 1.65rem);
 }
 
 /* Scrollbar */

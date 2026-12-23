@@ -204,12 +204,12 @@ export function GalleryViewer({ folders, isAdmin = false, initialFolderId = null
                 setActiveFolderId(null);
                 setActiveImageUrl(null);
               }}
-              className="body-copy inline-flex items-center gap-2 rounded-full border border-[color:var(--color-border)] bg-black/20 px-4 py-2 text-sm transition hover:border-[color:var(--color-accent)] hover:text-white"
+              className="body-copy inline-flex items-center gap-2 rounded-full border border-[color:var(--color-border)] bg-black/20 px-4 py-2 transition hover:border-[color:var(--color-accent)] hover:text-white"
             >
               <ArrowLeft className="h-4 w-4" /> Zurück zur Ordnerübersicht
             </button>
-            <h2 className="section-title mt-4 text-[2rem]">{activeFolder.title}</h2>
-            <p className="body-copy mt-2 text-sm">{activeFolder.images.length} Bilder in diesem Ordner.</p>
+            <h2 className="section-title mt-4">{activeFolder.title}</h2>
+            <p className="body-copy mt-2">{activeFolder.images.length} Bilder in diesem Ordner.</p>
           </div>
           {isAdmin ? (
             <form onSubmit={handleUploadSubmit} className="w-full max-w-md rounded-[1.2rem] border border-white/10 bg-black/20 p-4 text-left">
@@ -263,7 +263,7 @@ export function GalleryViewer({ folders, isAdmin = false, initialFolderId = null
           </div>
         ) : (
           <div className="rounded-[1.4rem] border border-dashed border-[color:var(--color-border)] bg-black/15 px-6 py-8 text-left">
-            <p className="body-copy text-sm">Dieser Ordner enthält noch keine Bilder.</p>
+            <p className="body-copy">Dieser Ordner enthält noch keine Bilder.</p>
           </div>
         )}
 
@@ -289,7 +289,8 @@ export function GalleryViewer({ folders, isAdmin = false, initialFolderId = null
   }
 
   return (
-    <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+    // Flex statt Grid: Eine unvollständige letzte Reihe (z. B. 5 Ordner bei 3 Spalten) steht mittig.
+    <div className="flex flex-wrap justify-center gap-5">
       {folders.map((folder) => {
         const preview = folder.coverImage.assetUrl || folder.images[0]?.assetUrl || '';
 
@@ -298,7 +299,7 @@ export function GalleryViewer({ folders, isAdmin = false, initialFolderId = null
             key={folder.id}
             type="button"
             onClick={() => setActiveFolderId(folder.id)}
-            className="group overflow-hidden rounded-[1.5rem] border border-white/10 bg-black/20 text-left shadow-[0_20px_44px_rgba(0,0,0,0.18)] transition hover:-translate-y-1 hover:border-[color:var(--color-accent)]"
+            className="group w-full overflow-hidden rounded-[1.5rem] border border-white/10 bg-black/20 text-left shadow-[0_20px_44px_rgba(0,0,0,0.18)] transition hover:-translate-y-1 hover:border-[color:var(--color-accent)] sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2.5rem)/3)]"
           >
             <div className="aspect-[4/3] overflow-hidden bg-[linear-gradient(180deg,rgba(26,17,11,0.95)_0%,rgba(10,7,5,0.9)_100%)]">
               {preview ? (
@@ -310,8 +311,8 @@ export function GalleryViewer({ folders, isAdmin = false, initialFolderId = null
               )}
             </div>
             <div className="flex flex-col items-center gap-2 px-5 py-4 text-center">
-              <h3 className="w-full break-words text-xl font-black text-white">{folder.title}</h3>
-              <p className="body-copy text-sm">{folder.images.length} Bilder</p>
+              <h3 className="card-title w-full">{folder.title}</h3>
+              <p className="body-copy">{folder.images.length} Bilder</p>
               <FolderOpen className="h-5 w-5 shrink-0 text-[color:var(--color-accent-soft)]" />
             </div>
           </button>

@@ -21,7 +21,7 @@ export function parseEuroAmountToCents(input: unknown) {
   const cents = Number.parseInt(centsPart.padEnd(2, '0').slice(0, 2) || '0', 10);
 
   if (!Number.isInteger(euros) || !Number.isInteger(cents)) {
-    throw new Error('Der Preis ist ungueltig.');
+    throw new Error('Der Preis ist ungültig.');
   }
 
   return euros * 100 + cents;

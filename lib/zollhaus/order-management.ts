@@ -130,7 +130,7 @@ export async function updateZollhausManagedOrderStatus(
   }
 
   if (!isManagedZollhausOrderStatus(status)) {
-    throw new Error('Der Bestellstatus ist ungueltig.');
+    throw new Error('Der Bestellstatus ist ungültig.');
   }
 
   const store = await resolveStore(options?.store);
@@ -144,11 +144,11 @@ export async function updateZollhausManagedOrderStatus(
     }
 
     if (order.status === 'cancelled' && status !== 'cancelled') {
-      throw new Error('Stornierte Bestellungen koennen nicht wieder in einen aktiven Status gesetzt werden.');
+      throw new Error('Stornierte Bestellungen können nicht wieder in einen aktiven Status gesetzt werden.');
     }
 
     if (order.stockRestoredAt && status !== 'cancelled') {
-      throw new Error('Eine Bestellung mit zurueckgebuchtem Bestand muss storniert bleiben.');
+      throw new Error('Eine Bestellung mit zurückgebuchtem Bestand muss storniert bleiben.');
     }
 
     const nextOrder = normalizeZollhausOrder(
@@ -266,11 +266,11 @@ export async function restoreZollhausOrderStock(
     }
 
     if (order.status !== 'cancelled') {
-      throw new Error('Bestand darf nur bei stornierten Bestellungen zurueckgebucht werden.');
+      throw new Error('Bestand darf nur bei stornierten Bestellungen zurückgebucht werden.');
     }
 
     if (order.stockRestoredAt) {
-      throw new Error('Der Bestand wurde fuer diese Bestellung bereits zurueckgebucht.');
+      throw new Error('Der Bestand wurde für diese Bestellung bereits zurückgebucht.');
     }
 
     const quantities = new Map<string, number>();
@@ -283,7 +283,7 @@ export async function restoreZollhausOrderStock(
 
     for (const productId of quantities.keys()) {
       if (!products.get(productId)) {
-        throw new Error('Mindestens ein bestelltes Produkt existiert nicht mehr. Die Rueckbuchung wurde abgebrochen.');
+        throw new Error('Mindestens ein bestelltes Produkt existiert nicht mehr. Die Rückbuchung wurde abgebrochen.');
       }
     }
 

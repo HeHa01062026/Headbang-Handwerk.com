@@ -14,7 +14,7 @@ function ensureSafePathSegment(value: string, label: string) {
   const normalized = value.trim();
 
   if (!/^[A-Za-z0-9_-]{8,120}$/.test(normalized)) {
-    throw new Error(`${label} ist ungueltig.`);
+    throw new Error(`${label} ist ungültig.`);
   }
 
   return normalized;

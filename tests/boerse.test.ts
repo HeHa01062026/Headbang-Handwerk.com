@@ -63,10 +63,10 @@ test('freigegebener Eintrag zeigt standardmäßig den Anzeigenamen', () => {
   assert.equal(displayName(' Kim ', ' Muster '), 'Kim Muster');
 });
 
-test('Loeschen ist nur fuer den gespeicherten Ersteller erlaubt', () => {
+test('Löschen ist nur für den gespeicherten Ersteller erlaubt', () => {
   const entry = { owner: 'uid-ersteller' };
   assert.equal(canDeleteEntry('uid-ersteller', entry), true);
-  // Zweites Konto darf fremde Eintraege nicht loeschen (serverseitig durch
+  // Zweites Konto darf fremde Einträge nicht löschen (serverseitig durch
   // die Firestore-Regel "resource.data.owner == request.auth.uid" erzwungen).
   assert.equal(canDeleteEntry('uid-zweitkonto', entry), false);
   assert.equal(canDeleteEntry(null, entry), false);
@@ -87,22 +87,22 @@ function buildJob(overrides: { type?: string; extra?: Record<string, string> } =
   };
 }
 
-test('aeltere Beschaeftigungsarten werden auf die aktuellen abgebildet', () => {
+test('ältere Beschäftigungsarten werden auf die aktuellen abgebildet', () => {
   assert.equal(normalizeEmploymentType('Festanstellung'), 'Festanstellung (unbefristet)');
   assert.equal(normalizeEmploymentType('Pflichtpraktikum'), 'Praktikum');
   assert.equal(normalizeEmploymentType('Freiwilliges Praktikum'), 'Praktikum');
-  // Nicht eindeutige Altwerte bleiben unveraendert (Neuauswahl beim Veroeffentlichen).
+  // Nicht eindeutige Altwerte bleiben unverändert (Neuauswahl beim Veröffentlichen).
   assert.equal(normalizeEmploymentType('Projektbezogene Anstellung'), 'Projektbezogene Anstellung');
   assert.equal(internshipKindFromLegacyType('Pflichtpraktikum'), 'Pflichtpraktikum');
   assert.equal(internshipKindFromLegacyType('Festanstellung'), '');
-  // Filter: Eintraege mit Altwerten zaehlen zur passenden neuen Art.
+  // Filter: Einträge mit Altwerten zählen zur passenden neuen Art.
   assert.equal(employmentTypeMatchesFilter('Festanstellung', 'Festanstellung (unbefristet)'), true);
   assert.equal(employmentTypeMatchesFilter('Pflichtpraktikum', 'Praktikum'), true);
   assert.equal(employmentTypeMatchesFilter('Ausbildung', 'Praktikum'), false);
   assert.equal(employmentTypeMatchesFilter('Ausbildung', ''), true);
 });
 
-test('vollstaendige Stellenanzeige darf veroeffentlicht werden', () => {
+test('vollständige Stellenanzeige darf veröffentlicht werden', () => {
   assert.equal(validateJobPublication(buildJob()), null);
   assert.equal(
     validateJobPublication(buildJob({ extra: { VergütungBis: '3800', Arbeitszeitmodell: 'Vollzeit oder Teilzeit' } })),
@@ -114,7 +114,7 @@ test('vollstaendige Stellenanzeige darf veroeffentlicht werden', () => {
   );
 });
 
-test('Pflichtfelder werden beim Veroeffentlichen geprueft', () => {
+test('Pflichtfelder werden beim Veröffentlichen geprüft', () => {
   assert.match(validateJobPublication(buildJob({ type: 'Projektbezogene Anstellung' })) || '', /Beschäftigungsart/);
   assert.match(validateJobPublication(buildJob({ type: 'Praktikum' })) || '', /Praktikumsart/);
   assert.match(validateJobPublication(buildJob({ extra: { Beginn: '' } })) || '', /Beginn/);
@@ -124,7 +124,7 @@ test('Pflichtfelder werden beim Veroeffentlichen geprueft', () => {
   assert.match(validateJobPublication(buildJob({ extra: { VergütungEinheit: 'Netto' } })) || '', /Bruttovergütung/);
 });
 
-test('Unverguetet nur bei Praktika mit Ausnahme', () => {
+test('Unvergütet nur bei Praktika mit Ausnahme', () => {
   const unpaid = {
     type: 'Praktikum',
     extra: {
@@ -146,7 +146,7 @@ test('Unverguetet nur bei Praktika mit Ausnahme', () => {
   );
 });
 
-test('Verguetungszeile wird aus Betrag, Spanne oder Ausnahme gebildet', () => {
+test('Vergütungszeile wird aus Betrag, Spanne oder Ausnahme gebildet', () => {
   assert.equal(composePayText({ VergütungVon: '3200', VergütungEinheit: '€ pro Monat' }), '3200 € pro Monat');
   assert.equal(
     composePayText({ VergütungVon: '16', VergütungBis: '19', VergütungEinheit: '€ pro Stunde' }),
@@ -158,7 +158,7 @@ test('Verguetungszeile wird aus Betrag, Spanne oder Ausnahme gebildet', () => {
   assert.equal(payFieldLabel('Festanstellung'), 'Vergütung (brutto)');
 });
 
-test('Rechtsform wird nur ergaenzt, wenn sie nicht im Namen steht', () => {
+test('Rechtsform wird nur ergänzt, wenn sie nicht im Namen steht', () => {
   assert.equal(buildOrgDisplayName('Bühnenbau Nord', 'GmbH'), 'Bühnenbau Nord GmbH');
   assert.equal(buildOrgDisplayName('Bühnenbau Nord GmbH', 'GmbH'), 'Bühnenbau Nord GmbH');
   assert.equal(buildOrgDisplayName('bühnenbau nord gmbh', 'GmbH'), 'bühnenbau nord gmbh');
@@ -184,7 +184,7 @@ test('Bild-Uploads erlauben nur JPG, PNG und WebP bis 2 MB', () => {
   assert.match(validateImageFile({ type: 'image/png', size: 2 * 1024 * 1024 + 1 }) || '', /2 MB/);
 });
 
-test('Kontoloeschung verlangt eine frische Anmeldung', () => {
+test('Kontolöschung verlangt eine frische Anmeldung', () => {
   const now = 1_800_000_000;
   assert.equal(isFreshLogin(now - 60, now), true);
   assert.equal(isFreshLogin(now - 5 * 60, now), true);
