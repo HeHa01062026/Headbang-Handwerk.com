@@ -196,7 +196,7 @@ export function GameClient() {
       const payload = (await response.json()) as GameLeaderboardResponse;
       applyLeaderboard(payload);
     } catch {
-      setLeaderboardError('Globale Bestenliste aktuell nicht verfuegbar.');
+      setLeaderboardError('Globale Bestenliste aktuell nicht verfügbar.');
     }
   };
 
@@ -664,7 +664,7 @@ export function GameClient() {
     <section className="mx-auto flex w-full max-w-[760px] flex-col items-center px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6">
       <div className="mb-4 flex w-full max-w-[640px] flex-col gap-2 rounded-2xl border border-[color:var(--color-border)] bg-[linear-gradient(180deg,rgba(21,17,14,0.84)_0%,rgba(11,8,7,0.9)_100%)] px-4 py-4 shadow-[0_18px_40px_rgba(0,0,0,0.25)]">
         <label htmlFor="game-player-name" className="text-xs font-semibold uppercase tracking-[0.22em] text-[color:var(--color-accent-soft)]">
-          Dein Name fuer Highscore und Verlauf
+          Dein Name für Highscore und Verlauf
         </label>
         <input
           id="game-player-name"
@@ -695,7 +695,10 @@ export function GameClient() {
         <div className="rounded-xl border border-white/8 bg-black/15 px-3 py-2">Zeit: <span className="font-black text-white">{hud.timeLeft}</span></div>
       </div>
 
-      <div className="relative w-full max-w-[640px] overflow-hidden rounded-[1.35rem] border-4 border-[color:var(--color-border)] bg-[radial-gradient(ellipse_at_center,rgba(31,24,20,1)_0%,rgba(5,5,5,1)_100%)] shadow-[0_0_25px_rgba(255,255,255,0.12),inset_0_0_30px_rgba(0,0,0,1)]">
+      {/* Grid mit einer Zelle: Spielfeld und Overlay liegen übereinander, die Zelle ist so hoch wie das höhere
+          von beiden. Auf dem Handy ist der Overlay-Text höher als das Spielfeld – absolut positioniert wurde
+          er dort abgeschnitten (87px, samt Start-Button). */}
+      <div className="relative grid w-full max-w-[640px] overflow-hidden rounded-[1.35rem] border-4 border-[color:var(--color-border)] bg-[radial-gradient(ellipse_at_center,rgba(31,24,20,1)_0%,rgba(5,5,5,1)_100%)] shadow-[0_0_25px_rgba(255,255,255,0.12),inset_0_0_30px_rgba(0,0,0,1)]">
         {showNewRecordEffect ? (
           <div className="pointer-events-none absolute left-1/2 top-5 z-20 -translate-x-1/2 animate-pulse rounded-full border border-[color:var(--color-accent-soft)] bg-[linear-gradient(180deg,rgba(255,122,0,0.96)_0%,rgba(134,56,0,0.98)_100%)] px-5 py-2 text-xs font-black uppercase tracking-[0.28em] text-black shadow-[0_0_30px_rgba(255,177,77,0.45)]">
             Neuer Rekord!
@@ -706,7 +709,7 @@ export function GameClient() {
           ref={canvasRef}
           width={WIDTH}
           height={HEIGHT}
-          className="block h-auto w-full touch-none"
+          className="col-start-1 row-start-1 block h-auto w-full touch-none"
           onTouchStart={(event) => {
             draggingRef.current = true;
             handleCanvasTouch(event.touches[0].clientX);
@@ -723,10 +726,10 @@ export function GameClient() {
         />
 
         {overlayVisible ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/85 px-6 text-center">
+          <div className="relative z-10 col-start-1 row-start-1 flex flex-col items-center justify-center bg-black/85 px-6 py-6 text-center">
             {overlay.mode === 'start' ? (
               <>
-                <h2 className="mb-4 text-3xl font-black text-white">Willkommen auf der Baustelle</h2>
+                <h2 className="section-title mb-4">Willkommen auf der Baustelle</h2>
                 <p className="max-w-md body-copy text-[color:var(--color-muted)]">
                   Du bist der Headbang-Handwerker. Fang Werkzeuge und Biere mit deinem Helm, sammle Punkte und meide rostige Nägel.
                   Auf dem PC steuerst du mit den Pfeiltasten oder A und D, auf dem Handy mit den Buttons oder per Wischen direkt auf dem Spielfeld.
@@ -741,7 +744,7 @@ export function GameClient() {
               </>
             ) : (
               <>
-                <h2 className="mb-4 text-3xl font-black text-white">{overlay.timeUp ? 'Feierabend' : 'Baustellenunfall'}</h2>
+                <h2 className="section-title mb-4">{overlay.timeUp ? 'Feierabend' : 'Baustellenunfall'}</h2>
                 {overlay.isNewHighScore ? (
                   <div className="mb-4 rounded-full border border-[color:var(--color-accent-soft)] bg-[linear-gradient(180deg,rgba(255,122,0,0.96)_0%,rgba(134,56,0,0.98)_100%)] px-5 py-2 text-xs font-black uppercase tracking-[0.26em] text-black shadow-[0_0_24px_rgba(255,177,77,0.35)]">
                     Neuer Highscore!
@@ -750,8 +753,8 @@ export function GameClient() {
                 <p className="max-w-md body-copy text-[color:var(--color-muted)]">
                   <span className="font-black text-white">{playerName}</span> hat <span className="font-black text-white">{overlay.score}</span> Bier-Punkte gesammelt und Level <span className="font-black text-white">{overlay.level}</span> erreicht.
                   {overlay.timeUp
-                    ? ' Die Schicht ist vorbei. Zeit fuer ein kaltes Bier im Bierzelt.'
-                    : ' Ein rostiger Nagel hat dich ausser Gefecht gesetzt.'}
+                    ? ' Die Schicht ist vorbei. Zeit für ein kaltes Bier im Bierzelt.'
+                    : ' Ein rostiger Nagel hat dich außer Gefecht gesetzt.'}
                 </p>
                 <p className="mt-3 text-sm font-semibold uppercase tracking-[0.18em] text-[color:var(--color-accent-soft)]">
                   Highscore: <span className="text-white">{highScore?.score ?? 0}</span> von {highScore?.name ?? 'noch niemandem'}
@@ -771,12 +774,12 @@ export function GameClient() {
 
       <div className="mt-6 w-full max-w-[640px] rounded-[1.35rem] border border-[color:var(--color-border)] bg-[linear-gradient(180deg,rgba(21,17,14,0.82)_0%,rgba(11,8,7,0.9)_100%)] p-4 shadow-[0_18px_40px_rgba(0,0,0,0.22)]">
         <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 className="text-lg font-black text-white">Globale Top 10</h2>
+          <h2 className="card-title">Globale Top 10</h2>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--color-muted)]">Alle Spieler</p>
         </div>
 
         {leaderboardError ? (
-          <p className="body-copy text-sm text-[#ffcf98]">{leaderboardError}</p>
+          <p className="body-copy text-[#ffcf98]">{leaderboardError}</p>
         ) : leaderboardEntries.length > 0 ? (
           <div className="grid gap-2">
             {leaderboardEntries.map((entry, index) => (
@@ -795,7 +798,7 @@ export function GameClient() {
             ))}
           </div>
         ) : (
-          <p className="body-copy text-sm text-[color:var(--color-muted)]">Noch keine globalen Scores gespeichert. Starte das Spiel und setze den ersten Eintrag.</p>
+          <p className="body-copy text-[color:var(--color-muted)]">Noch keine globalen Scores gespeichert. Starte das Spiel und setze den ersten Eintrag.</p>
         )}
       </div>
 
@@ -848,8 +851,8 @@ export function GameClient() {
         </button>
       </div>
 
-      <p className="mt-4 text-center text-sm text-[color:var(--color-muted)] lg:block">Steuerung: ← → oder A / D, Leertaste fuer Pause</p>
-      <p className="mt-2 max-w-2xl text-center text-xs uppercase tracking-[0.2em] text-[#6f6258]">Ein Fan-Spiel fuer den Verein Headbang Handwerk</p>
+      <p className="mt-4 text-center text-sm text-[color:var(--color-muted)] lg:block">Steuerung: ← → oder A / D, Leertaste für Pause</p>
+      <p className="mt-2 max-w-2xl text-center text-xs uppercase tracking-[0.2em] text-[#6f6258]">Ein Fan-Spiel für den Verein Headbang Handwerk</p>
     </section>
   );
 }

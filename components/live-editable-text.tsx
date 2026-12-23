@@ -30,6 +30,8 @@ const FONT_FAMILIES = [
   { label: 'Segoe UI', value: 'Segoe UI' },
 ];
 
+const BLOCK_ELEMENT_PATTERN = /<(div|p|ul|ol|li)\b/i;
+
 const FONT_SIZES = ['14px', '16px', '18px', '20px', '24px', '28px', '32px', '40px'];
 const DEFAULT_TEXT_COLOR = '#f5e7d5';
 
@@ -103,7 +105,6 @@ function hasVisibleText(html: string) {
 }
 
 export function LiveEditableText({ as = 'div', className, editorKey, initialHtml, isAdmin, title, normalizeTypography = false, allowLists = false }: LiveEditableTextProps) {
-  const Component = as;
   const router = useRouter();
   const editorRef = useRef<HTMLDivElement | null>(null);
   const selectionRef = useRef<Range | null>(null);
@@ -261,6 +262,11 @@ export function LiveEditableText({ as = 'div', className, editorKey, initialHtml
   const renderedHtml = normalizeTypography ? stripTypographyStyles(html) : html;
   const showPlaceholder = isAdmin && !hasVisibleText(renderedHtml);
   const displayHtml = showPlaceholder ? `<span style="opacity:.7">${title || 'Text hinzufügen'}</span>` : renderedHtml;
+  // Ein <p> darf keine Blöcke enthalten. Drückt jemand im Editor Enter, entstehen aber <div>-Zeilen.
+  // Der HTML-Parser schließt den Absatz dann vor dem ersten <div>, Server und Browser erzeugen
+  // verschiedene Seiten und React meldet einen Hydration-Fehler (live auf /veranstaltungen).
+  // In dem Fall wird ein <div> mit denselben Klassen ausgegeben.
+  const Component = as === 'p' && BLOCK_ELEMENT_PATTERN.test(displayHtml) ? 'div' : as;
 
   return (
     <>

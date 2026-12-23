@@ -1,4 +1,4 @@
-import { resolveEventDetailViewMode } from '@/lib/events';
+import { getEventDateLabel, resolveEventDetailViewMode } from '@/lib/events';
 import { formatEuroCents } from '@/lib/event-sponsoring/money';
 import type {
   EventSponsoringConfig,
@@ -128,7 +128,7 @@ export function buildEventSponsoringPublicPageView(args: {
       id: args.event.id,
       title: args.event.title,
       festivalName: args.event.festivalName,
-      date: args.event.date,
+      date: getEventDateLabel(args.event),
       location: args.event.location,
     },
     isAdminPreview: args.isAdminPreview,

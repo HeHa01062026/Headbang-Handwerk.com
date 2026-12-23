@@ -1,13 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 import type { LiveEditorContent } from '@/lib/cms/schema';
-import { resolveLiveBoxStyle, resolveLiveHtml } from '@/lib/cms/live-editor';
+import { resolveLiveBoxStyle, resolveLiveRichHtml } from '@/lib/cms/live-editor';
 import type { MerchandiseCartItem, MerchandiseProduct } from '@/lib/types';
-import { calculateCartTotal, formatVariantLabel, getCartItemKey, MERCHANDISE_CART_STORAGE_KEY, MERCHANDISE_SUPPORT_TEXT } from '@/lib/merchandise';
-import { formatPrice } from '@/lib/utils';
+import { calculateCartTotal, formatVariantLabel, getCartItemKey, getShopGridColumns, MERCHANDISE_CART_STORAGE_KEY } from '@/lib/merchandise';
+import { cn, formatPrice } from '@/lib/utils';
 import { LiveEditableText } from './live-editable-text';
 import { LiveResizableBox } from './live-resizable-box';
 import { Button } from './ui/button';
@@ -97,40 +96,45 @@ export function MerchandiseShop({ products, isAdmin, liveEditor }: MerchandiseSh
   }
 
   const cartTotal = calculateCartTotal(cartItems, products);
+  const wideColumns = getShopGridColumns(products.length);
+  // Ohne eigenen Text bleibt der Hinweis im Warenkorb weg – der Standardtext steht schon über dem Shop.
+  const cartSupportHtml = resolveLiveRichHtml(liveEditor, 'merchandise.cartSupportText', '');
 
   return (
-    <div className="merchandise-shop @container mt-12 space-y-10 break-words">
-      <section className="rounded-[1.6rem] border border-[color:var(--color-border)]/80 bg-black/20 p-4 @min-[32rem]:p-6 text-left shadow-[0_18px_40px_rgba(0,0,0,0.18)]">
+    <div className="merchandise-shop @container space-y-10 break-words">
+      <section className="section-shell content-box text-left">
         <div className="flex flex-col gap-5 @min-[48rem]:flex-row @min-[48rem]:items-start @min-[48rem]:justify-between">
           <div className="min-w-0">
-            <p className="body-copy text-sm font-semibold uppercase tracking-[0.24em]">Warenkorb</p>
-            <h2 className="section-title mt-3 text-[1.9rem]">Artikel sammeln und gesammelt zur Kasse gehen</h2>
+            {/* Eine Überschrift statt drei Fassungen derselben Aussage (Mini-Überschrift „Warenkorb“, Titel
+                „Artikel sammeln und gesammelt zur Kasse gehen“ und derselbe Satz noch einmal im Leerhinweis). */}
+            <h2 className="section-title">Warenkorb</h2>
+            {isAdmin || cartSupportHtml ? (
             <LiveResizableBox
               boxKey="merchandise.cartSupport.box"
               initialStyle={resolveLiveBoxStyle(liveEditor, 'merchandise.cartSupport.box')}
               isAdmin={isAdmin}
-              applySavedHeight={false}
               className="mt-3 max-w-3xl"
             >
               <LiveEditableText
-                as="p"
-                className="body-copy text-sm"
+                as="div"
+                className="body-copy"
                 editorKey="merchandise.cartSupportText"
-                initialHtml={resolveLiveHtml(liveEditor, 'merchandise.cartSupportText', MERCHANDISE_SUPPORT_TEXT)}
+                initialHtml={cartSupportHtml}
                 isAdmin={isAdmin}
                 title="Warenkorb Hinweistext"
                 normalizeTypography
               />
             </LiveResizableBox>
+            ) : null}
           </div>
           <div className="min-w-0 rounded-[1.2rem] border border-[color:var(--color-border)] bg-black/20 px-4 py-4 text-left @min-[48rem]:min-w-72">
-            <p className="body-copy text-xs uppercase tracking-[0.2em]">Zwischensumme</p>
-            <p className="mt-2 text-3xl font-black text-white">{formatPrice(cartTotal)}</p>
-            <p className="body-copy mt-2 text-sm">{cartItems.length} Positionen im Warenkorb</p>
+            <p className="eyebrow">Zwischensumme</p>
+            <p className="mt-2 text-3xl font-black leading-tight text-[color:var(--text-heading)]">{formatPrice(cartTotal)}</p>
+            <p className="body-copy mt-2">{cartItems.length} Positionen im Warenkorb</p>
               {cartItems.length > 0 ? (
-                <Button href="/merchandise/checkout" size="lg" className="mt-5 w-full">Zur Kasse</Button>
+                <Button href="/merchandise/checkout" className="mt-5 w-full">Zur Kasse</Button>
               ) : (
-                <Button size="lg" className="mt-5 w-full" disabled>Zur Kasse</Button>
+                <Button className="mt-5 w-full" disabled>Zur Kasse</Button>
               )}
           </div>
         </div>
@@ -149,9 +153,9 @@ export function MerchandiseShop({ products, isAdmin, liveEditor }: MerchandiseSh
               return (
                 <div key={itemKey} className="flex flex-col gap-4 rounded-[1.2rem] border border-white/10 bg-black/20 px-4 py-4 @min-[48rem]:flex-row @min-[48rem]:items-center @min-[48rem]:justify-between">
                   <div className="min-w-0">
-                    <h3 className="text-lg font-black text-white">{product.name}</h3>
-                    <p className="body-copy mt-1 text-sm">{variantLabel || 'Standardausführung'}</p>
-                    {product.estimatedDeliveryTime ? <p className="body-copy mt-1 text-sm">Lieferzeit: {product.estimatedDeliveryTime}</p> : null}
+                    <h3 className="card-title">{product.name}</h3>
+                    <p className="body-copy mt-1">{variantLabel || 'Standardausführung'}</p>
+                    {product.estimatedDeliveryTime ? <p className="body-copy mt-1">Lieferzeit: {product.estimatedDeliveryTime}</p> : null}
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
                     <div className="flex items-center rounded-full border border-[color:var(--color-border)] bg-black/20">
@@ -177,23 +181,26 @@ export function MerchandiseShop({ products, isAdmin, liveEditor }: MerchandiseSh
           </div>
         ) : (
           <div className="mt-6 rounded-[1.2rem] border border-dashed border-[color:var(--color-border)] px-5 py-6 text-left">
-            <p className="body-copy text-sm">Ihr Warenkorb ist noch leer. Legen Sie unten Ihre gewünschten Artikel hinein und gehen Sie danach gesammelt zur Kasse.</p>
+            <p className="body-copy">Ihr Warenkorb ist noch leer. Legen Sie unten die gewünschten Artikel hinein.</p>
           </div>
         )}
       </section>
 
-      <div className="grid gap-8 @min-[48rem]:grid-cols-3">
+      {/* Spaltenzahl nach Produktanzahl (siehe getWideColumns): vier Artikel stehen in einer Reihe statt 3 + 1. */}
+      <div className={cn('grid gap-6 @min-[36rem]:grid-cols-2', wideColumns === 4 ? '@min-[60rem]:grid-cols-4' : '@min-[60rem]:grid-cols-3')}>
         {products.map((product) => {
           const selection = selectedOptions[product.id];
           const productImages = [product.imageUrl, ...(product.galleryImageUrls || [])].filter((image): image is string => Boolean(image));
           const activeImage = selectedImages[product.id] || productImages[0] || '';
 
           return (
-            <article key={product.id} className="section-shell content-box min-w-0 text-left">
+            // flex-col + flex-1 an der Beschreibung: Auswahlfelder und Button aller Karten einer Reihe
+            // stehen auf derselben Höhe, auch wenn Titel oder Beschreibung unterschiedlich lang sind.
+            <article key={product.id} className="section-shell flex min-w-0 flex-col p-5 text-left">
               {activeImage ? (
-                <div className="mb-6">
+                <div className="mb-5">
                   <div className="overflow-hidden rounded-[1.2rem] border border-white/10 bg-black/20">
-                    <img src={activeImage} alt={product.name} className="h-64 w-full object-cover" />
+                    <img src={activeImage} alt={product.name} className="aspect-square w-full object-cover" />
                   </div>
                   {productImages.length > 1 ? (
                     <div className="mt-3 grid grid-cols-4 gap-2">
@@ -205,7 +212,7 @@ export function MerchandiseShop({ products, isAdmin, liveEditor }: MerchandiseSh
                           className={`overflow-hidden rounded-lg border bg-black/20 ${activeImage === image ? 'border-[color:var(--color-accent)]' : 'border-white/10'}`}
                           aria-label={`${product.name} Bild ${index + 1} anzeigen`}
                         >
-                          <img src={image} alt={`${product.name} Vorschau ${index + 1}`} className="h-16 w-full object-cover" />
+                          <img src={image} alt={`${product.name} Vorschau ${index + 1}`} className="aspect-square w-full object-cover" />
                         </button>
                       ))}
                     </div>
@@ -213,25 +220,17 @@ export function MerchandiseShop({ products, isAdmin, liveEditor }: MerchandiseSh
                 </div>
               ) : null}
 
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="min-w-0 flex-1 basis-40">
-                  {product.badge ? (
-                    <p className="body-copy text-sm font-semibold uppercase tracking-[0.24em]">{product.badge}</p>
-                  ) : null}
-                  <h2 className="section-title mt-3 text-[2rem]">{product.name}</h2>
-                </div>
-                <div className="body-copy shrink-0 rounded-full border border-[color:var(--color-border)] px-4 py-2 text-sm font-black">
-                  {formatPrice(product.price)}
-                </div>
-              </div>
+              {product.badge ? <p className="eyebrow mb-2">{product.badge}</p> : null}
+              <h2 className="card-title">{product.name}</h2>
+              <p className="mt-2 text-xl font-bold leading-tight text-[color:var(--text-heading)]">{formatPrice(product.price)}</p>
 
-              <p className="body-copy mt-4 text-sm">{product.description}</p>
-              {product.estimatedDeliveryTime ? <p className="body-copy mt-3 text-sm font-semibold">Voraussichtliche Lieferzeit: {product.estimatedDeliveryTime}</p> : null}
+              <p className="body-copy mt-4 flex-1">{product.description}</p>
+              {product.estimatedDeliveryTime ? <p className="mt-3 text-sm leading-6 text-[color:var(--text-copy)]">Lieferzeit: {product.estimatedDeliveryTime}</p> : null}
 
-              <div className="mt-6 space-y-4">
+              <div className="mt-5 space-y-4">
                 {product.sizes?.length ? (
                   <label className="block">
-                    <span className="body-copy mb-2 block text-sm font-semibold">Größe</span>
+                    <span className="body-copy mb-2 block font-semibold">Größe</span>
                     <select
                       value={selection?.size || ''}
                       onChange={(event) => setSelectedOptions((current) => ({ ...current, [product.id]: { ...current[product.id], size: event.target.value } }))}
@@ -246,7 +245,7 @@ export function MerchandiseShop({ products, isAdmin, liveEditor }: MerchandiseSh
 
                 {product.colors?.length ? (
                   <label className="block">
-                    <span className="body-copy mb-2 block text-sm font-semibold">Farbe</span>
+                    <span className="body-copy mb-2 block font-semibold">Farbe</span>
                     <select
                       value={selection?.color || ''}
                       onChange={(event) => setSelectedOptions((current) => ({ ...current, [product.id]: { ...current[product.id], color: event.target.value } }))}
@@ -260,7 +259,7 @@ export function MerchandiseShop({ products, isAdmin, liveEditor }: MerchandiseSh
                 ) : null}
 
                 <label className="block">
-                  <span className="body-copy mb-2 block text-sm font-semibold">Anzahl</span>
+                  <span className="body-copy mb-2 block font-semibold">Anzahl</span>
                   <input
                     type="number"
                     min={1}
@@ -272,7 +271,7 @@ export function MerchandiseShop({ products, isAdmin, liveEditor }: MerchandiseSh
                 </label>
               </div>
 
-              <Button onClick={() => handleAddToCart(product)} size="lg" className="mt-7 w-full flex-wrap">
+              <Button onClick={() => handleAddToCart(product)} className="mt-6 w-full flex-wrap py-2">
                 <ShoppingCart className="h-4 w-4" /> In den Warenkorb – {formatPrice(product.price * (selection?.quantity || 1))}
               </Button>
             </article>

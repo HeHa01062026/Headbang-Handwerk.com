@@ -1,9 +1,10 @@
+// Bewusst ohne Paketnamen: Die Sponsoring-Pakete werden im CMS umbenannt (aus „Bronze/Silber/Gold“
+// wurde „Bühnenbauer/Wegbereiter/…“), feste Namen hier liefen deshalb auseinander.
 export const contactInterestOptions = [
-  'Sponsoring Bronze',
-  'Sponsoring Silber',
-  'Sponsoring Gold',
-  'Exklusivpartner',
+  'Sponsoring',
   'Bannerfläche',
+  'Mitgliedschaft',
+  'Spende',
   'Allgemeine Anfrage',
 ];
 

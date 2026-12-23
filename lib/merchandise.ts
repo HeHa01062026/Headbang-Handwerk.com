@@ -67,3 +67,14 @@ export function parseCartMetadata(metadata: Record<string, string | undefined>) 
     color: colors[index] && colors[index] !== '-' ? colors[index] : undefined,
   }));
 }
+
+/**
+ * Spaltenzahl des Produktrasters auf breiten Bildschirmen: 3 oder 4 – je nachdem, bei welcher Zahl in
+ * der letzten Reihe weniger Plätze leer bleiben (4 Artikel → 4 Spalten statt 3 + 1 einzelner Artikel).
+ * Bei Gleichstand 3, weil die Karten dann breiter sind.
+ */
+export function getShopGridColumns(productCount: number): 3 | 4 {
+  const emptySlots = (columns: number) => (columns - (productCount % columns)) % columns;
+
+  return emptySlots(4) < emptySlots(3) ? 4 : 3;
+}

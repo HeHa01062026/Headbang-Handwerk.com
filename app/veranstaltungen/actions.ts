@@ -12,6 +12,7 @@ import {
 import { hasFirebaseConfig, isFirebaseAuthError, isInvalidFirebaseConfigError } from '@/lib/cms/firebase';
 import { getCmsContent, saveCmsContent } from '@/lib/cms/storage';
 import {
+  formatEventDateRange,
   normalizeEventDetailViewMode,
   normalizeStructuredEventDate,
   normalizeEventStatus,
@@ -126,9 +127,13 @@ async function applyEventImageFromFormData(formData: FormData, event: Event, exi
 
 function parseEventFromFormData(formData: FormData, existingId?: string, existingEvent?: Event): Event {
   const title = sanitizeText(formData.get('title'));
-  const date = sanitizeText(formData.get('date'));
   const startDate = sanitizeText(formData.get('startDate'));
   const endDate = sanitizeText(formData.get('endDate'));
+  // Das Freitext-Datum hat kein Formularfeld mehr, angezeigt wird das strukturierte Datum. Das Feld
+  // wird als formatierter Spiegel mitgeführt; ohne gültiges Startdatum bleibt der alte Wert als Rückfall.
+  const date = formData.has('date')
+    ? sanitizeText(formData.get('date'))
+    : formatEventDateRange(normalizeStructuredEventDate(startDate), normalizeStructuredEventDate(endDate)) || existingEvent?.date || '';
   const location = sanitizeText(formData.get('location'));
   const festivalName = sanitizeText(formData.get('festivalName'));
   const description = sanitizeText(formData.get('description'));
@@ -202,8 +207,8 @@ export async function addEventAction(formData: FormData) {
   const current = await getCmsContent();
   let nextEvent = parseEventFromFormData(formData);
 
-  if (!nextEvent.title || !nextEvent.date || !nextEvent.location) {
-    redirectWithAdminError('Bitte Titel, Datumsanzeige und Ort der Veranstaltung ausfuellen.');
+  if (!nextEvent.title || !nextEvent.location) {
+    redirectWithAdminError('Bitte Titel und Ort der Veranstaltung ausfuellen.');
   }
 
   const dateValidationError = validateStructuredEventDates(

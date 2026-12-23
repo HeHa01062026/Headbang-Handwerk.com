@@ -29,18 +29,18 @@ function getSupportTypeOptions() {
     ['tools_or_machines', 'Werkzeuge oder Maschinen'],
     ['transport', 'Transport oder Logistik'],
     ['personnel', 'Personal'],
-    ['financial', 'Finanzielle Unterstuetzung'],
+    ['financial', 'Finanzielle Unterstützung'],
     ['other', 'Sonstiges'],
   ] as const;
 }
 
 function getPublicErrorMessage(errorCode?: string) {
   if (errorCode === 'consent') {
-    return 'Bitte bestaetigt die erforderlichen Hinweise zur Datenverarbeitung, Rechnungszahlung und Logoplatzierung.';
+    return 'Bitte bestätigt die erforderlichen Hinweise zur Datenverarbeitung, Rechnungszahlung und Logoplatzierung.';
   }
 
   if (errorCode === 'upload') {
-    return 'Die Anfrage konnte wegen der hochgeladenen Datei nicht gespeichert werden. Bitte prueft Dateityp und Dateigroesse und versucht es erneut.';
+    return 'Die Anfrage konnte wegen der hochgeladenen Datei nicht gespeichert werden. Bitte prüft Dateityp und Dateigröße und versucht es erneut.';
   }
 
   return 'Die Anfrage konnte gerade nicht gespeichert werden. Bitte versucht es in wenigen Minuten erneut oder meldet euch direkt per E-Mail.';
@@ -88,7 +88,7 @@ export default async function EventSponsoringRequestPage({
       <div className="mx-auto max-w-4xl space-y-8">
         <section className="rounded-[1.9rem] border border-[color:var(--color-border)]/80 bg-[linear-gradient(180deg,rgba(18,12,9,0.86)_0%,rgba(10,7,5,0.76)_100%)] p-8 shadow-[0_24px_60px_rgba(0,0,0,0.28)]">
           <a href={`/veranstaltungen/${encodeURIComponent(event.id)}/sponsoring`} className="inline-flex items-center rounded-xl border border-[color:var(--color-border)] px-4 py-2 text-sm font-semibold text-[color:var(--color-foreground)] transition hover:border-[color:var(--color-accent)] hover:text-[color:var(--color-accent-soft)]">
-            Zurueck zur Sponsoringseite
+            Zurück zur Sponsoringseite
           </a>
           <p className="mt-6 text-sm font-semibold uppercase tracking-[0.28em] text-[color:var(--color-accent-soft)]">Sponsoringanfrage</p>
           <h1 className="mt-3 text-4xl font-black text-[color:var(--color-foreground)]">{pkg.name}</h1>
@@ -111,9 +111,9 @@ export default async function EventSponsoringRequestPage({
         {submitted ? (
           <section className="rounded-[1.6rem] border border-green-500/35 bg-green-950/20 p-6 text-green-100">
             <h2 className="text-2xl font-black">Anfrage gespeichert</h2>
-            <p className="mt-3 text-sm leading-7">Vielen Dank. Eure Sponsoringanfrage fuer {event.festivalName || event.title} zum Paket {pkg.name} wurde entgegengenommen. Headbang Handwerk prueft die Anfrage und meldet sich anschliessend mit der weiteren Abstimmung und der spaeteren Rechnung.</p>
+            <p className="mt-3 text-sm leading-7">Vielen Dank. Eure Sponsoringanfrage für {event.festivalName || event.title} zum Paket {pkg.name} wurde entgegengenommen. Headbang Handwerk prüft die Anfrage und meldet sich anschließend mit der weiteren Abstimmung und der spaeteren Rechnung.</p>
             {query?.ref ? <p className="mt-3 text-sm font-semibold">Referenz: {query.ref}</p> : null}
-            <p className="mt-3 text-sm leading-7">Die Zahlung erfolgt nicht online, sondern spaeter manuell per Rechnung. Die Logoplatzierung erfolgt durch Headbang Handwerk.</p>
+            <p className="mt-3 text-sm leading-7">Die Zahlung erfolgt nicht online, sondern später manuell per Rechnung. Die Logoplatzierung erfolgt durch Headbang Handwerk.</p>
           </section>
         ) : null}
 
@@ -161,7 +161,7 @@ export default async function EventSponsoringRequestPage({
             </label>
 
             <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-[color:var(--color-foreground)]">Strasse</span>
+              <span className="mb-2 block text-sm font-semibold text-[color:var(--color-foreground)]">Straße</span>
               <input name="billingStreet" required maxLength={160} className="w-full rounded-xl border border-[color:var(--color-border)] bg-black/20 px-4 py-3 text-[color:var(--color-foreground)]" />
             </label>
             <label className="block">
@@ -185,7 +185,7 @@ export default async function EventSponsoringRequestPage({
 
             {isCustom ? (
               <fieldset className="lg:col-span-2 rounded-[1.4rem] border border-[color:var(--color-border)]/70 bg-black/10 p-5">
-                <legend className="px-2 text-sm font-semibold text-[color:var(--color-foreground)]">Art der Unterstuetzung</legend>
+                <legend className="px-2 text-sm font-semibold text-[color:var(--color-foreground)]">Art der Unterstützung</legend>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   {getSupportTypeOptions().map(([value, label]) => (
                     <label key={value} className="flex items-center gap-3 rounded-xl border border-white/8 bg-black/15 px-4 py-3 text-sm text-[color:var(--color-foreground)]">
@@ -222,7 +222,7 @@ export default async function EventSponsoringRequestPage({
 
             <label className="flex items-center gap-3 rounded-xl border border-[color:var(--color-border)]/70 bg-black/10 px-4 py-3 text-sm text-[color:var(--color-foreground)] lg:col-span-2">
               <input type="checkbox" name="acceptInvoicePayment" required className="h-4 w-4" />
-              Ich nehme zur Kenntnis, dass die Zahlung spaeter manuell per Rechnung erfolgt.
+              Ich nehme zur Kenntnis, dass die Zahlung später manuell per Rechnung erfolgt.
             </label>
 
             <label className="flex items-center gap-3 rounded-xl border border-[color:var(--color-border)]/70 bg-black/10 px-4 py-3 text-sm text-[color:var(--color-foreground)] lg:col-span-2">

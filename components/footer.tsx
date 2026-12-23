@@ -103,8 +103,8 @@ export function Footer({
   return (
     <footer className="relative mt-6 border-t border-[color:var(--color-border)] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--color-background)_88%,black)_0%,var(--color-background)_100%)] sm:mt-8">
       <div className="fire-divider" />
-      {/* Seitliches Padding wie der Hauptinhalt der Startseite (px-4 sm:px-6 lg:px-8), damit die Kanten bündig sind. */}
-      <div className="site-shell w-full px-4 py-14 text-center sm:px-6 lg:px-8">
+      {/* page-column: dieselbe Spalte wie Navigation und Seiteninhalt, damit die Kanten bündig sind. */}
+      <div className="site-shell page-column py-10 text-center">
         {isAdmin ? (
           <section className="mb-8 rounded-[1.4rem] border border-[#ff9d3c]/30 bg-[#130d09]/92 p-5 text-left shadow-[0_20px_50px_rgba(0,0,0,0.25)] backdrop-blur-sm">
             <div className="mb-4">
@@ -153,12 +153,12 @@ export function Footer({
           boxKey="footer.top.brand.box"
           initialStyle={resolveLiveBoxStyle(liveEditor, 'footer.top.brand.box')}
           isAdmin={isAdmin}
-          lockHorizontal
-          growWithContent
-          className="rounded-[1.4rem] border border-white/10 bg-[linear-gradient(180deg,rgba(22,14,10,0.92)_0%,rgba(10,7,5,0.85)_100%)] p-6 text-left shadow-[0_18px_40px_rgba(0,0,0,0.22)]"
+          className="content-box rounded-[1.4rem] border border-white/10 bg-[linear-gradient(180deg,rgba(22,14,10,0.92)_0%,rgba(10,7,5,0.85)_100%)] text-left shadow-[0_18px_40px_rgba(0,0,0,0.22)]"
         >
-          <h2 className="text-[1.35rem] font-black leading-[1.05] sm:text-[1.8rem]">{contactHeading}</h2>
-          <ul className="mt-5 flex flex-col gap-3">
+          {/* Ab Tablet-Breite stehen die Kontaktwege nebeneinander: Untereinander war der Footer auf jeder
+              Seite rund 150px höher als nötig. */}
+          <h2 className="card-title">{contactHeading}</h2>
+          <ul className="mt-4 flex flex-col gap-3 md:flex-row md:flex-wrap md:gap-x-10">
             {contactRows.map((row) => {
               const opensNewTab = isExternalUrl(row.href) && !row.href.startsWith('mailto:');
 
@@ -192,7 +192,7 @@ export function Footer({
           <section id="footer-sponsoren" aria-label="Sponsoren im Footer" className="mt-8 scroll-mt-32 space-y-6 rounded-[1.4rem] border border-white/10 bg-black/15 p-5">
             {sponsorGroups.map((group) => (
               <div key={group.package.id}>
-                <h2 className="text-sm font-black uppercase tracking-[0.18em] text-[color:var(--color-accent-soft)]">{group.package.name}</h2>
+                <h2 className="eyebrow">{group.package.name}</h2>
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
                   {group.partners.map((partner) => (
                     <PartnerTile key={partner.id} partner={partner} size="footer" />
@@ -203,16 +203,14 @@ export function Footer({
           </section>
         ) : null}
 
-        <div className="mt-8 flex w-full justify-center">
+        <div className="mt-6 flex w-full justify-center">
           <LiveResizableBox
             boxKey="footer.legal.box"
             initialStyle={resolveLiveBoxStyle(liveEditor, 'footer.legal.box')}
             isAdmin={isAdmin}
-            lockHorizontal
-            growWithContent
             className="w-full"
           >
-            <div className="body-copy flex w-full flex-wrap items-center justify-center gap-x-5 gap-y-3 border-t border-[color:var(--color-border)] pt-5 text-center text-sm">
+            <div className="body-copy flex w-full flex-wrap items-center justify-center gap-x-5 gap-y-3 border-t border-[color:var(--color-border)] pt-5 text-center">
               <p>
                 © {year}{' '}
                 <LiveEditableText as="span" className="inline" editorKey="footer.copyrightName" initialHtml={resolveLiveHtml(liveEditor, 'footer.copyrightName', content.copyrightName)} isAdmin={isAdmin} title="Footer Copyright" />

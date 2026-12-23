@@ -4,7 +4,7 @@ import { Button } from './ui/button';
 export function SectionBannerTeaser() {
   return (
     <section className="py-24 bg-transparent">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="page-column">
         <div className="section-shell p-8 sm:p-12">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
             <div className="text-center lg:text-center">

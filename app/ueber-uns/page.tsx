@@ -85,7 +85,7 @@ export default async function UeberUnsPage({
 
   return (
     <EditablePageShell cms={cms} isAdmin={isAdmin} mainClassName={isAdmin ? 'min-h-screen bg-transparent pt-6 pb-40 lg:pt-8' : 'min-h-screen bg-transparent pt-6 pb-14 lg:pt-8'}>
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="page-column">
           {isAdmin ? (
             <section className="mb-10 rounded-[1.8rem] border border-[color:var(--color-border)]/70 bg-[linear-gradient(180deg,rgba(22,14,10,0.88)_0%,rgba(10,7,5,0.82)_100%)] p-6 shadow-[0_18px_40px_rgba(0,0,0,0.22)]">
               <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">

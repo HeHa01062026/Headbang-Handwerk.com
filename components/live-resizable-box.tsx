@@ -13,19 +13,34 @@ interface LiveResizableBoxProps {
   children: ReactNode;
   initialStyle?: ResolvedLiveBoxStyle;
   isAdmin: boolean;
+  /**
+   * Standard seit 12/2026: Das Layout kommt aus dem Code. Die Box nimmt die volle Spaltenbreite ein,
+   * ihre Höhe folgt dem Inhalt und sie steht dort, wo die Seite sie hinstellt. Im Live-Editor
+   * gespeicherte Maße und Verschiebungen werden nicht angewendet – sie hatten auf fast jeder Seite
+   * Inhalte abgeschnitten, Scrollbereiche in Karten erzeugt und Blöcke aus der Spalte geschoben
+   * (die Werte passten nur zu der Fensterbreite, in der sie gezogen wurden).
+   * Die folgenden Schalter geben einzelne Freiheiten gezielt wieder frei.
+   */
+  /** Gespeicherte Verschiebung anwenden und den „Bewegen“-Griff zeigen. */
   allowPosition?: boolean;
+  /** Gespeicherte Höhe anwenden und den Größen-Griff zeigen. */
   applySavedHeight?: boolean;
+  /** Mit applySavedHeight: Die gespeicherte Höhe gilt als Mindesthöhe, bei mehr Inhalt wächst die Box. */
   growWithContent?: boolean;
   /**
-   * Für Bereiche, die die volle Spaltenbreite einnehmen sollen: Gespeicherte Breite und
-   * horizontale Verschiebung werden ignoriert (Desktop und Mobil), damit alle Bereiche
-   * bündig untereinander stehen. Vertikal verschieben und die Höhe ändern bleibt möglich.
-   * Beim nächsten Speichern werden alte Breiten- und x-Werte aus den CMS-Daten entfernt.
+   * Volle Spaltenbreite: Gespeicherte Breite und horizontale Verschiebung werden ignoriert (Desktop und
+   * Mobil), damit alle Bereiche bündig untereinander stehen. Beim nächsten Speichern werden alte
+   * Breiten- und x-Werte aus den CMS-Daten entfernt. Nur für frei platzierbare Boxen abschalten.
    */
   lockHorizontal?: boolean;
+  /**
+   * In einem Grid oder einer Flex-Reihe die ganze Zelle füllen, damit nebeneinanderstehende Boxen
+   * gleich hoch enden. Ohne den Schalter ist die Box nur so hoch wie ihr Inhalt.
+   */
+  fill?: boolean;
 }
 
-export function LiveResizableBox({ boxKey, className, children, initialStyle, isAdmin, allowPosition = true, applySavedHeight = true, growWithContent = false, lockHorizontal = false }: LiveResizableBoxProps) {
+export function LiveResizableBox({ boxKey, className, children, initialStyle, isAdmin, allowPosition = false, applySavedHeight = false, growWithContent = false, lockHorizontal = true, fill = false }: LiveResizableBoxProps) {
   const ref = useRef<HTMLDivElement | null>(null);
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [viewport, setViewport] = useState<LiveViewport>('desktop');
@@ -415,17 +430,16 @@ export function LiveResizableBox({ boxKey, className, children, initialStyle, is
   return (
     <div
       ref={ref}
-      className={`live-resizable-box relative mx-auto w-full min-h-0 min-w-0 self-start justify-self-stretch${growWithContent ? ' flex flex-col' : ''}`}
+      className={`live-resizable-box relative mx-auto w-full min-h-0 min-w-0 ${fill ? 'self-stretch' : 'self-start'} justify-self-stretch${growWithContent ? ' flex flex-col' : ''}`}
       style={buildResponsiveStyle(boxStyles)}
+      // Hinweis nur, wenn die Box überhaupt Griffe hat – sonst wäre er auf jeder Box ein falsches Versprechen.
       title={
-        isAdmin
-          ? lockHorizontal
-            ? allowPosition
-              ? 'Klick zum Bearbeiten, unten rechts Höhe ändern, oben mittig nach oben/unten verschieben (Breite folgt der Spalte)'
-              : 'Klick zum Bearbeiten, unten rechts Höhe ändern (Breite folgt der Spalte)'
-            : allowPosition
-              ? 'Klick zum Bearbeiten, unten rechts Größe ändern, oben mittig verschieben'
-              : 'Klick zum Bearbeiten, unten rechts Größe ändern'
+        isAdmin && (applySavedHeight || allowPosition)
+          ? [
+              'Klick zum Bearbeiten',
+              applySavedHeight ? (lockHorizontal ? 'unten rechts Höhe ändern (Breite folgt der Spalte)' : 'unten rechts Größe ändern') : null,
+              allowPosition ? (lockHorizontal ? 'oben mittig nach oben/unten verschieben' : 'oben mittig verschieben') : null,
+            ].filter(Boolean).join(', ')
           : undefined
       }
     >
@@ -440,7 +454,7 @@ export function LiveResizableBox({ boxKey, className, children, initialStyle, is
           </span>
         </button>
       ) : null}
-      <div className={`relative ${growWithContent ? 'flex-1' : 'h-full'} w-full overflow-x-hidden ${className}`}>
+      <div className={`relative ${growWithContent ? 'flex-1' : 'h-full'} w-full overflow-x-clip ${className}`}>
         {children}
       </div>
       {isAdmin && applySavedHeight && !lockHorizontal ? (

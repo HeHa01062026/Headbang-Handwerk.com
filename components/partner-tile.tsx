@@ -150,7 +150,7 @@ export function PartnerTile({ partner, size, fill = false }: { partner: PartnerE
           ) : null}
 
           {partner.description ? (
-            <p className="body-copy mt-4 text-center text-sm leading-7">{partner.description}</p>
+            <p className="body-copy mt-4 text-center leading-7">{partner.description}</p>
           ) : null}
 
           {partner.website ? (

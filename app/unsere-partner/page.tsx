@@ -11,7 +11,7 @@ import { resolveLiveBoxStyle, resolveLiveHtml } from '@/lib/cms/live-editor';
 import type { PartnerEntry } from '@/lib/cms/schema';
 import { getCmsContent } from '@/lib/cms/storage';
 import { groupPartners, PARTNER_KIND_LABELS, type SponsorPackageGroup } from '@/lib/partners';
-import { normalizePartnerLogoBoxOpacity } from '@/lib/utils';
+import { cn, normalizePartnerLogoBoxOpacity } from '@/lib/utils';
 import { addPartnerAction, movePartnerAction, removePartnerAction, updatePartnerAction } from './actions';
 
 export const metadata: Metadata = {
@@ -90,9 +90,11 @@ function PartnerAdminBadges({ partner, packages }: { partner: PartnerEntry; pack
 function SponsorGroupSection({ group }: { group: SponsorPackageGroup }) {
   return (
     <div>
-      <h3 className="text-center text-xl font-black text-white sm:text-2xl">{group.package.name}</h3>
+      <h3 className="card-title text-center">{group.package.name}</h3>
       {group.tier === 'xxl' ? (
-        <div className="mt-5 space-y-6">
+        // Mehrere Headliner stehen ab Tablet-Breite nebeneinander – untereinander in voller Breite
+        // füllten zwei Logos allein mehr als einen Bildschirm.
+        <div className={cn('mt-5 grid gap-6', group.partners.length > 1 && 'md:grid-cols-2')}>
           {group.partners.map((partner) => (
             <PartnerTile key={partner.id} partner={partner} size="xxl" fill />
           ))}
@@ -110,9 +112,12 @@ function SponsorGroupSection({ group }: { group: SponsorPackageGroup }) {
 
 function PartnerGroupGrid({ partners }: { partners: PartnerEntry[] }) {
   return (
-    <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+    // Flex statt Grid: Eine unvollständige letzte Reihe steht mittig statt linksbündig mit Loch rechts.
+    <div className="mt-6 flex flex-wrap justify-center gap-4">
       {partners.map((partner) => (
-        <PartnerTile key={partner.id} partner={partner} size="medium" fill />
+        <div key={partner.id} className="flex w-[calc((100%-1rem)/2)] sm:w-[calc((100%-2rem)/3)] lg:w-[calc((100%-3rem)/4)]">
+          <PartnerTile partner={partner} size="medium" fill />
+        </div>
       ))}
     </div>
   );
@@ -149,7 +154,7 @@ export default async function UnserePartnerPage({
 
   return (
     <EditablePageShell cms={cms} isAdmin={isAdmin} mainClassName="min-h-screen bg-transparent pt-6 pb-14 lg:pt-8">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="page-column page-stack">
         {isAdmin ? (
           <section className="mb-10 rounded-[1.8rem] border border-[color:var(--color-border)]/70 bg-[linear-gradient(180deg,rgba(22,14,10,0.88)_0%,rgba(10,7,5,0.82)_100%)] p-6 shadow-[0_18px_40px_rgba(0,0,0,0.22)]">
             <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
@@ -268,30 +273,29 @@ export default async function UnserePartnerPage({
           </section>
         ) : null}
 
-        <LiveResizableBox boxKey="partners.intro.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'partners.intro.box')} isAdmin={isAdmin} className="content-flow text-center mb-10 max-w-4xl mx-auto">
+        <LiveResizableBox boxKey="partners.intro.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'partners.intro.box')} isAdmin={isAdmin} className="page-intro">
           <h1 className="page-title">
             <LiveEditableText as="span" className="inline" editorKey="partners.title" initialHtml={resolveLiveHtml(liveEditor, 'partners.title', 'Unsere Partner')} isAdmin={isAdmin} title="Partner Titel" />
           </h1>
-          <LiveEditableText as="p" className="body-copy-lg" editorKey="partners.lead" initialHtml={resolveLiveHtml(liveEditor, 'partners.lead', 'Diese Unternehmen, Betriebe und Unterstützer begleiten Headbang Handwerk bereits auf dem Weg zu mehr Sichtbarkeit für das Handwerk.')} isAdmin={isAdmin} title="Partner Einleitung" />
-        </LiveResizableBox>
-
-        <div className="mb-12 flex flex-wrap items-center justify-center gap-3">
+          <LiveEditableText as="div" className="body-copy-lg" editorKey="partners.lead" initialHtml={resolveLiveHtml(liveEditor, 'partners.lead', 'Diese Unternehmen, Betriebe und Unterstützer begleiten Headbang Handwerk bereits auf dem Weg zu mehr Sichtbarkeit für das Handwerk.')} isAdmin={isAdmin} title="Partner Einleitung" />
+          <div className="flex flex-wrap items-center justify-center gap-3">
           {jumpLinks.map((link) => (
             <a
               key={link.href}
               href={link.href}
-              className="rounded-full border border-[color:var(--color-border)] bg-black/15 px-4 py-2 text-sm font-bold text-[color:var(--color-accent-soft)] transition hover:border-[color:var(--color-accent)] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-accent)]"
+              className="inline-flex min-h-10 items-center rounded-full border border-[color:var(--color-border)] bg-black/15 px-4 text-sm font-bold text-[color:var(--color-accent-soft)] transition hover:border-[color:var(--color-accent)] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-accent)]"
             >
               {link.label}
             </a>
           ))}
-          <Button href="/sponsoren" size="md">Sponsoringpakete ansehen</Button>
-        </div>
+            <Button href="/sponsoren">Sponsoringpakete ansehen</Button>
+          </div>
+        </LiveResizableBox>
 
-        <div className="space-y-14">
+        <div className="page-stack">
           {hasPageSponsors ? (
-            <section id="sponsoren" aria-labelledby="sponsoren-heading" className="section-shell content-box scroll-mt-32 sm:p-8">
-              <h2 id="sponsoren-heading" className="section-title text-center text-[1.9rem] sm:text-[2.2rem]">Sponsoren</h2>
+            <section id="sponsoren" aria-labelledby="sponsoren-heading" className="section-shell content-box scroll-mt-32">
+              <h2 id="sponsoren-heading" className="section-title text-center">Sponsoren</h2>
               <div className="mt-8 space-y-10">
                 {grouped.sponsorGroups.filter((group) => group.tier === 'xxl').map((group) => (
                   <SponsorGroupSection key={group.package.id} group={group} />
@@ -312,15 +316,15 @@ export default async function UnserePartnerPage({
           ) : null}
 
           {grouped.cooperation.length ? (
-            <section id="kooperationspartner" aria-labelledby="kooperationspartner-heading" className="section-shell content-box scroll-mt-32 sm:p-8">
-              <h2 id="kooperationspartner-heading" className="section-title text-center text-[1.9rem] sm:text-[2.2rem]">{PARTNER_KIND_LABELS.cooperation}</h2>
+            <section id="kooperationspartner" aria-labelledby="kooperationspartner-heading" className="section-shell content-box scroll-mt-32">
+              <h2 id="kooperationspartner-heading" className="section-title text-center">{PARTNER_KIND_LABELS.cooperation}</h2>
               <PartnerGroupGrid partners={grouped.cooperation} />
             </section>
           ) : null}
 
           {grouped.network.length ? (
-            <section id="netzwerkkooperationspartner" aria-labelledby="netzwerkkooperationspartner-heading" className="section-shell content-box scroll-mt-32 sm:p-8">
-              <h2 id="netzwerkkooperationspartner-heading" className="section-title text-center text-[1.9rem] sm:text-[2.2rem]">{PARTNER_KIND_LABELS.network}</h2>
+            <section id="netzwerkkooperationspartner" aria-labelledby="netzwerkkooperationspartner-heading" className="section-shell content-box scroll-mt-32">
+              <h2 id="netzwerkkooperationspartner-heading" className="section-title text-center">{PARTNER_KIND_LABELS.network}</h2>
               <PartnerGroupGrid partners={grouped.network} />
             </section>
           ) : null}
@@ -328,8 +332,8 @@ export default async function UnserePartnerPage({
           {grouped.unassigned.length ? (
             // Bestehende Einträge ohne Partnerart bleiben hier öffentlich sichtbar,
             // bis sie im Adminbereich zugeordnet sind. Danach entfällt der Bereich.
-            <section id="weitere-partner" aria-labelledby="weitere-partner-heading" className="section-shell content-box scroll-mt-32 sm:p-8">
-              <h2 id="weitere-partner-heading" className="section-title text-center text-[1.9rem] sm:text-[2.2rem]">Weitere Partner</h2>
+            <section id="weitere-partner" aria-labelledby="weitere-partner-heading" className="section-shell content-box scroll-mt-32">
+              <h2 id="weitere-partner-heading" className="section-title text-center">Weitere Partner</h2>
               <PartnerGroupGrid partners={grouped.unassigned} />
             </section>
           ) : null}

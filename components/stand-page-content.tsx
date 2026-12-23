@@ -63,24 +63,24 @@ export function StandPageContent({ cms, isAdmin, event }: StandPageContentProps)
   const standAssetKind = hasStandAsset ? getStandAssetKind(activeAssetUrl, activeAssetContentType) : 'file';
 
   return (
-    <EditablePageShell cms={cms} isAdmin={isAdmin} mainClassName="min-h-screen bg-[#0a0a0a] pt-24 pb-20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <EditablePageShell cms={cms} isAdmin={isAdmin} mainClassName="min-h-screen bg-transparent pt-6 pb-14 lg:pt-8">
+      <div className="page-column page-stack">
         {event ? (
-          <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <a
               href="/veranstaltungen"
               className="link-copy inline-flex items-center gap-2 self-start rounded-xl border border-[color:var(--color-border)]/70 bg-black/15 px-4 py-2 text-sm font-semibold transition hover:border-[color:var(--color-accent)]"
             >
-              Zuruck zu Veranstaltungen
+              Zurück zu den Veranstaltungen
             </a>
-            <div className="body-copy rounded-full border border-[color:var(--color-border)] px-4 py-2 text-sm font-semibold">
+            <div className="body-copy rounded-full border border-[color:var(--color-border)] px-4 py-2 font-semibold">
               Aktiver Festival-Stand: {event.festivalName}
             </div>
           </div>
         ) : null}
 
-        <LiveResizableBox boxKey={getStandBoxKey(eventId, 'header')} initialStyle={resolveLiveBoxStyle(liveEditor, getStandBoxKey(eventId, 'header'))} isAdmin={isAdmin} className="content-flow mb-14">
-          <div className="body-copy mb-6 inline-flex items-center gap-2 rounded-full border border-[color:var(--color-border)] px-3 py-1.5 text-sm font-medium">
+        <LiveResizableBox boxKey={getStandBoxKey(eventId, 'header')} initialStyle={resolveLiveBoxStyle(liveEditor, getStandBoxKey(eventId, 'header'))} isAdmin={isAdmin} className="page-intro">
+          <div className="eyebrow inline-flex items-center gap-2">
             <Layers className="w-3.5 h-3.5" />
             <LiveEditableText as="span" className="inline" editorKey={getStandEditorKey(eventId, 'badge')} initialHtml={resolveLiveHtml(liveEditor, getStandEditorKey(eventId, 'badge'), activeBadge)} isAdmin={isAdmin} title="3D-Stand Badge" />
           </div>
@@ -88,13 +88,13 @@ export function StandPageContent({ cms, isAdmin, event }: StandPageContentProps)
             <LiveEditableText as="span" className="inline" editorKey={getStandEditorKey(eventId, 'title')} initialHtml={resolveLiveHtml(liveEditor, getStandEditorKey(eventId, 'title'), activeTitle)} isAdmin={isAdmin} title="3D-Stand Titel" />{' '}
             <LiveEditableText as="span" className="inline" editorKey={getStandEditorKey(eventId, 'accentWord')} initialHtml={resolveLiveHtml(liveEditor, getStandEditorKey(eventId, 'accentWord'), activeAccentWord)} isAdmin={isAdmin} title="3D-Stand Hervorhebung" />
           </h1>
-          {event ? <p className="body-copy text-lg font-semibold">Festival: {event.title}</p> : null}
-          <LiveEditableText as="p" className="body-copy-lg max-w-2xl" editorKey={getStandEditorKey(eventId, 'lead')} initialHtml={resolveLiveHtml(liveEditor, getStandEditorKey(eventId, 'lead'), activeLead)} isAdmin={isAdmin} title="3D-Stand Einleitung" />
+          {event ? <p className="body-copy-lg font-semibold">Festival: {event.title}</p> : null}
+          <LiveEditableText as="div" className="body-copy-lg" editorKey={getStandEditorKey(eventId, 'lead')} initialHtml={resolveLiveHtml(liveEditor, getStandEditorKey(eventId, 'lead'), activeLead)} isAdmin={isAdmin} title="3D-Stand Einleitung" />
         </LiveResizableBox>
 
-        <LiveResizableBox boxKey={getStandBoxKey(eventId, 'visualization')} initialStyle={resolveLiveBoxStyle(liveEditor, getStandBoxKey(eventId, 'visualization'))} isAdmin={isAdmin} className="content-box mb-14 rounded-2xl border border-[#2a2a2a] bg-[#141414]">
+        <LiveResizableBox boxKey={getStandBoxKey(eventId, 'visualization')} initialStyle={resolveLiveBoxStyle(liveEditor, getStandBoxKey(eventId, 'visualization'))} isAdmin={isAdmin} className="section-shell content-box">
           <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <LiveEditableText as="h2" className="section-title text-[1.7rem]" editorKey={getStandEditorKey(eventId, 'overviewTitle')} initialHtml={resolveLiveHtml(liveEditor, getStandEditorKey(eventId, 'overviewTitle'), activeOverviewTitle)} isAdmin={isAdmin} title="3D-Stand Übersichtstitel" />
+            <LiveEditableText as="h2" className="section-title" editorKey={getStandEditorKey(eventId, 'overviewTitle')} initialHtml={resolveLiveHtml(liveEditor, getStandEditorKey(eventId, 'overviewTitle'), activeOverviewTitle)} isAdmin={isAdmin} title="3D-Stand Übersichtstitel" />
             {hasStandAsset ? (
               <a
                 href={activeAssetUrl}
@@ -106,7 +106,7 @@ export function StandPageContent({ cms, isAdmin, event }: StandPageContentProps)
               </a>
             ) : null}
           </div>
-          <div className="relative aspect-video max-w-4xl mx-auto overflow-hidden rounded-xl border border-[#2a2a2a] bg-[#0a0a0a]">
+          <div className="relative mx-auto aspect-square max-w-4xl overflow-hidden rounded-xl border border-white/10 bg-black/40 sm:aspect-video">
             {hasStandAsset ? (
               standAssetKind === 'pdf' ? (
                 <iframe src={activeAssetUrl} title={activeAssetName || stand.overviewTitle} className="h-full w-full" />
@@ -118,16 +118,16 @@ export function StandPageContent({ cms, isAdmin, event }: StandPageContentProps)
                 <div className="flex h-full items-center justify-center p-8 text-center">
                   <div>
                     <Layers className="mx-auto mb-4 h-16 w-16 text-[color:var(--color-accent)]/25" />
-                    <p className="section-title text-[1.3rem]">{activeAssetName || '3D-Stand-Datei'}</p>
-                    <LiveEditableText as="p" className="body-copy mt-2 text-sm" editorKey={getStandEditorKey(eventId, 'assetFallbackText')} initialHtml={resolveLiveHtml(liveEditor, getStandEditorKey(eventId, 'assetFallbackText'), 'Diese Datei kann direkt geöffnet oder heruntergeladen werden.')} isAdmin={isAdmin} title="3D-Stand Datei Hinweis" />
+                    <p className="card-title">{activeAssetName || '3D-Stand-Datei'}</p>
+                    <LiveEditableText as="p" className="body-copy mt-2" editorKey={getStandEditorKey(eventId, 'assetFallbackText')} initialHtml={resolveLiveHtml(liveEditor, getStandEditorKey(eventId, 'assetFallbackText'), 'Diese Datei kann direkt geöffnet oder heruntergeladen werden.')} isAdmin={isAdmin} title="3D-Stand Datei Hinweis" />
                   </div>
                 </div>
               )
             ) : (
               <div className="flex h-full items-center justify-center">
                 <div className="text-center">
-                  <Layers className="mx-auto mb-4 h-24 w-24 text-[color:var(--color-accent)]/20" />
-                  <LiveEditableText as="p" className="body-copy text-sm" editorKey={getStandEditorKey(eventId, 'overviewPlaceholderTitle')} initialHtml={resolveLiveHtml(liveEditor, getStandEditorKey(eventId, 'overviewPlaceholderTitle'), stand.overviewPlaceholderTitle)} isAdmin={isAdmin} title="3D-Stand Placeholder Titel" />
+                  <Layers className="mx-auto mb-3 h-12 w-12 text-[color:var(--color-accent)]/20 sm:mb-4 sm:h-24 sm:w-24" />
+                  <LiveEditableText as="p" className="body-copy" editorKey={getStandEditorKey(eventId, 'overviewPlaceholderTitle')} initialHtml={resolveLiveHtml(liveEditor, getStandEditorKey(eventId, 'overviewPlaceholderTitle'), stand.overviewPlaceholderTitle)} isAdmin={isAdmin} title="3D-Stand Placeholder Titel" />
                   <LiveEditableText as="p" className="body-copy text-xs" editorKey={getStandEditorKey(eventId, 'overviewPlaceholderText')} initialHtml={resolveLiveHtml(liveEditor, getStandEditorKey(eventId, 'overviewPlaceholderText'), stand.overviewPlaceholderText)} isAdmin={isAdmin} title="3D-Stand Placeholder Text" />
                 </div>
                 <div className="body-copy absolute left-1/2 top-4 -translate-x-1/2 rounded-full border border-[color:var(--color-border)] px-4 py-1.5 text-xs">
@@ -148,16 +148,16 @@ export function StandPageContent({ cms, isAdmin, event }: StandPageContentProps)
         </LiveResizableBox>
 
         {available.length > 0 && (
-          <div className="mb-12">
+          <div>
             <LiveResizableBox boxKey={getStandBoxKey(eventId, 'availableHeading')} initialStyle={resolveLiveBoxStyle(liveEditor, getStandBoxKey(eventId, 'availableHeading'))} isAdmin={isAdmin} className="mb-6">
-              <h2 className="section-title flex items-center gap-2 text-[2rem]">
+              <h2 className="section-title flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-green-500" />
                 <LiveEditableText as="span" className="inline" editorKey={getStandEditorKey(eventId, 'availableTitle')} initialHtml={resolveLiveHtml(liveEditor, getStandEditorKey(eventId, 'availableTitle'), activeAvailableTitle)} isAdmin={isAdmin} title="3D-Stand Verfügbar Titel" />
               </h2>
             </LiveResizableBox>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {available.map((slot, index) => (
-                <LiveResizableBox key={slot.id} boxKey={eventId ? `events.${eventId}.stand.available.${index}.box` : `stand.available.${index}.box`} initialStyle={resolveLiveBoxStyle(liveEditor, eventId ? `events.${eventId}.stand.available.${index}.box` : `stand.available.${index}.box`)} isAdmin={isAdmin} className="h-full">
+                <LiveResizableBox key={slot.id} boxKey={eventId ? `events.${eventId}.stand.available.${index}.box` : `stand.available.${index}.box`} initialStyle={resolveLiveBoxStyle(liveEditor, eventId ? `events.${eventId}.stand.available.${index}.box` : `stand.available.${index}.box`)} isAdmin={isAdmin} fill className="h-full">
                   <BannerSlotCard slot={slot} />
                 </LiveResizableBox>
               ))}
@@ -168,14 +168,14 @@ export function StandPageContent({ cms, isAdmin, event }: StandPageContentProps)
         {reserved.length > 0 && (
           <div>
             <LiveResizableBox boxKey={getStandBoxKey(eventId, 'reservedHeading')} initialStyle={resolveLiveBoxStyle(liveEditor, getStandBoxKey(eventId, 'reservedHeading'))} isAdmin={isAdmin} className="mb-6">
-              <h2 className="section-title flex items-center gap-2 text-[2rem]">
+              <h2 className="section-title flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-yellow-500" />
                 <LiveEditableText as="span" className="inline" editorKey={getStandEditorKey(eventId, 'reservedTitle')} initialHtml={resolveLiveHtml(liveEditor, getStandEditorKey(eventId, 'reservedTitle'), activeReservedTitle)} isAdmin={isAdmin} title="3D-Stand Reserviert Titel" />
               </h2>
             </LiveResizableBox>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {reserved.map((slot, index) => (
-                <LiveResizableBox key={slot.id} boxKey={eventId ? `events.${eventId}.stand.reserved.${index}.box` : `stand.reserved.${index}.box`} initialStyle={resolveLiveBoxStyle(liveEditor, eventId ? `events.${eventId}.stand.reserved.${index}.box` : `stand.reserved.${index}.box`)} isAdmin={isAdmin} className="h-full">
+                <LiveResizableBox key={slot.id} boxKey={eventId ? `events.${eventId}.stand.reserved.${index}.box` : `stand.reserved.${index}.box`} initialStyle={resolveLiveBoxStyle(liveEditor, eventId ? `events.${eventId}.stand.reserved.${index}.box` : `stand.reserved.${index}.box`)} isAdmin={isAdmin} fill className="h-full">
                   <BannerSlotCard slot={slot} />
                 </LiveResizableBox>
               ))}

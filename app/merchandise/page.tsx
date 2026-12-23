@@ -44,7 +44,7 @@ export default async function MerchandisePage({
 
   return (
     <EditablePageShell cms={cms} isAdmin={isAdmin} mainClassName="min-h-screen bg-transparent pt-6 pb-14 lg:pt-8">
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+      <div className="page-column">
         {isAdmin ? (
           <section className="mb-10 rounded-[1.8rem] border border-[color:var(--color-border)]/70 bg-[linear-gradient(180deg,rgba(22,14,10,0.88)_0%,rgba(10,7,5,0.82)_100%)] p-6 shadow-[0_18px_40px_rgba(0,0,0,0.22)]">
             <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
@@ -106,18 +106,13 @@ export default async function MerchandisePage({
           </section>
         ) : null}
 
-        <LiveResizableBox
-          boxKey="merchandise.shop.box"
-          initialStyle={resolveLiveBoxStyle(liveEditor, 'merchandise.shop.box')}
-          isAdmin={isAdmin}
-          allowPosition={false}
-          growWithContent
-          className="section-shell content-box break-words text-center sm:p-10 lg:p-12"
-        >
-          <LiveResizableBox boxKey="merchandise.intro.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'merchandise.intro.box')} isAdmin={isAdmin} applySavedHeight={false} className="mx-auto max-w-4xl">
+        {/* Titel und Hinweis stehen frei über dem Shop, der Shop direkt in der Seitenspalte. Vorher lag alles
+            in einer zusätzlichen Box: drei ineinander geschachtelte Rahmen, die vor allem mobil Breite kosteten. */}
+        <div className="page-stack">
+          <LiveResizableBox boxKey="merchandise.intro.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'merchandise.intro.box')} isAdmin={isAdmin} className="page-intro">
             <LiveEditableText
               as="p"
-              className="body-copy text-sm font-semibold uppercase tracking-[0.28em]"
+              className="eyebrow"
               editorKey="merchandise.eyebrow"
               initialHtml={resolveLiveHtml(liveEditor, 'merchandise.eyebrow', merchandise.eyebrow)}
               isAdmin={isAdmin}
@@ -126,18 +121,16 @@ export default async function MerchandisePage({
             />
             <LiveEditableText
               as="h1"
-              className="page-title mt-5"
+              className="page-title"
               editorKey="merchandise.title"
               initialHtml={resolveLiveHtml(liveEditor, 'merchandise.title', merchandise.title)}
               isAdmin={isAdmin}
               title="Merchandise Titel"
               normalizeTypography
             />
-          </LiveResizableBox>
-          <LiveResizableBox boxKey="merchandise.support.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'merchandise.support.box')} isAdmin={isAdmin} applySavedHeight={false} className="mx-auto mt-5 max-w-4xl rounded-[1.2rem] border border-[color:var(--color-border)]/80 bg-black/20 px-5 py-4 text-left text-sm sm:text-center">
             <LiveEditableText
-              as="p"
-              className="body-copy"
+              as="div"
+              className="body-copy-lg"
               editorKey="merchandise.supportText"
               initialHtml={resolveLiveHtml(liveEditor, 'merchandise.supportText', MERCHANDISE_SUPPORT_TEXT)}
               isAdmin={isAdmin}
@@ -146,7 +139,7 @@ export default async function MerchandisePage({
             />
           </LiveResizableBox>
           <MerchandiseShop products={merchandise.products} isAdmin={isAdmin} liveEditor={liveEditor} />
-        </LiveResizableBox>
+        </div>
 
         {isAdmin ? (
           <section className="mt-10 space-y-5">

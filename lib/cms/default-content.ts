@@ -148,7 +148,7 @@ export const defaultCmsContent: CmsContent = {
       ],
       newsTitle: 'News',
       newsParagraphs: [
-        'Hier könnt ihr aktuelle Neuigkeiten, Ankündigungen und wichtige Updates direkt auf der Startseite veröffentlichen.',
+        'Neuigkeiten, Ankündigungen und wichtige Hinweise aus dem Verein.',
       ],
       newsImages: [],
       newsImagePositionX: 50,
@@ -157,11 +157,13 @@ export const defaultCmsContent: CmsContent = {
       heroImagePositionX: 50,
       heroImagePositionY: 40,
       eventsSectionTitle: 'Nächste Veranstaltungen',
-      eventsSectionIntro: 'Drei kommende Termine aus unserer Veranstaltungsverwaltung. Für mehr Details geht es direkt zur Übersicht.',
+      // Leer: Titel und Button („Alle Veranstaltungen“) sagen bereits, was hier steht und wohin es geht.
+      eventsSectionIntro: '',
       eventsSectionCtaLabel: 'Alle Veranstaltungen',
-      eventsEmptyText: 'Sobald kommende Veranstaltungen mit strukturiertem Datum hinterlegt sind, erscheinen sie hier automatisch.',
+      eventsEmptyText: 'Die nächsten Termine stehen noch nicht fest. Schaut bald wieder vorbei.',
       newsSectionTitle: 'Aktuelles aus dem Verein',
-      newsSectionIntro: 'Aktuelle Neuigkeiten, Einblicke und Hinweise aus dem Verein.',
+      // Leer: Der Titel „Aktuelles aus dem Verein“ sagte mit der Einleitung zweimal dasselbe.
+      newsSectionIntro: '',
       newsEmptyText: 'Aktuell gibt es noch keine veröffentlichten Neuigkeiten.',
       newsItems: [],
       membershipTitle: 'Wir brauchen Menschen, die etwas bewegen.',
@@ -237,7 +239,6 @@ export const defaultCmsContent: CmsContent = {
       benefits: [
         'Direkte Ansprache der Zielgruppe auf Festivals',
         'Logo auf Website, Banner und Social Media',
-        'Auf Wunsch Spendenquittung (kein Verein, steuerlich klären)',
         'Persönliche Betreuung durch unser Team',
         'Flexibel buchbar – einzelne Festivals oder Gesamtsaison',
         'Hohes Medien- und Social-Media-Potenzial',
@@ -386,7 +387,7 @@ export const defaultCmsContent: CmsContent = {
       title: 'Kontakt',
       lead:
         'Habt ihr Fragen, wollt ihr Sponsor werden oder sucht ihr eine Bannerfläche? Schreibt uns – wir antworten innerhalb von 1–2 Werktagen.',
-      email: 'info@headbang-handwerk.com',
+      email: 'info@headbang-handwerk.de',
       instagramLabel: '@headbanghandwerk',
       facebookLabel: 'Headbang Handwerk',
       formTitle: 'Nachricht senden',

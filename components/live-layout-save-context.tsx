@@ -106,9 +106,9 @@ export function LiveLayoutSaveProvider({
 
       setSaveError(
         code === 'missing-config'
-          ? 'Speichern nicht moeglich. Auf Vercel fehlt noch die Firebase-Konfiguration fuer dauerhafte CMS-Aenderungen.'
+          ? 'Speichern nicht möglich. Auf Vercel fehlt noch die Firebase-Konfiguration für dauerhafte CMS-Änderungen.'
           : code === 'invalid-firebase'
-          ? 'Speichern fehlgeschlagen. Firebase ist gesetzt, aber der Service-Account-Key ist ungueltig oder falsch formatiert.'
+          ? 'Speichern fehlgeschlagen. Firebase ist gesetzt, aber der Service-Account-Key ist ungültig oder falsch formatiert.'
           : code === 'firebase-auth'
           ? 'Speichern fehlgeschlagen. Der Service Account darf aktuell nicht nach Firebase schreiben.'
           : code === 'route-failure' || code === 'unknown-save-error'

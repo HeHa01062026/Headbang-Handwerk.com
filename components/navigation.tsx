@@ -135,13 +135,15 @@ export function Navigation({
         )}
       >
         <div className="fire-divider" />
-        <nav className="site-shell" aria-label="Hauptnavigation">
-          <div className="flex min-h-24 items-center justify-between gap-4 py-3 lg:gap-6">
+        {/* page-column: dieselbe Spalte wie Seiteninhalt und Footer, damit Logo und letzter Menüpunkt bündig
+            über den Inhaltskanten stehen. */}
+        <nav className="site-shell page-column" aria-label="Hauptnavigation">
+          <div className="flex min-h-20 items-center justify-between gap-4 py-2.5 lg:gap-6">
             <a href="/" className="flex min-w-0 shrink-0 items-center gap-3 group" aria-label="Headbang Handwerk Startseite" onClick={handleNavigate}>
               <img
                 src={resolvedLogoSrc}
                 alt="Headbang Handwerk Logo"
-                className="h-auto max-h-[62px] w-28 object-contain drop-shadow-[0_8px_18px_rgba(0,0,0,0.65)] sm:max-h-[82px] sm:w-40 lg:max-h-[92px] lg:w-48"
+                className="h-14 w-auto max-w-[10rem] object-contain object-left drop-shadow-[0_8px_18px_rgba(0,0,0,0.65)] sm:h-16 lg:h-[4.5rem] lg:max-w-[12rem]"
               />
             </a>
 
@@ -149,7 +151,7 @@ export function Navigation({
                 Admin-Schaltflächen nie übereinander liegen. Reicht die Breite
                 nicht, wandern Nutzeransicht/Logout auf eine zweite Zeile. */}
             <div className="hidden min-w-0 flex-1 flex-wrap items-center justify-end gap-x-3 gap-y-2 lg:flex">
-              <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 xl:gap-3">
+              <div className="flex min-w-0 flex-wrap items-center justify-end gap-1 xl:gap-2">
                 {primaryLinks.map((link) => (
                   <a
                     key={link.id || link.href}
@@ -158,7 +160,7 @@ export function Navigation({
                     rel={isExternalUrl(link.href) ? 'noopener noreferrer' : undefined}
                     onClick={handleNavigate}
                     className={cn(
-                      'rounded-md px-3 py-2 text-[0.88rem] font-semibold whitespace-nowrap transition-colors focus:outline-none focus:ring-2 focus:ring-[color:var(--color-accent)] focus:ring-offset-2 focus:ring-offset-[color:var(--color-background)] xl:px-4 xl:text-[0.97rem]',
+                      'rounded-md px-3 py-2 text-[0.88rem] font-semibold whitespace-nowrap transition-colors focus:outline-none focus:ring-2 focus:ring-[color:var(--color-accent)] focus:ring-offset-2 focus:ring-offset-[color:var(--color-background)] xl:text-[0.94rem]',
                       isLinkActive(link.href)
                         ? 'bg-[color:var(--color-accent)]/12 text-[color:var(--color-accent-soft)]'
                         : 'link-copy hover:bg-white/5'
@@ -175,7 +177,7 @@ export function Navigation({
                     aria-controls={desktopMoreId}
                     onClick={() => setDesktopMoreOpen((current) => !current)}
                     className={cn(
-                      'inline-flex items-center gap-2 rounded-md px-3 py-2 text-[0.88rem] font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-[color:var(--color-accent)] focus:ring-offset-2 focus:ring-offset-[color:var(--color-background)] xl:px-4 xl:text-[0.97rem]',
+                      'inline-flex items-center gap-2 rounded-md px-3 py-2 text-[0.88rem] font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-[color:var(--color-accent)] focus:ring-offset-2 focus:ring-offset-[color:var(--color-background)] xl:text-[0.94rem]',
                       isMoreActive
                         ? 'bg-[color:var(--color-accent)]/12 text-[color:var(--color-accent-soft)]'
                         : 'link-copy hover:bg-white/5'

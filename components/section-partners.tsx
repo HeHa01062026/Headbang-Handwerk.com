@@ -10,7 +10,7 @@ export function SectionPartners() {
 
   return (
     <section className="py-18 bg-transparent border-y border-[#2a2a2a]/60">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="page-column">
         <p className="text-center text-gray-500 text-sm mb-8 uppercase tracking-[0.24em]">
           Unsere Partner & Sponsoren
         </p>

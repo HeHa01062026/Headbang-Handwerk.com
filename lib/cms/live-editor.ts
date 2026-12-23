@@ -93,14 +93,35 @@ export function sanitizeLiveEditorBoxStyle(style: Partial<LiveEditorBoxStyle>) {
   return Object.fromEntries(Object.entries(sanitized).filter(([, value]) => value !== undefined)) as LiveEditorBoxStyle;
 }
 
+// Ein Block, der nichts Sichtbares enthält: <div><br></div>, <p>&nbsp;</p>, <div></div> oder ein loses <br>.
+// Der Browser-Editor legt solche Blöcke bei jedem Enter am Textende an.
+const EMPTY_BLOCK_SOURCE = String.raw`(?:<(div|p)(?:\s[^>]*)?>(?:\s|&nbsp;|<br\s*/?>)*</\1>|<br\s*/?>|&nbsp;|\s)`;
+const LEADING_EMPTY_BLOCKS = new RegExp(`^${EMPTY_BLOCK_SOURCE}+`, 'i');
+const TRAILING_EMPTY_BLOCKS = new RegExp(`${EMPTY_BLOCK_SOURCE}+$`, 'i');
+const REPEATED_EMPTY_BLOCKS = /(<(div|p)(?:\s[^>]*)?>(?:\s|&nbsp;|<br\s*\/?>)*<\/\2>)(?:\s*<(div|p)(?:\s[^>]*)?>(?:\s|&nbsp;|<br\s*\/?>)*<\/\3>)+/gi;
+
+/**
+ * Entfernt für die Anzeige leere Blöcke am Anfang und Ende eines Live-Editor-Texts, fasst mehrere
+ * Leerzeilen hintereinander zu einer zusammen und streicht Leerzeichen vor einem Blockende.
+ * Gespeichert bleibt der Text unverändert – die Leerblöcke haben aber Boxen unten aufgebläht und
+ * Texte nach unten verschoben.
+ */
+export function trimLiveHtml(html: string) {
+  return html
+    .replace(LEADING_EMPTY_BLOCKS, '')
+    .replace(TRAILING_EMPTY_BLOCKS, '')
+    .replace(REPEATED_EMPTY_BLOCKS, '$1')
+    .replace(/(?:&nbsp;|\s)+(<\/(?:div|p|li)>)/gi, '$1');
+}
+
 export function resolveLiveHtml(liveEditor: LiveEditorContent | undefined, key: string, fallbackText: string) {
-  const html = liveEditor?.richText[key];
-  return html && html.trim() ? html : textToHtml(fallbackText);
+  const html = trimLiveHtml(liveEditor?.richText[key] ?? '');
+  return html ? html : textToHtml(fallbackText);
 }
 
 export function resolveLiveRichHtml(liveEditor: LiveEditorContent | undefined, key: string, fallbackHtml: string) {
-  const html = liveEditor?.richText[key];
-  return html && html.trim() ? html : fallbackHtml;
+  const html = trimLiveHtml(liveEditor?.richText[key] ?? '');
+  return html ? html : fallbackHtml;
 }
 
 export function resolveLiveBoxStyle(liveEditor: LiveEditorContent | undefined, key: string): ResolvedLiveBoxStyle | undefined {

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getUpcomingEvents, HOMEPAGE_EVENTS_PREVIEW_LIMIT } from '@/lib/events';
+import { formatEventDateRange, getEventDateLabel, getUpcomingEvents, HOMEPAGE_EVENTS_PREVIEW_LIMIT, sortEventsByDate } from '@/lib/events';
+import { resolveEventCtaUrl } from '@/lib/site';
 import type { Event } from '@/lib/types';
 
 const REFERENCE_DATE = '2026-10-24';
@@ -95,4 +96,43 @@ test('Status-Filter liefert alle bestaetigten Veranstaltungen ohne Begrenzung un
     confirmed.map((event) => event.id),
     ['c1', 'c2', 'c3', 'c4']
   );
+});
+
+test('Datumsangabe wird einheitlich aus Start- und Enddatum gebildet', () => {
+  assert.equal(formatEventDateRange('2027-07-11'), '11. Juli 2027');
+  assert.equal(formatEventDateRange('2027-07-11', '2027-07-11'), '11. Juli 2027');
+  assert.equal(formatEventDateRange('2027-03-10', '2027-03-14'), '10.–14. März 2027');
+  assert.equal(formatEventDateRange('2027-06-30', '2027-07-02'), '30. Juni – 2. Juli 2027');
+  assert.equal(formatEventDateRange('2026-12-30', '2027-01-02'), '30. Dezember 2026 – 2. Januar 2027');
+  assert.equal(formatEventDateRange('2027-07-11', 'kaputt'), '11. Juli 2027');
+  assert.equal(formatEventDateRange('2027-02-30'), '');
+  assert.equal(formatEventDateRange(undefined), '');
+});
+
+test('Freitext-Datum dient nur noch als Rueckfall ohne strukturiertes Startdatum', () => {
+  assert.equal(getEventDateLabel({ date: '10.-14.März 2027', startDate: '2027-03-10', endDate: '2027-03-14' }), '10.–14. März 2027');
+  assert.equal(getEventDateLabel({ date: 'Sommer 2027' }), 'Sommer 2027');
+  assert.equal(getEventDateLabel({ date: '' }), '');
+});
+
+test('Veranstaltungen werden nach Datum sortiert, undatierte stehen am Ende', () => {
+  const events = [
+    buildEvent({ id: 'wacken', title: 'Wacken', startDate: '2027-07-28', endDate: '2027-07-31' }),
+    buildEvent({ id: 'ohne-datum', title: 'Ohne Datum', startDate: undefined }),
+    buildEvent({ id: 'klosterbeben', title: 'Klosterbeben', startDate: '2027-06-11', endDate: '2027-06-12' }),
+    buildEvent({ id: 'ihm', title: 'IHM', startDate: '2027-03-10', endDate: '2027-03-14' }),
+    buildEvent({ id: 'rockharz', title: 'Rockharz', startDate: '2027-07-07', endDate: '2027-07-10' }),
+  ];
+
+  assert.deepEqual(sortEventsByDate(events).map((event) => event.id), ['ihm', 'klosterbeben', 'rockharz', 'wacken', 'ohne-datum']);
+  assert.deepEqual(sortEventsByDate(events, 'descending').map((event) => event.id), ['wacken', 'rockharz', 'klosterbeben', 'ihm', 'ohne-datum']);
+  assert.deepEqual(events.map((event) => event.id)[0], 'wacken', 'die Eingabe bleibt unveraendert');
+});
+
+test('E-Mail-Adresse als Button-Link wird zum mailto-Link', () => {
+  assert.equal(resolveEventCtaUrl('info@headbang-handwerk.de'), 'mailto:info@headbang-handwerk.de');
+  assert.equal(resolveEventCtaUrl('mailto:info@headbang-handwerk.de'), 'mailto:info@headbang-handwerk.de');
+  assert.equal(resolveEventCtaUrl('https://www.wacken.com/de/'), 'https://www.wacken.com/de/');
+  assert.equal(resolveEventCtaUrl('klosterbeben.de'), 'https://klosterbeben.de');
+  assert.equal(resolveEventCtaUrl(''), '/kontakt');
 });

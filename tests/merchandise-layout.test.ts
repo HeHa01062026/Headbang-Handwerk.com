@@ -7,7 +7,7 @@ import { LiveResizableBox } from '@/components/live-resizable-box';
 import { MerchandiseShop } from '@/components/merchandise-shop';
 import { defaultCmsContent } from '@/lib/cms/default-content';
 import { resolveLiveBoxStyle, sanitizeLiveEditorBoxStyle } from '@/lib/cms/live-editor';
-import { calculateCartTotal, getCartItemKey, validateCheckoutCustomer } from '@/lib/merchandise';
+import { calculateCartTotal, getCartItemKey, getShopGridColumns, validateCheckoutCustomer } from '@/lib/merchandise';
 
 const boxStyles = {
   'home.events.box': { width: '900px', height: '600px' },
@@ -21,7 +21,11 @@ function renderBox(options: { isAdmin?: boolean; growWithContent?: boolean; appl
     className: 'shop-content',
     initialStyle: resolveLiveBoxStyle({ richText: {}, boxStyles }, 'merchandise.shop.box'),
     isAdmin: false,
+    // Seit 12/2026 wendet die Box gespeicherte Maße nur noch auf ausdrücklichen Wunsch an. Diese Tests
+    // prüfen genau diesen freigeschalteten Weg; den Standard prüft ein eigener Test weiter unten.
     allowPosition: false,
+    applySavedHeight: true,
+    lockHorizontal: false,
     ...options,
     children: createElement('p', null, 'Shop content'),
   }));
@@ -76,10 +80,9 @@ test('Verschachtelte Textboxen erben keine Shopgroessen oder Positionswerte', ()
     boxKey: 'merchandise.support.box',
     className: 'support',
     isAdmin: false,
-    applySavedHeight: false,
     children: 'Support text',
   }));
-  assert.match(html, /--live-box-width-desktop:auto/);
+  assert.match(html, /--live-box-width-desktop:100%/);
   assert.match(html, /--live-box-width-mobile:100%/);
   for (const viewport of ['desktop', 'mobile']) {
     assert.ok(html.includes(`--live-box-height-${viewport}:auto`));
@@ -87,6 +90,30 @@ test('Verschachtelte Textboxen erben keine Shopgroessen oder Positionswerte', ()
     assert.ok(html.includes(`--live-box-offset-x-${viewport}:0px`));
     assert.ok(html.includes(`--live-box-offset-y-${viewport}:0px`));
   }
+});
+
+test('Standard: gespeicherte Masse und Verschiebungen werden nicht angewendet, die Box hat keine Griffe', () => {
+  const html = renderToStaticMarkup(createElement(LiveResizableBox, {
+    boxKey: 'merchandise.shop.box',
+    className: 'shop-content',
+    initialStyle: { desktop: { width: '720px', height: '400px', minHeight: '400px', x: '80px', y: '35px' }, mobile: { width: '340px', height: '200px', x: '12px' } },
+    isAdmin: true,
+    children: 'Inhalt',
+  }));
+  for (const viewport of ['desktop', 'mobile']) {
+    assert.ok(html.includes(`--live-box-width-${viewport}:100%`));
+    assert.ok(html.includes(`--live-box-height-${viewport}:auto`));
+    assert.ok(html.includes(`--live-box-min-height-${viewport}:auto`));
+    assert.ok(html.includes(`--live-box-offset-x-${viewport}:0px`));
+    assert.ok(html.includes(`--live-box-offset-y-${viewport}:0px`));
+  }
+  assert.doesNotMatch(html, /aria-label="(Größe ändern|Breite und Höhe ändern)"/);
+  assert.doesNotMatch(html, /Bewegen/);
+  assert.doesNotMatch(html, /title=/);
+});
+
+test('Produktraster waehlt die Spaltenzahl mit den wenigsten leeren Plaetzen', () => {
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9].map(getShopGridColumns), [3, 3, 3, 4, 3, 3, 4, 4, 3]);
 });
 
 test('Produktdaten und Shop-Steuerelemente bleiben erhalten und das Layout verwendet Container-Breakpoints', () => {
@@ -107,8 +134,8 @@ test('Produktdaten und Shop-Steuerelemente bleiben erhalten und das Layout verwe
     assert.ok(html.includes(product.name));
   }
   assert.match(html, /@container/);
-  assert.match(html, /@min-\[48rem\]:grid-cols-3/);
-  assert.doesNotMatch(html, /lg:grid-cols-3/);
+  assert.match(html, /@min-\[60rem\]:grid-cols-[34]/);
+  assert.doesNotMatch(html, /lg:grid-cols-[34]/);
   assert.match(html, /Zwischensumme/);
   assert.match(html, /In den Warenkorb/);
   assert.match(html, /Größe/);

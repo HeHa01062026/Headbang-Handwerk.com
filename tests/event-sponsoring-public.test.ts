@@ -211,7 +211,7 @@ test('fehlende oder nicht veroeffentlichte Angebote fuehren zu einer sichtbaren 
   const source = readFileSync(new URL('../app/veranstaltungen/[eventId]/sponsoring/not-found.tsx', import.meta.url), 'utf8');
 
   assert.match(source, /Die Sponsoringangebote konnten momentan nicht geladen werden/);
-  assert.match(source, /Zurueck zu den Veranstaltungen/);
+  assert.match(source, /Zurück zu den Veranstaltungen/);
   assert.match(source, /Erneut laden/);
 });
 
@@ -220,7 +220,7 @@ test('unerwartete Laufzeitfehler haben in der Sponsoringroute eine sichtbare Err
 
   assert.match(source, /Die Sponsoringangebote konnten momentan nicht geladen werden/);
   assert.match(source, /reset/);
-  assert.match(source, /Zurueck zu den Veranstaltungen/);
+  assert.match(source, /Zurück zu den Veranstaltungen/);
 });
 
 test('die Sponsoringroute enthaelt keine Redirect-Schleife', () => {

@@ -31,6 +31,7 @@ import {
   resolveHomeNewsPublishedLabel,
 } from '@/lib/home';
 import { isExternalUrl } from '@/lib/site';
+import { cn } from '@/lib/utils';
 import standBeispielKiImage from '../Stand Beispiel KI.png';
 import wackenBackgroundImage from '../Wacken Hintergrund Bild.png';
 import type { HomeDisplaySettings, HomeNewsItem, MediaAsset } from '@/lib/cms/schema';
@@ -85,14 +86,15 @@ function SectionDivider({ settings }: { settings: HomeDisplaySettings }) {
 function getSectionTitleStyles(settings: HomeDisplaySettings): CSSProperties {
   return {
     fontSize: `clamp(${settings.sectionTitleSizeMobile}px, 4vw, ${settings.sectionTitleSizeDesktop}px)`,
-    lineHeight: 0.95,
+    // Unter 1.1 schneiden sich Umlautpunkte und Unterlängen zweizeiliger Titel.
+    lineHeight: 1.14,
   };
 }
 
 function getHeroTitleStyles(settings: HomeDisplaySettings): CSSProperties {
   return {
     fontSize: `clamp(${settings.heroTitleSizeMobile}px, 7vw, ${settings.heroTitleSizeDesktop}px)`,
-    lineHeight: 0.94,
+    lineHeight: 1.1,
   };
 }
 
@@ -126,12 +128,12 @@ function HomeEventPreviewCard({
       href={ctaHref}
       target={external ? '_blank' : undefined}
       rel={external ? 'noreferrer noopener' : undefined}
-      className="group block overflow-hidden rounded-[1.7rem] border border-white/10 bg-[linear-gradient(180deg,rgba(23,15,11,0.94)_0%,rgba(10,7,5,0.9)_100%)] shadow-[0_20px_50px_rgba(0,0,0,0.24)] transition hover:border-[color:var(--color-accent)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-accent)] focus:ring-offset-2 focus:ring-offset-black"
+      className="group block w-full overflow-hidden rounded-[1.7rem] border border-white/10 bg-[linear-gradient(180deg,rgba(23,15,11,0.94)_0%,rgba(10,7,5,0.9)_100%)] shadow-[0_20px_50px_rgba(0,0,0,0.24)] transition hover:border-[color:var(--color-accent)]/50 focus:outline-none focus:ring-2 focus:ring-[color:var(--color-accent)] focus:ring-offset-2 focus:ring-offset-black"
     >
       <div className="overflow-hidden border-b border-white/10 bg-black/30">
         <img src={event.imageUrl || EVENT_IMAGE_FALLBACK_SRC} alt={event.imageAlt || event.title} className="w-full object-cover transition duration-300 group-hover:scale-[1.02]" style={{ height: `${imageHeight}px` }} />
       </div>
-      <h3 className="section-title px-6 py-6 text-[1.55rem] leading-[0.98] text-white">
+      <h3 className="card-title px-6 py-5">
         {event.title}
         {external ? <span className="sr-only"> (öffnet in neuem Tab)</span> : null}
       </h3>
@@ -144,19 +146,21 @@ function HomeNewsPreviewCard({ item, imageHeight }: { item: HomeNewsItem; imageH
   const linkHref = resolveHomeNewsLinkHref(item.linkHref || '');
 
   return (
-    <article className="overflow-hidden rounded-[1.7rem] border border-white/10 bg-[linear-gradient(180deg,rgba(24,16,12,0.94)_0%,rgba(10,7,5,0.88)_100%)] shadow-[0_20px_50px_rgba(0,0,0,0.24)]">
+    // Ab Tablet-Breite steht das Bild links neben dem Text: Über die volle Spaltenbreite gestreckt
+    // wurde es stark beschnitten und jede Meldung war fast einen Bildschirm hoch.
+    <article className={cn('overflow-hidden rounded-[1.7rem] border border-white/10 bg-[linear-gradient(180deg,rgba(24,16,12,0.94)_0%,rgba(10,7,5,0.88)_100%)] shadow-[0_20px_50px_rgba(0,0,0,0.24)]', item.imageUrl && 'md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]')}>
       {item.imageUrl ? (
-        <div className="overflow-hidden border-b border-white/10 bg-black/30">
-          <img src={item.imageUrl} alt={item.imageAlt || item.title} className="w-full object-cover" style={{ height: `${imageHeight}px` }} />
+        <div className="overflow-hidden border-b border-white/10 bg-black/30 md:border-b-0 md:border-r">
+          <img src={item.imageUrl} alt={item.imageAlt || item.title} className="h-[var(--news-image-height)] w-full object-cover md:h-full md:min-h-[var(--news-image-height)]" style={{ '--news-image-height': `${imageHeight}px` } as CSSProperties} />
         </div>
       ) : null}
-      <div className="p-6">
-        {publishedLabel ? <p className="text-xs font-black uppercase tracking-[0.18em] text-[color:var(--color-accent-soft)]">{publishedLabel}</p> : null}
-        <h3 className="section-title mt-3 text-[1.4rem] leading-[0.98] text-white">{item.title}</h3>
-        <p className="body-copy mt-4 whitespace-pre-line text-[#eadbc8]">{item.excerpt}</p>
+      <div className="flex flex-col p-6 sm:p-8">
+        {publishedLabel ? <p className="eyebrow">{publishedLabel}</p> : null}
+        <h3 className={cn('card-title', publishedLabel && 'mt-3')}>{item.title}</h3>
+        <p className="body-copy mt-4 whitespace-pre-line">{item.excerpt}</p>
         {linkHref ? (
           <div className="mt-6">
-            <Button href={linkHref} variant="secondary" className="w-full justify-center" target={isExternalUrl(linkHref) ? '_blank' : undefined} rel={isExternalUrl(linkHref) ? 'noreferrer noopener' : undefined}>
+            <Button href={linkHref} variant="secondary" target={isExternalUrl(linkHref) ? '_blank' : undefined} rel={isExternalUrl(linkHref) ? 'noreferrer noopener' : undefined}>
               {item.linkLabel || 'Mehr erfahren'}
               <ArrowRight className="h-4 w-4" />
             </Button>
@@ -208,7 +212,7 @@ export default async function HomePage({
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_10%_12%,rgba(255,143,42,0.18)_0%,transparent_30%),linear-gradient(180deg,rgba(6,3,2,0.15)_0%,rgba(6,3,2,0.82)_100%)]" />
 
           {/* Die Navigation ist sticky und nimmt ihren Platz selbst ein – hier nur noch ein kleiner Abstand. */}
-          <div className="site-shell relative z-10 px-4 pb-14 pt-6 sm:px-6 lg:px-8 lg:pt-8">
+          <div className="site-shell page-column relative z-10 pb-14 pt-6 lg:pt-8">
             {savedMessage ? <p className="mb-6 rounded-2xl border border-green-500/30 bg-green-950/40 px-5 py-4 text-sm font-semibold text-green-200">{savedMessage}</p> : null}
             {params?.homeError ? <p className="mb-6 rounded-2xl border border-red-500/30 bg-red-950/40 px-5 py-4 text-sm font-semibold text-red-200">{params.homeError}</p> : null}
 
@@ -531,9 +535,9 @@ export default async function HomePage({
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(255,136,36,0.18)_0%,transparent_28%)]" />
                 <div className="relative z-10 flex h-full items-end justify-center px-6 py-8 sm:px-8 lg:px-12 lg:py-12">
                   <div className="max-w-3xl text-center">
-                    <h1 className="section-title max-w-4xl text-white drop-shadow-[0_8px_20px_rgba(0,0,0,0.5)]" style={getHeroTitleStyles(layoutSettings)}>{home.heroTitle}</h1>
+                    <h1 className="section-title max-w-4xl drop-shadow-[0_8px_20px_rgba(0,0,0,0.5)]" style={getHeroTitleStyles(layoutSettings)}>{home.heroTitle}</h1>
                     <p className="mt-5 text-xl font-semibold text-[#f3e6d7] sm:text-2xl">{home.heroSubtitle}</p>
-                    {home.heroDescription ? <p className="body-copy mt-5 max-w-2xl whitespace-pre-line text-[#f0dfcd] sm:mx-auto">{home.heroDescription}</p> : null}
+                    {home.heroDescription ? <p className="body-copy mt-5 max-w-2xl whitespace-pre-line sm:mx-auto">{home.heroDescription}</p> : null}
                     <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:flex-wrap sm:justify-center">
                       <Button href={home.heroPrimaryCtaHref} size="lg">{home.heroPrimaryCtaLabel}<ArrowRight className="h-4 w-4" /></Button>
                       <Button href={home.heroSecondaryCtaHref} size="lg" variant="secondary">{home.heroSecondaryCtaLabel}</Button>
@@ -550,15 +554,22 @@ export default async function HomePage({
             <LiveResizableBox boxKey="home.events.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'home.events.box')} isAdmin={isAdmin} lockHorizontal allowPosition={false} className="w-full" applySavedHeight={false}>
               <section>
                 {/* Der Link zur Übersicht steht nur einmal, unter den Karten. */}
+                {/* Keine Mini-Überschrift mehr über dem Titel: „Termine“ / „Nächste Veranstaltungen“ /
+                    „Kommende Termine …“ sagte dreimal dasselbe. Gilt genauso für die Bereiche darunter. */}
                 <div className="mb-8 max-w-3xl">
-                  <p className="text-xs font-black uppercase tracking-[0.28em] text-[color:var(--color-accent-soft)]">Termine</p>
-                  <h2 className="section-title mt-3 text-white" style={getSectionTitleStyles(layoutSettings)}>{home.eventsSectionTitle}</h2>
-                  {home.eventsSectionIntro ? <p className="body-copy mt-4 whitespace-pre-line text-[#ecdbca]">{home.eventsSectionIntro}</p> : null}
+                  <h2 className="section-title" style={getSectionTitleStyles(layoutSettings)}>{home.eventsSectionTitle}</h2>
+                  {home.eventsSectionIntro ? <p className="body-copy mt-4 whitespace-pre-line">{home.eventsSectionIntro}</p> : null}
                 </div>
                 <div className="flex flex-col gap-10 sm:gap-12">
                   {upcomingEvents.length ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3" style={{ gap: `${layoutSettings.cardGap}px` }}>
-                      {upcomingEvents.map((event) => <HomeEventPreviewCard key={event.id} event={event} imageHeight={layoutSettings.eventImageHeight} />)}
+                    // Flex statt Grid: Eine unvollständige letzte Reihe (z. B. 5 Termine bei 3 Spalten) steht
+                    // mittig statt linksbündig mit Loch rechts.
+                    <div className="flex flex-wrap justify-center [--card-gap:1.5rem]" style={{ gap: `${layoutSettings.cardGap}px`, '--card-gap': `${layoutSettings.cardGap}px` } as CSSProperties}>
+                      {upcomingEvents.map((event) => (
+                        <div key={event.id} className="flex w-full md:w-[calc((100%-var(--card-gap))/2)] lg:w-[calc((100%-2*var(--card-gap))/3)]">
+                          <HomeEventPreviewCard event={event} imageHeight={layoutSettings.eventImageHeight} />
+                        </div>
+                      ))}
                     </div>
                   ) : (
                     <div className="rounded-[1.7rem] border border-dashed border-white/15 bg-[linear-gradient(180deg,rgba(18,12,9,0.86)_0%,rgba(9,6,4,0.76)_100%)] px-6 py-7 text-[#ead9c5]">
@@ -579,9 +590,8 @@ export default async function HomePage({
             <LiveResizableBox boxKey="home.news.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'home.news.box')} isAdmin={isAdmin} lockHorizontal allowPosition={false} className="w-full" applySavedHeight={false}>
               <section>
                 <div className="mb-8 max-w-3xl">
-                  <p className="text-xs font-black uppercase tracking-[0.28em] text-[color:var(--color-accent-soft)]">Aktuelles</p>
-                  <h2 className="section-title mt-3 text-white" style={getSectionTitleStyles(layoutSettings)}>{home.newsSectionTitle}</h2>
-                  {home.newsSectionIntro ? <p className="body-copy mt-4 whitespace-pre-line text-[#ecdbca]">{home.newsSectionIntro}</p> : null}
+                  <h2 className="section-title" style={getSectionTitleStyles(layoutSettings)}>{home.newsSectionTitle}</h2>
+                  {home.newsSectionIntro ? <p className="body-copy mt-4 whitespace-pre-line">{home.newsSectionIntro}</p> : null}
                 </div>
                 {visibleNewsItems.length ? (
                   // News untereinander: eine Karte pro Zeile in voller Inhaltsbreite, auf allen Bildschirmgroessen.
@@ -604,9 +614,8 @@ export default async function HomePage({
                   <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_0.8fr]" style={{ minHeight: `${layoutSettings.membershipMinHeight}px` }}>
                     <div className="flex items-center px-6 py-8 sm:px-8 lg:px-10">
                       <div className="max-w-2xl">
-                        <p className="text-xs font-black uppercase tracking-[0.28em] text-[color:var(--color-accent-soft)]">Mitmachen</p>
-                        <h2 className="section-title mt-3 text-white" style={getSectionTitleStyles(layoutSettings)}>{home.membershipTitle}</h2>
-                        <p className="body-copy mt-5 whitespace-pre-line text-[#efdfcd]">{home.membershipBody}</p>
+                        <h2 className="section-title" style={getSectionTitleStyles(layoutSettings)}>{home.membershipTitle}</h2>
+                        <p className="body-copy mt-5 whitespace-pre-line">{home.membershipBody}</p>
                         <div className="mt-8">
                           <Button href={home.membershipCtaHref} size="lg">{home.membershipCtaLabel}<ArrowRight className="h-4 w-4" /></Button>
                         </div>
