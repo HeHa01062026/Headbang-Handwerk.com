@@ -8,7 +8,7 @@ function ensureSafePathSegment(value: string, label: string) {
   const normalized = value.trim();
 
   if (!/^[A-Za-z0-9_-]{3,120}$/.test(normalized)) {
-    throw new Error(`${label} ist ungueltig.`);
+    throw new Error(`${label} ist ungültig.`);
   }
 
   return normalized;
@@ -118,5 +118,5 @@ export async function deleteEventSponsoringLogoFile(upload: Pick<EventSponsoring
     }
   }
 
-  throw new Error('Die Logo-Datei konnte nicht geloescht werden.');
+  throw new Error('Die Logo-Datei konnte nicht gelöscht werden.');
 }

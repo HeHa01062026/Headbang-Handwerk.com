@@ -121,7 +121,7 @@ function getSanitizedEmailErrorMessage(error: unknown) {
   const message = error instanceof Error ? error.message : String(error || '');
 
   if (!message || message.includes('SMTP is not configured') || message.includes('recipient-not-configured')) {
-    return 'Empfaengeradresse oder SMTP-Konfiguration fehlt.';
+    return 'Empfängeradresse oder SMTP-Konfiguration fehlt.';
   }
 
   return sanitizeErrorDetail(message);
@@ -137,14 +137,14 @@ function formatPackageKind(kind: EventSponsoringRequest['packageKind']) {
   }
 
   if (kind === 'large_logo') {
-    return 'Grosses Logopaket';
+    return 'Großes Logopaket';
   }
 
   if (kind === 'custom_request') {
     return 'Individuelles Sponsoring';
   }
 
-  return 'Anonyme Unterstuetzung';
+  return 'Anonyme Unterstützung';
 }
 
 function formatDateTime(value: string) {
@@ -271,11 +271,11 @@ function buildEmailContent(params: {
     `E-Mail: ${params.request.email}`,
     `Telefon: ${params.request.phone}`,
     `Rechnungsadresse: ${params.request.billingAddress.street || ''} ${params.request.billingAddress.houseNumber || ''}, ${params.request.billingAddress.postalCode || ''} ${params.request.billingAddress.city || ''}, ${params.request.billingAddress.countryCode || ''}`,
-    `Oeffentliche Darstellung erlaubt: ${params.request.publicDisplayEnabled ? 'ja' : 'nein'}`,
-    `Anonyme Unterstuetzung: ${params.request.anonymousSupport ? 'ja' : 'nein'}`,
-    `Unterstuetzungsarten: ${supportTypes}`,
+    `Öffentliche Darstellung erlaubt: ${params.request.publicDisplayEnabled ? 'ja' : 'nein'}`,
+    `Anonyme Unterstützung: ${params.request.anonymousSupport ? 'ja' : 'nein'}`,
+    `Unterstützungsarten: ${supportTypes}`,
     `Logo-Datei: ${params.logoUpload ? params.logoUpload.originalFileName : 'keine'}`,
-    `Logo angehaengt: ${params.logoAttached ? 'ja' : 'nein'}`,
+    `Logo angehängt: ${params.logoAttached ? 'ja' : 'nein'}`,
     `Interner Logo-Bezug: ${params.logoStorageReference || 'kein gespeichertes Logo'}`,
     'Hinweis: Zahlung erfolgt per Rechnung.',
     'Hinweis: Logoplatzierung erfolgt durch Headbang Handwerk.',
@@ -299,16 +299,16 @@ function buildEmailContent(params: {
     `<tr><td style="padding:4px 12px 4px 0;"><strong>Ansprechpartner</strong></td><td>${escapeHtml(contactLabel)}</td></tr>`,
     `<tr><td style="padding:4px 12px 4px 0;"><strong>E-Mail</strong></td><td>${escapeHtml(params.request.email)}</td></tr>`,
     `<tr><td style="padding:4px 12px 4px 0;"><strong>Telefon</strong></td><td>${escapeHtml(params.request.phone)}</td></tr>`,
-    `<tr><td style="padding:4px 12px 4px 0;"><strong>Unterstuetzungsarten</strong></td><td>${escapeHtml(supportTypes)}</td></tr>`,
+    `<tr><td style="padding:4px 12px 4px 0;"><strong>Unterstützungsarten</strong></td><td>${escapeHtml(supportTypes)}</td></tr>`,
     `<tr><td style="padding:4px 12px 4px 0;"><strong>Logo-Datei</strong></td><td>${escapeHtml(params.logoUpload?.originalFileName || 'keine')}</td></tr>`,
-    `<tr><td style="padding:4px 12px 4px 0;"><strong>Logo angehaengt</strong></td><td>${params.logoAttached ? 'ja' : 'nein'}</td></tr>`,
+    `<tr><td style="padding:4px 12px 4px 0;"><strong>Logo angehängt</strong></td><td>${params.logoAttached ? 'ja' : 'nein'}</td></tr>`,
     `<tr><td style="padding:4px 12px 4px 0;"><strong>Interner Logo-Bezug</strong></td><td>${escapeHtml(params.logoStorageReference || 'kein gespeichertes Logo')}</td></tr>`,
     '</table>',
     '<p><strong>Leistungen zum Anfragezeitpunkt:</strong></p>',
     `<ul>${featureList.map((feature) => `<li>${escapeHtml(feature)}</li>`).join('')}</ul>`,
     `<p><strong>Rechnungsadresse:</strong> ${escapeHtml(`${params.request.billingAddress.street || ''} ${params.request.billingAddress.houseNumber || ''}, ${params.request.billingAddress.postalCode || ''} ${params.request.billingAddress.city || ''}, ${params.request.billingAddress.countryCode || ''}`)}</p>`,
-    `<p><strong>Oeffentliche Darstellung erlaubt:</strong> ${params.request.publicDisplayEnabled ? 'ja' : 'nein'}</p>`,
-    `<p><strong>Anonyme Unterstuetzung:</strong> ${params.request.anonymousSupport ? 'ja' : 'nein'}</p>`,
+    `<p><strong>Öffentliche Darstellung erlaubt:</strong> ${params.request.publicDisplayEnabled ? 'ja' : 'nein'}</p>`,
+    `<p><strong>Anonyme Unterstützung:</strong> ${params.request.anonymousSupport ? 'ja' : 'nein'}</p>`,
     '<p><strong>Hinweis:</strong> Zahlung erfolgt per Rechnung.</p>',
     '<p><strong>Hinweis:</strong> Logoplatzierung erfolgt durch Headbang Handwerk.</p>',
     `<p><strong>Nachricht:</strong><br>${escapeHtml(params.request.message || 'Keine weitere Nachricht.').replace(/\n/g, '<br>')}</p>`,
@@ -411,7 +411,7 @@ export async function sendEventSponsoringRequestNotification(requestId: string, 
   } catch (error) {
     const category = categorizeEmailError(error);
     await finalizeRequestEmailSend({ requestId, claimId: claimed.claimId, sent: false, now: now(), store, category, errorMessage: getSanitizedEmailErrorMessage(error) });
-    throw new EventSponsoringRequestError('recipient_not_configured', 'Die Empfaengeradresse fuer Sponsoringanfragen ist nicht gueltig konfiguriert.');
+    throw new EventSponsoringRequestError('recipient_not_configured', 'Die Empfängeradresse für Sponsoringanfragen ist nicht gültig konfiguriert.');
   }
 
   let attachments: EventSponsoringMailAttachment[] | undefined;
@@ -485,14 +485,14 @@ export async function submitEventSponsoringRequest(submission: EventSponsoringRe
     };
   });
 
-  assertRequest(config?.enabled, 'config_disabled', 'Sponsoringanfragen sind fuer diese Veranstaltung aktuell nicht freigeschaltet.');
-  assertRequest(pkg && pkg.active, 'package_not_found', 'Das gewaehlte Sponsoringpaket ist nicht verfuegbar.');
+  assertRequest(config?.enabled, 'config_disabled', 'Sponsoringanfragen sind für diese Veranstaltung aktuell nicht freigeschaltet.');
+  assertRequest(pkg && pkg.active, 'package_not_found', 'Das gewählte Sponsoringpaket ist nicht verfügbar.');
   assertRequest(!(pkg.kind === 'custom_request' && !config.customSponsoringEnabled), 'package_not_available', 'Individuelles Sponsoring ist aktuell nicht freigeschaltet.');
-  assertRequest(!(pkg.kind === 'anonymous_support' && !config.anonymousSupportEnabled), 'package_not_available', 'Anonyme Unterstuetzung ist aktuell nicht freigeschaltet.');
+  assertRequest(!(pkg.kind === 'anonymous_support' && !config.anonymousSupportEnabled), 'package_not_available', 'Anonyme Unterstützung ist aktuell nicht freigeschaltet.');
 
   const requiresLogo = pkg.grantsBannerPlacement && pkg.logoSlotSize !== 'none';
-  assertRequest(!requiresLogo || normalized.logoFile, 'logo_required', 'Fuer dieses Paket muss eine Logo-Datei hochgeladen werden.');
-  assertRequest(!normalized.logoFile || normalized.logoFile.size <= 5 * 1024 * 1024, 'logo_too_large', 'Logo-Dateien duerfen maximal 5 MB gross sein.');
+  assertRequest(!requiresLogo || normalized.logoFile, 'logo_required', 'Für dieses Paket muss eine Logo-Datei hochgeladen werden.');
+  assertRequest(!normalized.logoFile || normalized.logoFile.size <= 5 * 1024 * 1024, 'logo_too_large', 'Logo-Dateien dürfen maximal 5 MB groß sein.');
 
   const requestHash = createEventSponsoringRequestHash({
     eventId: normalized.eventId,
@@ -522,7 +522,7 @@ export async function submitEventSponsoringRequest(submission: EventSponsoringRe
   const existing = await store.runTransaction((transaction) => transaction.getRequestByIdempotencyKeyHash(idempotencyKeyHash));
 
   if (existing) {
-    assertRequest(existing.requestHash === requestHash, 'idempotency_conflict', 'Diese Anfrage wurde bereits mit abweichenden Daten uebermittelt.');
+    assertRequest(existing.requestHash === requestHash, 'idempotency_conflict', 'Diese Anfrage wurde bereits mit abweichenden Daten übermittelt.');
     return { request: existing, duplicated: true as const };
   }
 

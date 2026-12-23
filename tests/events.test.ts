@@ -20,13 +20,13 @@ function buildEvent(overrides: Partial<Event>): Event {
   };
 }
 
-test('Limit-Option begrenzt die gelieferten Veranstaltungen auf die naechsten Termine', () => {
+test('Limit-Option begrenzt die gelieferten Veranstaltungen auf die nächsten Termine', () => {
   const events = [
     buildEvent({ id: 'e1', title: 'Eins', startDate: '2027-01-10' }),
     buildEvent({ id: 'e2', title: 'Zwei', startDate: '2026-11-05' }),
     buildEvent({ id: 'e3', title: 'Drei', startDate: '2026-12-01' }),
     buildEvent({ id: 'e4', title: 'Vier', startDate: '2027-03-15' }),
-    buildEvent({ id: 'e5', title: 'Fuenf', startDate: '2026-10-30' }),
+    buildEvent({ id: 'e5', title: 'Fünf', startDate: '2026-10-30' }),
   ];
 
   const preview = getUpcomingEvents(events, { limit: HOMEPAGE_EVENTS_PREVIEW_LIMIT, referenceDate: REFERENCE_DATE });
@@ -38,7 +38,7 @@ test('Limit-Option begrenzt die gelieferten Veranstaltungen auf die naechsten Te
   );
 });
 
-test('ohne Limit werden alle vorschaufaehigen Veranstaltungen geliefert', () => {
+test('ohne Limit werden alle vorschaufähigen Veranstaltungen geliefert', () => {
   const events = [
     buildEvent({ id: 'e1', startDate: '2027-01-10' }),
     buildEvent({ id: 'e2', startDate: '2026-11-05' }),
@@ -52,7 +52,7 @@ test('ohne Limit werden alle vorschaufaehigen Veranstaltungen geliefert', () => 
   assert.equal(eligible.length, 5);
 });
 
-test('vergangene, abgesagte und undatierte Veranstaltungen sind nicht vorschaufaehig', () => {
+test('vergangene, abgesagte und undatierte Veranstaltungen sind nicht vorschaufähig', () => {
   const events = [
     buildEvent({ id: 'zukuenftig', startDate: '2026-12-01' }),
     buildEvent({ id: 'vergangen', startDate: '2026-10-01', endDate: '2026-10-02' }),
@@ -70,7 +70,7 @@ test('vergangene, abgesagte und undatierte Veranstaltungen sind nicht vorschaufa
   );
 });
 
-test('mehrtaegige Veranstaltung ohne Enddatum gilt am Starttag als kommend', () => {
+test('mehrtägige Veranstaltung ohne Enddatum gilt am Starttag als kommend', () => {
   const events = [buildEvent({ id: 'heute', startDate: '2026-10-24' })];
 
   const eligible = getUpcomingEvents(events, { referenceDate: REFERENCE_DATE });
@@ -78,7 +78,7 @@ test('mehrtaegige Veranstaltung ohne Enddatum gilt am Starttag als kommend', () 
   assert.equal(eligible.length, 1);
 });
 
-test('Status-Filter liefert alle bestaetigten Veranstaltungen ohne Begrenzung und blendet andere Status aus', () => {
+test('Status-Filter liefert alle bestätigten Veranstaltungen ohne Begrenzung und blendet andere Status aus', () => {
   const events = [
     buildEvent({ id: 'c2', startDate: '2026-11-02' }),
     buildEvent({ id: 'c1', startDate: '2026-11-01' }),
@@ -91,7 +91,7 @@ test('Status-Filter liefert alle bestaetigten Veranstaltungen ohne Begrenzung un
 
   const confirmed = getUpcomingEvents(events, { status: 'confirmed', referenceDate: REFERENCE_DATE });
 
-  // Mehr als drei bestaetigte Termine werden vollstaendig und sortiert geliefert.
+  // Mehr als drei bestätigte Termine werden vollständig und sortiert geliefert.
   assert.deepEqual(
     confirmed.map((event) => event.id),
     ['c1', 'c2', 'c3', 'c4']
@@ -109,7 +109,7 @@ test('Datumsangabe wird einheitlich aus Start- und Enddatum gebildet', () => {
   assert.equal(formatEventDateRange(undefined), '');
 });
 
-test('Freitext-Datum dient nur noch als Rueckfall ohne strukturiertes Startdatum', () => {
+test('Freitext-Datum dient nur noch als Rückfall ohne strukturiertes Startdatum', () => {
   assert.equal(getEventDateLabel({ date: '10.-14.März 2027', startDate: '2027-03-10', endDate: '2027-03-14' }), '10.–14. März 2027');
   assert.equal(getEventDateLabel({ date: 'Sommer 2027' }), 'Sommer 2027');
   assert.equal(getEventDateLabel({ date: '' }), '');
@@ -126,7 +126,7 @@ test('Veranstaltungen werden nach Datum sortiert, undatierte stehen am Ende', ()
 
   assert.deepEqual(sortEventsByDate(events).map((event) => event.id), ['ihm', 'klosterbeben', 'rockharz', 'wacken', 'ohne-datum']);
   assert.deepEqual(sortEventsByDate(events, 'descending').map((event) => event.id), ['wacken', 'rockharz', 'klosterbeben', 'ihm', 'ohne-datum']);
-  assert.deepEqual(events.map((event) => event.id)[0], 'wacken', 'die Eingabe bleibt unveraendert');
+  assert.deepEqual(events.map((event) => event.id)[0], 'wacken', 'die Eingabe bleibt unverändert');
 });
 
 test('E-Mail-Adresse als Button-Link wird zum mailto-Link', () => {

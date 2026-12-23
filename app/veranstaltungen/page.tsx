@@ -58,7 +58,7 @@ export default async function VeranstaltungenPage({
   const planned = sortEventsByDate(events.filter((e) => e.status === 'planned'));
   const completed = sortEventsByDate(events.filter((e) => e.status === 'completed'), 'descending');
   const cancelled = sortEventsByDate(events.filter((e) => e.status === 'cancelled'));
-  // Alle vorschaufaehigen Veranstaltungen ohne Begrenzung zaehlen. Die Begrenzung auf
+  // Alle vorschaufähigen Veranstaltungen ohne Begrenzung zählen. Die Begrenzung auf
   // HOMEPAGE_EVENTS_PREVIEW_LIMIT gilt ausschließlich für die Startseiten-Vorschau
   // und beschränkt niemals die vollständige Übersicht auf dieser Seite.
   const previewEligibleEvents = getUpcomingEvents(events);
@@ -158,7 +158,7 @@ export default async function VeranstaltungenPage({
                 <label className="block lg:col-span-2">
                   <span className="mb-2 block text-sm font-semibold text-white">Veranstaltungsbild hochladen</span>
                   <input type="file" name="imageFile" accept=".png,.jpg,.jpeg,.webp" className="w-full rounded-xl border border-[color:var(--color-border)] bg-black/20 px-4 py-3 text-white outline-none transition file:mr-4 file:rounded-lg file:border-0 file:bg-[color:var(--color-accent)] file:px-4 file:py-2 file:font-semibold file:text-white focus:border-[color:var(--color-accent)]" />
-                  <span className="mt-2 block text-xs text-[color:var(--color-muted)]">Erlaubt sind PNG, JPG oder WEBP bis 3,5 MB. Ohne strukturiertes Startdatum erscheint die Veranstaltung spaeter nicht automatisch auf der Startseite.</span>
+                  <span className="mt-2 block text-xs text-[color:var(--color-muted)]">Erlaubt sind PNG, JPG oder WEBP bis 3,5 MB. Ohne strukturiertes Startdatum erscheint die Veranstaltung später nicht automatisch auf der Startseite.</span>
                 </label>
                 <input name="standAssetUrl" placeholder="3D-Stand Datei URL" className="w-full rounded-xl border border-[color:var(--color-border)] bg-black/20 px-4 py-3 text-white outline-none focus:border-[color:var(--color-accent)]" />
                 <input name="standAssetName" placeholder="3D-Stand Dateiname" className="w-full rounded-xl border border-[color:var(--color-border)] bg-black/20 px-4 py-3 text-white outline-none focus:border-[color:var(--color-accent)]" />
@@ -188,7 +188,7 @@ export default async function VeranstaltungenPage({
 
               {previewEligibleEvents.length ? (
                 <div className="mt-5 rounded-[1.2rem] border border-emerald-500/20 bg-emerald-950/20 px-4 py-4 text-sm text-emerald-100">
-                  Für die Startseiten-Vorschau qualifiziert sind aktuell {previewEligibleEvents.length} Veranstaltung{previewEligibleEvents.length === 1 ? '' : 'en'} mit gültigem strukturiertem Datum. Die Startseite zeigt davon automatisch nur die nächsten {HOMEPAGE_EVENTS_PREVIEW_LIMIT}. Diese Vorschau begrenzt ausschließlich die Startseite – die vollständige Übersicht auf /veranstaltungen zeigt weiterhin alle Veranstaltungen, auch Eintraege ohne gueltiges strukturiertes Datum.
+                  Für die Startseiten-Vorschau qualifiziert sind aktuell {previewEligibleEvents.length} Veranstaltung{previewEligibleEvents.length === 1 ? '' : 'en'} mit gültigem strukturiertem Datum. Die Startseite zeigt davon automatisch nur die nächsten {HOMEPAGE_EVENTS_PREVIEW_LIMIT}. Diese Vorschau begrenzt ausschließlich die Startseite – die vollständige Übersicht auf /veranstaltungen zeigt weiterhin alle Veranstaltungen, auch Einträge ohne gültiges strukturiertes Datum.
                 </div>
               ) : (
                 <div className="mt-5 rounded-[1.2rem] border border-amber-500/20 bg-amber-950/20 px-4 py-4 text-sm text-amber-100">

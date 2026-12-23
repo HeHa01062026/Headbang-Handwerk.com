@@ -45,19 +45,19 @@ function redirectWithAdminError(message: string): never {
 
 function redirectForUploadError(error: unknown): never {
   if (isInvalidFirebaseConfigError(error)) {
-    redirectWithAdminError('Firebase ist fuer Bild-Uploads ungueltig konfiguriert. Bitte besonders FIREBASE_PRIVATE_KEY und FIREBASE_STORAGE_BUCKET pruefen.');
+    redirectWithAdminError('Firebase ist für Bild-Uploads ungültig konfiguriert. Bitte besonders FIREBASE_PRIVATE_KEY und FIREBASE_STORAGE_BUCKET prüfen.');
   }
 
   if (isFirebaseStorageBucketNotFoundError(error)) {
-    redirectWithAdminError('Der Firebase-Storage-Bucket fuer Veranstaltungsbilder wurde nicht gefunden.');
+    redirectWithAdminError('Der Firebase-Storage-Bucket für Veranstaltungsbilder wurde nicht gefunden.');
   }
 
   if (isFirebaseStoragePermissionError(error)) {
-    redirectWithAdminError('Dem Firebase-Service-Account fehlen Schreibrechte fuer Veranstaltungsbilder.');
+    redirectWithAdminError('Dem Firebase-Service-Account fehlen Schreibrechte für Veranstaltungsbilder.');
   }
 
   if (isFirebaseStorageUploadError(error) || isFirebaseAuthError(error)) {
-    redirectWithAdminError('Das Veranstaltungsbild konnte nicht hochgeladen werden. Bitte Firebase Storage pruefen.');
+    redirectWithAdminError('Das Veranstaltungsbild konnte nicht hochgeladen werden. Bitte Firebase Storage prüfen.');
   }
 
   throw error;
@@ -111,7 +111,7 @@ async function applyEventImageFromFormData(formData: FormData, event: Event, exi
   }
 
   if (!hasFirebaseConfig()) {
-    redirectWithAdminError('Fuer Veranstaltungsbilder fehlt aktuell die Firebase-Konfiguration.');
+    redirectWithAdminError('Für Veranstaltungsbilder fehlt aktuell die Firebase-Konfiguration.');
   }
 
   try {
@@ -208,7 +208,7 @@ export async function addEventAction(formData: FormData) {
   let nextEvent = parseEventFromFormData(formData);
 
   if (!nextEvent.title || !nextEvent.location) {
-    redirectWithAdminError('Bitte Titel und Ort der Veranstaltung ausfuellen.');
+    redirectWithAdminError('Bitte Titel und Ort der Veranstaltung ausfüllen.');
   }
 
   const dateValidationError = validateStructuredEventDates(

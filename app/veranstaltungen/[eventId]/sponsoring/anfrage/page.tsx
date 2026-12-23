@@ -111,7 +111,7 @@ export default async function EventSponsoringRequestPage({
         {submitted ? (
           <section className="rounded-[1.6rem] border border-green-500/35 bg-green-950/20 p-6 text-green-100">
             <h2 className="text-2xl font-black">Anfrage gespeichert</h2>
-            <p className="mt-3 text-sm leading-7">Vielen Dank. Eure Sponsoringanfrage für {event.festivalName || event.title} zum Paket {pkg.name} wurde entgegengenommen. Headbang Handwerk prüft die Anfrage und meldet sich anschließend mit der weiteren Abstimmung und der spaeteren Rechnung.</p>
+            <p className="mt-3 text-sm leading-7">Vielen Dank. Eure Sponsoringanfrage für {event.festivalName || event.title} zum Paket {pkg.name} wurde entgegengenommen. Headbang Handwerk prüft die Anfrage und meldet sich anschließend mit der weiteren Abstimmung und der späteren Rechnung.</p>
             {query?.ref ? <p className="mt-3 text-sm font-semibold">Referenz: {query.ref}</p> : null}
             <p className="mt-3 text-sm leading-7">Die Zahlung erfolgt nicht online, sondern später manuell per Rechnung. Die Logoplatzierung erfolgt durch Headbang Handwerk.</p>
           </section>
@@ -205,7 +205,7 @@ export default async function EventSponsoringRequestPage({
             {!isAnonymous ? (
               <label className="flex items-center gap-3 rounded-xl border border-[color:var(--color-border)]/70 bg-black/10 px-4 py-3 text-sm text-[color:var(--color-foreground)] lg:col-span-2">
                 <input type="checkbox" name="publicDisplayEnabled" defaultChecked className="h-4 w-4" />
-                Oeffentliche Darstellung von Firmenname und Logo nach Abstimmung erwuenscht
+                Öffentliche Darstellung von Firmenname und Logo nach Abstimmung erwünscht
               </label>
             ) : null}
 
@@ -217,7 +217,7 @@ export default async function EventSponsoringRequestPage({
 
             <label className="flex items-center gap-3 rounded-xl border border-[color:var(--color-border)]/70 bg-black/10 px-4 py-3 text-sm text-[color:var(--color-foreground)] lg:col-span-2">
               <input type="checkbox" name="acceptDataProcessing" required className="h-4 w-4" />
-              Ich willige in die Verarbeitung der uebermittelten Daten zur Bearbeitung der Sponsoringanfrage ein.
+              Ich willige in die Verarbeitung der übermittelten Daten zur Bearbeitung der Sponsoringanfrage ein.
             </label>
 
             <label className="flex items-center gap-3 rounded-xl border border-[color:var(--color-border)]/70 bg-black/10 px-4 py-3 text-sm text-[color:var(--color-foreground)] lg:col-span-2">
@@ -227,11 +227,11 @@ export default async function EventSponsoringRequestPage({
 
             <label className="flex items-center gap-3 rounded-xl border border-[color:var(--color-border)]/70 bg-black/10 px-4 py-3 text-sm text-[color:var(--color-foreground)] lg:col-span-2">
               <input type="checkbox" name="acceptManualLogoPlacement" required className="h-4 w-4" />
-              Ich nehme zur Kenntnis, dass die Logoplatzierung nicht selbst gewaehlt wird, sondern durch Headbang Handwerk erfolgt.
+              Ich nehme zur Kenntnis, dass die Logoplatzierung nicht selbst gewählt wird, sondern durch Headbang Handwerk erfolgt.
             </label>
 
             <div className="lg:col-span-2 rounded-[1.4rem] border border-[color:var(--color-border)]/70 bg-black/10 p-5 text-sm leading-7 text-[color:var(--color-muted)]">
-              Nach dem Absenden wird die Anfrage gespeichert und intern per E-Mail weitergeleitet. Eine Zahlung im Browser findet nicht statt. Die Abrechnung erfolgt nach Rueckmeldung manuell per Rechnung.
+              Nach dem Absenden wird die Anfrage gespeichert und intern per E-Mail weitergeleitet. Eine Zahlung im Browser findet nicht statt. Die Abrechnung erfolgt nach Rückmeldung manuell per Rechnung.
             </div>
 
             <div className="lg:col-span-2 flex justify-end">

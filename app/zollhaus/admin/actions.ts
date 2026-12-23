@@ -147,7 +147,7 @@ function parseNewImageAltLines(formData: FormData) {
 
 function ensureFirebaseAvailable() {
   if (!hasFirebaseConfig()) {
-    throw new Error('Die Produktdatenbank ist noch nicht verbunden. Bitte Firebase fuer Zollhaus konfigurieren.');
+    throw new Error('Die Produktdatenbank ist noch nicht verbunden. Bitte Firebase für Zollhaus konfigurieren.');
   }
 }
 
@@ -239,7 +239,7 @@ export async function saveProductAction(formData: FormData) {
   try {
     await requireTrustedOrigin();
   } catch {
-    redirect(buildAdminRedirect({ error: 'Die Anfrage konnte nicht bestaetigt werden.' }));
+    redirect(buildAdminRedirect({ error: 'Die Anfrage konnte nicht bestätigt werden.' }));
   }
 
   const requestedProductId = parseText(formData.get('productId'));
@@ -251,20 +251,20 @@ export async function saveProductAction(formData: FormData) {
     const currentProduct = requestedProductId ? await getZollhausProduct(requestedProductId) : null;
 
     if (requestedProductId && !currentProduct) {
-      throw new Error('Das ausgewaehlte Produkt wurde nicht gefunden.');
+      throw new Error('Das ausgewählte Produkt wurde nicht gefunden.');
     }
 
     const productId = currentProduct?.id || randomUUID();
     const name = parseText(formData.get('name'));
     const description = parseTextArea(formData.get('description'));
     const priceCents = parseEuroAmountToCents(formData.get('priceEuro'));
-    const stockQuantity = parseNonNegativeInteger(formData.get('stockQuantity'), 'Die verfuegbare Menge');
+    const stockQuantity = parseNonNegativeInteger(formData.get('stockQuantity'), 'Die verfügbare Menge');
     const status = parseStatus(formData.get('status'));
 
     const imageMutation = await buildProductImagesFromFormData(formData, productId, name, currentProduct);
 
     if (status === 'active' && imageMutation.nextImages.length === 0) {
-      throw new Error('Ein aktives Produkt benoetigt mindestens ein Produktbild.');
+      throw new Error('Ein aktives Produkt benötigt mindestens ein Produktbild.');
     }
 
     const baseProduct = normalizeZollhausProduct(
@@ -313,7 +313,7 @@ export async function deleteProductAction(formData: FormData) {
   try {
     await requireTrustedOrigin();
   } catch {
-    redirect(buildAdminRedirect({ error: 'Die Anfrage konnte nicht bestaetigt werden.' }));
+    redirect(buildAdminRedirect({ error: 'Die Anfrage konnte nicht bestätigt werden.' }));
   }
 
   const productId = parseText(formData.get('productId'));
@@ -322,27 +322,27 @@ export async function deleteProductAction(formData: FormData) {
     ensureFirebaseAvailable();
 
     if (!productId) {
-      throw new Error('Es wurde kein Produkt ausgewaehlt.');
+      throw new Error('Es wurde kein Produkt ausgewählt.');
     }
 
     const currentProduct = await getZollhausProduct(productId);
 
     if (!currentProduct) {
-      throw new Error('Das ausgewaehlte Produkt wurde nicht gefunden.');
+      throw new Error('Das ausgewählte Produkt wurde nicht gefunden.');
     }
 
     if (currentProduct.status === 'archived') {
-      throw new Error('Archivierte Produkte koennen nicht ueber diese Aktion entfernt werden.');
+      throw new Error('Archivierte Produkte können nicht über diese Aktion entfernt werden.');
     }
 
     if (formData.get('deleteConfirmed') !== 'on') {
-      throw new Error('Bitte die Produktentfernung bestaetigen.');
+      throw new Error('Bitte die Produktentfernung bestätigen.');
     }
 
     const typedProductName = parseText(formData.get('deleteProductNameConfirmation'));
 
     if (typedProductName !== currentProduct.name) {
-      throw new Error('Bitte den Produktnamen exakt zur Bestaetigung eingeben.');
+      throw new Error('Bitte den Produktnamen exakt zur Bestätigung eingeben.');
     }
 
     const result = await removeOrArchiveZollhausProduct(productId, {
@@ -359,7 +359,7 @@ export async function deleteProductAction(formData: FormData) {
       ? { createMode: true, saved: 'deleted' }
       : { saved: 'archived' }));
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Das Produkt konnte nicht geloescht werden.';
+    const message = error instanceof Error ? error.message : 'Das Produkt konnte nicht gelöscht werden.';
     redirect(buildAdminRedirect({ productId: productId || undefined, error: message }));
   }
 }
@@ -370,7 +370,7 @@ export async function archiveProductAction(formData: FormData) {
   try {
     await requireTrustedOrigin();
   } catch {
-    redirect(buildAdminRedirect({ error: 'Die Anfrage konnte nicht bestaetigt werden.' }));
+    redirect(buildAdminRedirect({ error: 'Die Anfrage konnte nicht bestätigt werden.' }));
   }
 
   const productId = parseText(formData.get('productId'));
@@ -379,17 +379,17 @@ export async function archiveProductAction(formData: FormData) {
     ensureFirebaseAvailable();
 
     if (!productId) {
-      throw new Error('Es wurde kein Produkt ausgewaehlt.');
+      throw new Error('Es wurde kein Produkt ausgewählt.');
     }
 
     if (formData.get('archiveConfirmed') !== 'on') {
-      throw new Error('Bitte die Archivierung bestaetigen.');
+      throw new Error('Bitte die Archivierung bestätigen.');
     }
 
     const currentProduct = await getZollhausProduct(productId);
 
     if (!currentProduct) {
-      throw new Error('Das ausgewaehlte Produkt wurde nicht gefunden.');
+      throw new Error('Das ausgewählte Produkt wurde nicht gefunden.');
     }
 
     await archiveZollhausProductForAdmin(productId, {
@@ -411,7 +411,7 @@ export async function restoreProductAction(formData: FormData) {
   try {
     await requireTrustedOrigin();
   } catch {
-    redirect(buildAdminRedirect({ error: 'Die Anfrage konnte nicht bestaetigt werden.' }));
+    redirect(buildAdminRedirect({ error: 'Die Anfrage konnte nicht bestätigt werden.' }));
   }
 
   const productId = parseText(formData.get('productId'));
@@ -420,11 +420,11 @@ export async function restoreProductAction(formData: FormData) {
     ensureFirebaseAvailable();
 
     if (!productId) {
-      throw new Error('Es wurde kein Produkt ausgewaehlt.');
+      throw new Error('Es wurde kein Produkt ausgewählt.');
     }
 
     if (formData.get('restoreConfirmed') !== 'on') {
-      throw new Error('Bitte die Wiederherstellung bestaetigen.');
+      throw new Error('Bitte die Wiederherstellung bestätigen.');
     }
 
     const product = await restoreZollhausProductForAdmin(productId, {
@@ -465,7 +465,7 @@ export async function updateOrderStatusAction(formData: FormData) {
     orderId = readOrderId(formData);
 
     if (formData.get('statusConfirmed') !== 'on') {
-      throw new Error('Bitte die Statusaenderung bestaetigen.');
+      throw new Error('Bitte die Statusänderung bestätigen.');
     }
 
     const status = String(formData.get('status') || '').trim();
@@ -473,7 +473,7 @@ export async function updateOrderStatusAction(formData: FormData) {
     revalidateZollhausPages();
     redirect(buildOrderDetailRedirect(orderId, { saved: `status-${status}` }));
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Der Bestellstatus konnte nicht geaendert werden.';
+    const message = error instanceof Error ? error.message : 'Der Bestellstatus konnte nicht geändert werden.';
     redirect(orderId ? buildOrderDetailRedirect(orderId, { error: message }) : buildAdminRedirect({ error: message }));
   }
 }
@@ -493,7 +493,7 @@ export async function retryOrderEmailAction(formData: FormData) {
     orderId = readOrderId(formData);
 
     if (formData.get('retryConfirmed') !== 'on') {
-      throw new Error('Bitte den erneuten Mailversand bestaetigen.');
+      throw new Error('Bitte den erneuten Mailversand bestätigen.');
     }
 
     const result = await retryFailedOrPendingZollhausOrderEmail(orderId, { username: session.username, role: session.role });
@@ -526,7 +526,7 @@ export async function retryCustomerOrderEmailAction(formData: FormData) {
     orderId = readOrderId(formData);
 
     if (formData.get('retryConfirmed') !== 'on') {
-      throw new Error('Bitte den erneuten Mailversand bestaetigen.');
+      throw new Error('Bitte den erneuten Mailversand bestätigen.');
     }
 
     const result = await retryFailedOrPendingZollhausCustomerOrderEmail(orderId, { username: session.username, role: session.role });
@@ -559,14 +559,14 @@ export async function restoreOrderStockAction(formData: FormData) {
     orderId = readOrderId(formData);
 
     if (formData.get('restoreConfirmed') !== 'on') {
-      throw new Error('Bitte die Bestandsrueckbuchung bestaetigen.');
+      throw new Error('Bitte die Bestandsrückbuchung bestätigen.');
     }
 
     await restoreZollhausOrderStock(orderId, { username: session.username, role: session.role });
     revalidateZollhausPages();
     redirect(buildOrderDetailRedirect(orderId, { saved: 'stock-restored' }));
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Der Bestand konnte nicht zurueckgebucht werden.';
+    const message = error instanceof Error ? error.message : 'Der Bestand konnte nicht zurückgebucht werden.';
     redirect(orderId ? buildOrderDetailRedirect(orderId, { error: message }) : buildAdminRedirect({ error: message }));
   }
 }

@@ -63,7 +63,7 @@ export function MerchandiseCheckoutClient({ products }: MerchandiseCheckoutClien
 
   async function handleCheckout() {
     if (cartItems.length === 0) {
-      alert('Ihr Warenkorb ist leer.');
+      alert('Dein Warenkorb ist leer.');
       return;
     }
 
@@ -115,7 +115,7 @@ export function MerchandiseCheckoutClient({ products }: MerchandiseCheckoutClien
         <div className="page-intro">
           <p className="eyebrow">Kasse</p>
           <h1 className="page-title">Rechnungsdaten und Bestellung prüfen</h1>
-          <p className="body-copy-lg">Bitte tragen Sie hier alle Rechnungsdaten ein. Anschließend leiten wir Sie zu Stripe weiter, wo Sie mit Kreditkarte sowie – sofern in Stripe aktiviert – PayPal, Apple Pay oder Google Pay bezahlen können.</p>
+          <p className="body-copy-lg">Bitte trag hier alle Rechnungsdaten ein. Anschließend leiten wir dich zu Stripe weiter, wo du mit Kreditkarte sowie – sofern in Stripe aktiviert – PayPal, Apple Pay oder Google Pay bezahlen kannst.</p>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
@@ -156,7 +156,7 @@ export function MerchandiseCheckoutClient({ products }: MerchandiseCheckoutClien
 
         <aside className="section-shell content-box h-fit min-w-0 text-left">
           <div className="flex items-baseline justify-between gap-4">
-            <h2 className="section-title">Ihr Warenkorb</h2>
+            <h2 className="section-title">Dein Warenkorb</h2>
             <p className="text-2xl font-bold leading-tight text-[color:var(--text-heading)]">{formatPrice(total)}</p>
           </div>
 
@@ -182,7 +182,7 @@ export function MerchandiseCheckoutClient({ products }: MerchandiseCheckoutClien
             </div>
           ) : (
             <div className="mt-6 rounded-[1.2rem] border border-dashed border-[color:var(--color-border)] px-5 py-6">
-              <p className="body-copy">Ihr Warenkorb ist leer. Wählen Sie zuerst im Shop Ihre Artikel aus.</p>
+              <p className="body-copy">Dein Warenkorb ist leer. Wähl zuerst im Shop deine Artikel aus.</p>
               <Button href="/merchandise" className="mt-4 w-full">Zum Merchandise-Shop</Button>
             </div>
           )}

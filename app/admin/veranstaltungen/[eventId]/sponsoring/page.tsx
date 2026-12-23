@@ -91,7 +91,7 @@ function getSavedMessage(saved?: string) {
   }
 
   if (saved === 'request-email-retried') {
-    return 'Der interne Mailversand fuer die Sponsoringanfrage wurde erneut angestossen.';
+    return 'Der interne Mailversand für die Sponsoringanfrage wurde erneut angestoßen.';
   }
 
   return null;
@@ -258,7 +258,7 @@ export default async function EventSponsoringAdminPage({
             <p className="text-sm leading-7 text-[color:var(--color-muted)]">Kompatibilitätsfeld standEnabled: {event.standEnabled ? 'true' : 'false'}</p>
           </div>
           <div className="rounded-[1.4rem] border border-[color:var(--color-border)]/70 bg-black/15 p-5 text-sm text-[color:var(--color-muted)]">
-            Die oeffentliche Seite verwendet jetzt einen vereinfachten Anfrageablauf ohne Stripe. Banner und Slots dienen hier nur noch der internen Planungsansicht.
+            Die öffentliche Seite verwendet jetzt einen vereinfachten Anfrageablauf ohne Stripe. Banner und Slots dienen hier nur noch der internen Planungsansicht.
           </div>
         </section>
 
@@ -266,15 +266,15 @@ export default async function EventSponsoringAdminPage({
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.22em] text-[color:var(--color-accent-soft)]">4. Sponsoringanfragen</p>
             <h2 className="mt-3 text-2xl font-black text-[color:var(--color-foreground)]">Anfragen, Mailstatus und Rechnungsfreigabe</h2>
-            <p className="mt-3 text-sm leading-7 text-[color:var(--color-muted)]">Alle oeffentlichen Sponsoringanfragen werden hier gesammelt. Die Bearbeitung und Abrechnung erfolgen manuell per Rechnung.</p>
+            <p className="mt-3 text-sm leading-7 text-[color:var(--color-muted)]">Alle öffentlichen Sponsoringanfragen werden hier gesammelt. Die Bearbeitung und Abrechnung erfolgen manuell per Rechnung.</p>
           </div>
 
           {!firebaseReady ? (
-            <div className="mt-5 rounded-2xl border border-amber-500/40 bg-amber-950/30 px-5 py-4 text-sm text-amber-100">Anfragen koennen erst angezeigt werden, wenn Firestore konfiguriert ist.</div>
+            <div className="mt-5 rounded-2xl border border-amber-500/40 bg-amber-950/30 px-5 py-4 text-sm text-amber-100">Anfragen können erst angezeigt werden, wenn Firestore konfiguriert ist.</div>
           ) : null}
 
           {firebaseReady && requests.length === 0 ? (
-            <div className="mt-5 rounded-2xl border border-[color:var(--color-border)]/70 bg-black/15 px-5 py-4 text-sm text-[color:var(--color-muted)]">Es liegen noch keine Sponsoringanfragen fuer diese Veranstaltung vor.</div>
+            <div className="mt-5 rounded-2xl border border-[color:var(--color-border)]/70 bg-black/15 px-5 py-4 text-sm text-[color:var(--color-muted)]">Es liegen noch keine Sponsoringanfragen für diese Veranstaltung vor.</div>
           ) : null}
 
           <div className="mt-6 space-y-4">
@@ -305,7 +305,7 @@ export default async function EventSponsoringAdminPage({
                   <div className="rounded-[1.2rem] border border-[color:var(--color-border)]/70 bg-black/15 p-4 text-sm leading-7 text-[color:var(--color-muted)]">
                     <p><strong className="text-[color:var(--color-foreground)]">Rechnungsadresse:</strong> {request.billingAddress.street} {request.billingAddress.houseNumber}, {request.billingAddress.postalCode} {request.billingAddress.city}, {request.billingAddress.countryCode}</p>
                     <p><strong className="text-[color:var(--color-foreground)]">Website:</strong> {request.companyWebsite || 'nicht angegeben'}</p>
-                    <p><strong className="text-[color:var(--color-foreground)]">Oeffentliche Darstellung:</strong> {request.publicDisplayEnabled ? 'ja' : 'nein'}</p>
+                    <p><strong className="text-[color:var(--color-foreground)]">Öffentliche Darstellung:</strong> {request.publicDisplayEnabled ? 'ja' : 'nein'}</p>
                     <p><strong className="text-[color:var(--color-foreground)]">Anonym:</strong> {request.anonymousSupport ? 'ja' : 'nein'}</p>
                     <p><strong className="text-[color:var(--color-foreground)]">Einwilligung Datenverarbeitung:</strong> {request.acceptDataProcessing ? 'ja' : 'nein'}</p>
                     <p><strong className="text-[color:var(--color-foreground)]">Rechnung akzeptiert:</strong> {request.acceptInvoicePayment ? 'ja' : 'nein'}</p>
@@ -315,7 +315,7 @@ export default async function EventSponsoringAdminPage({
                   </div>
 
                   <div className="rounded-[1.2rem] border border-[color:var(--color-border)]/70 bg-black/15 p-4 text-sm leading-7 text-[color:var(--color-muted)]">
-                    <p><strong className="text-[color:var(--color-foreground)]">Unterstuetzungsarten:</strong> {request.supportTypes.length > 0 ? request.supportTypes.join(', ') : 'keine'}</p>
+                    <p><strong className="text-[color:var(--color-foreground)]">Unterstützungsarten:</strong> {request.supportTypes.length > 0 ? request.supportTypes.join(', ') : 'keine'}</p>
                     <p><strong className="text-[color:var(--color-foreground)]">Leistungen zum Anfragezeitpunkt:</strong> {request.packageFeaturesSnapshot.length > 0 ? request.packageFeaturesSnapshot.join(', ') : 'keine gespeicherten Leistungen'}</p>
                     <p><strong className="text-[color:var(--color-foreground)]">Nachricht:</strong> {request.message || 'keine weitere Nachricht'}</p>
                     <p><strong className="text-[color:var(--color-foreground)]">Zuletzt versendet:</strong> {request.emailDelivery.sentAt ? formatDateTime(request.emailDelivery.sentAt) : 'noch nicht'}</p>
@@ -426,7 +426,7 @@ export default async function EventSponsoringAdminPage({
             <div>
               <p className="text-sm font-semibold uppercase tracking-[0.22em] text-[color:var(--color-accent-soft)]">5. Sponsorenpakete</p>
               <h2 className="mt-3 text-2xl font-black text-[color:var(--color-foreground)]">Veranstaltungsbezogene Pakete</h2>
-              <p className="mt-3 text-sm leading-7 text-[color:var(--color-muted)]">Slotgroesse und Bannerberechtigung werden serverseitig aus der Paketart abgeleitet. Eine Onlinezahlung gibt es in diesem Anfragefluss nicht.</p>
+              <p className="mt-3 text-sm leading-7 text-[color:var(--color-muted)]">Slotgröße und Bannerberechtigung werden serverseitig aus der Paketart abgeleitet. Eine Onlinezahlung gibt es in diesem Anfragefluss nicht.</p>
             </div>
             {firebaseReady && missingKinds.length > 0 ? (
               <form action={seedEventSponsoringPackagesAction}>
@@ -494,7 +494,7 @@ export default async function EventSponsoringAdminPage({
                       Paket aktiv
                     </label>
                     <div className="rounded-[1.2rem] border border-[color:var(--color-border)]/70 bg-black/15 px-4 py-4 text-sm text-[color:var(--color-muted)] lg:col-span-2">
-                      Slotgroesse: {invariants.logoSlotSize} • Bannerplatzierung: {invariants.grantsBannerPlacement ? 'ja' : 'nein'} • Onlinezahlung: nein
+                      Slotgröße: {invariants.logoSlotSize} • Bannerplatzierung: {invariants.grantsBannerPlacement ? 'ja' : 'nein'} • Onlinezahlung: nein
                     </div>
                     <div className="lg:col-span-2 flex justify-end">
                       <button type="submit" className="rounded-xl bg-[color:var(--color-accent)] px-5 py-3 text-sm font-black text-black transition hover:brightness-110">Paket speichern</button>
@@ -511,7 +511,7 @@ export default async function EventSponsoringAdminPage({
             <div>
               <p className="text-sm font-semibold uppercase tracking-[0.22em] text-[color:var(--color-accent-soft)]">6. Interne Bannerplanung</p>
               <h2 className="mt-3 text-2xl font-black text-[color:var(--color-foreground)]">Visueller Layouteditor für interne Banner- und Slotplanung</h2>
-              <p className="mt-3 text-sm leading-7 text-[color:var(--color-muted)]">Jedes Banner bleibt im Seitenverhältnis 2:1. Positionen werden in Prozent bearbeitet und serverseitig normalisiert, validiert und versionsgesichert gespeichert. Diese Planung ist nicht Teil der oeffentlichen Sponsoringseite.</p>
+              <p className="mt-3 text-sm leading-7 text-[color:var(--color-muted)]">Jedes Banner bleibt im Seitenverhältnis 2:1. Positionen werden in Prozent bearbeitet und serverseitig normalisiert, validiert und versionsgesichert gespeichert. Diese Planung ist nicht Teil der öffentlichen Sponsoringseite.</p>
             </div>
             <div className="flex flex-wrap gap-3">
               {firebaseReady && missingBannerCount > 0 ? (

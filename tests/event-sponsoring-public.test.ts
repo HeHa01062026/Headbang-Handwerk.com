@@ -84,7 +84,7 @@ function buildPackage(kind: 'small_logo' | 'medium_logo' | 'large_logo' | 'custo
   }, { now: NOW });
 }
 
-test('none, stand3d und sponsoring2d werden zentral in Detail-Links aufgeloest', () => {
+test('none, stand3d und sponsoring2d werden zentral in Detail-Links aufgelöst', () => {
   assert.equal(resolveEventDetailHref(buildEvent({ detailViewMode: 'none' })), null);
   assert.equal(resolveEventDetailHref(buildEvent({ detailViewMode: 'stand3d', standEnabled: true })), getEventStandHref('wacken-2027'));
   assert.equal(resolveEventDetailHref(buildEvent({ detailViewMode: 'sponsoring2d' })), getEventSponsoringHref('wacken-2027'));
@@ -99,7 +99,7 @@ test('EventCard ist zentral an den Detail-Resolver angebunden statt fest an den 
   assert.doesNotMatch(source, /const standHref = getEventStandHref\(event\.id\);/);
 });
 
-test('oeffentlicher Zugriff verlangt Eventmodus sponsoring2d, Konfiguration und aktive Pakete', () => {
+test('öffentlicher Zugriff verlangt Eventmodus sponsoring2d, Konfiguration und aktive Pakete', () => {
   const event = buildEvent();
   const config = buildConfig();
   const packages = [buildPackage('small_logo')];
@@ -122,7 +122,7 @@ test('Admin kann deaktivierte Sponsoringseite als Vorschau sehen', () => {
   assert.deepEqual(access, { allowed: true, isAdminPreview: true, reason: 'disabled-config' });
 });
 
-test('oeffentliches View-Model zeigt nur aktive Pakete sortiert und formatiert Preise deutsch', () => {
+test('öffentliches View-Model zeigt nur aktive Pakete sortiert und formatiert Preise deutsch', () => {
   const view = buildEventSponsoringPublicPageView({
     event: buildEvent(),
     config: buildConfig(),
@@ -138,7 +138,7 @@ test('oeffentliches View-Model zeigt nur aktive Pakete sortiert und formatiert P
   assert.equal('updatedAt' in view.packages[0], false);
 });
 
-test('Weiterer Ablauf und anonyme Mindestbetraege werden fuer den Anfragefluss abgebildet', () => {
+test('Weiterer Ablauf und anonyme Mindestbeträge werden für den Anfragefluss abgebildet', () => {
   const view = buildEventSponsoringPublicPageView({
     event: buildEvent(),
     config: buildConfig(),
@@ -155,7 +155,7 @@ test('Weiterer Ablauf und anonyme Mindestbetraege werden fuer den Anfragefluss a
   assert.equal(view.packages.find((pkg) => pkg.kind === 'anonymous_support')?.priceLabel, 'ab 25,00 €');
 });
 
-test('alte oder unvollstaendige Config- und Paketdokumente werden fuer die oeffentliche Seite kontrolliert normalisiert', () => {
+test('alte oder unvollständige Config- und Paketdokumente werden für die öffentliche Seite kontrolliert normalisiert', () => {
   const config = normalizeEventSponsoringConfigDocument('legacy-event', {
     enabled: true,
   });
@@ -177,7 +177,7 @@ test('alte oder unvollstaendige Config- und Paketdokumente werden fuer die oeffe
   assert.equal(pkg.priceCents, 0);
 });
 
-test('oeffentliches View-Model rendert Legacy-Pakete ohne Features oder Beschreibung kontrolliert', () => {
+test('öffentliches View-Model rendert Legacy-Pakete ohne Features oder Beschreibung kontrolliert', () => {
   const view = buildEventSponsoringPublicPageView({
     event: buildEvent(),
     config: normalizeEventSponsoringConfigDocument('wacken-2027', {
@@ -207,7 +207,7 @@ test('die öffentliche UI verweist nicht mehr auf Stripe oder Bannerdarstellunge
   assert.match(source, /Anfrage absenden|Pakete für Sponsoringanfragen|manuell per Rechnung/);
 });
 
-test('fehlende oder nicht veroeffentlichte Angebote fuehren zu einer sichtbaren Reaktion statt zu einer weissen Default-404', () => {
+test('fehlende oder nicht veröffentlichte Angebote führen zu einer sichtbaren Reaktion statt zu einer weißen Default-404', () => {
   const source = readFileSync(new URL('../app/veranstaltungen/[eventId]/sponsoring/not-found.tsx', import.meta.url), 'utf8');
 
   assert.match(source, /Die Sponsoringangebote konnten momentan nicht geladen werden/);
@@ -223,7 +223,7 @@ test('unerwartete Laufzeitfehler haben in der Sponsoringroute eine sichtbare Err
   assert.match(source, /Zurück zu den Veranstaltungen/);
 });
 
-test('die Sponsoringroute enthaelt keine Redirect-Schleife', () => {
+test('die Sponsoringroute enthält keine Redirect-Schleife', () => {
   const source = readFileSync(new URL('../app/veranstaltungen/[eventId]/sponsoring/page.tsx', import.meta.url), 'utf8');
 
   assert.doesNotMatch(source, /redirect\(/);

@@ -160,7 +160,7 @@ export async function updateFooterAction(formData: FormData) {
 
   if (footerContactEmail && !isSafeEmailAddress(footerContactEmail)) {
     const returnPath = await getReturnPath();
-    redirect(withStatus(returnPath, { chromeError: 'Die Footer-E-Mail-Adresse ist ungueltig.' }));
+    redirect(withStatus(returnPath, { chromeError: 'Die Footer-E-Mail-Adresse ist ungültig.' }));
   }
 
   const informationLinks = parseFooterLinks(

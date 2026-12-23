@@ -72,7 +72,7 @@ function buildPackage(kind: 'small_logo' | 'custom_request' | 'anonymous_support
       priceCents: 0,
       grantsBannerPlacement: false,
       isPaidOnline: false,
-      features: ['Individuelle Unterstuetzung nach Abstimmung'],
+      features: ['Individuelle Unterstützung nach Abstimmung'],
     },
     anonymous_support: {
       id: 'pkg-anon',
@@ -82,7 +82,7 @@ function buildPackage(kind: 'small_logo' | 'custom_request' | 'anonymous_support
       priceCents: 0,
       grantsBannerPlacement: false,
       isPaidOnline: false,
-      features: ['Finanzielle Unterstuetzung ohne oeffentliche Nennung'],
+      features: ['Finanzielle Unterstützung ohne öffentliche Nennung'],
     },
   }[kind];
 
@@ -120,7 +120,7 @@ function buildSubmission(overrides: Partial<EventSponsoringRequestSubmission> = 
     billingPostalCode: '20457',
     billingCity: 'Hamburg',
     billingCountryCode: 'DE',
-    message: 'Wir koennen Material und Personal bereitstellen.',
+    message: 'Wir können Material und Personal bereitstellen.',
     supportTypes: ['material', 'personnel'],
     publicDisplayEnabled: true,
     acceptDataProcessing: true,
@@ -198,7 +198,7 @@ test('fehlende Pflicht-Einwilligungen werden serverseitig abgewiesen', async () 
   );
 });
 
-test('Dateien ueber 5 MB werden serverseitig abgewiesen', async () => {
+test('Dateien über 5 MB werden serverseitig abgewiesen', async () => {
   const store = createInMemoryEventSponsoringStore({
     configs: [buildConfig()],
     packages: [buildPackage('small_logo')],
@@ -256,7 +256,7 @@ test('Anfragen bleiben gespeichert, auch wenn die interne E-Mail nicht konfiguri
     billingHouseNumber: '8',
     billingPostalCode: '20095',
     billingCity: 'Hamburg',
-    message: 'Wir moechten anonym unterstuetzen.',
+    message: 'Wir möchten anonym unterstützen.',
     supportTypes: [],
     publicDisplayEnabled: false,
   }), createDependencies(store));
@@ -265,13 +265,13 @@ test('Anfragen bleiben gespeichert, auch wenn die interne E-Mail nicht konfiguri
 
   assert.equal(saved?.packagePriceCents, 2500);
   assert.equal(saved?.anonymousSupport, true);
-  assert.equal(saved?.packageFeaturesSnapshot[0], 'Finanzielle Unterstuetzung ohne oeffentliche Nennung');
+  assert.equal(saved?.packageFeaturesSnapshot[0], 'Finanzielle Unterstützung ohne öffentliche Nennung');
   assert.equal(saved?.emailDelivery.state, 'failed');
   assert.equal(saved?.emailDelivery.lastErrorCategory, 'not_configured');
-  assert.equal(saved?.emailDelivery.lastErrorMessage, 'Empfaengeradresse oder SMTP-Konfiguration fehlt.');
+  assert.equal(saved?.emailDelivery.lastErrorMessage, 'Empfängeradresse oder SMTP-Konfiguration fehlt.');
 });
 
-test('fehlgeschlagene Speicherung nach Upload loescht die bereits hochgeladene Logo-Datei wieder', async () => {
+test('fehlgeschlagene Speicherung nach Upload löscht die bereits hochgeladene Logo-Datei wieder', async () => {
   process.env.EVENT_SPONSORING_RECIPIENT_EMAIL = 'team@example.com';
   const baseStore = createInMemoryEventSponsoringStore({
     configs: [buildConfig()],
@@ -312,7 +312,7 @@ test('fehlgeschlagene Speicherung nach Upload loescht die bereits hochgeladene L
   assert.deepEqual(deleted, ['event-sponsoring/wacken-2027/requests/request-1/logo-1.png']);
 });
 
-test('interne Anfrage-Mail enthaelt Referenz, Snapshot und Logo-Anhang', async () => {
+test('interne Anfrage-Mail enthält Referenz, Snapshot und Logo-Anhang', async () => {
   process.env.EVENT_SPONSORING_RECIPIENT_EMAIL = 'team@example.com';
   const captured: EventSponsoringMailPayload[] = [];
   const store = createInMemoryEventSponsoringStore({
@@ -406,12 +406,12 @@ test('fehlender Logo-Anhang verhindert den Mailversand nicht', async () => {
   const saved = await store.runTransaction((transaction) => transaction.getRequest(result.request.id));
   assert.equal(captured.length, 1);
   assert.equal(captured[0].attachments?.length || 0, 0);
-  assert.match(captured[0].text, /Logo angehaengt: nein/);
+  assert.match(captured[0].text, /Logo angehängt: nein/);
   assert.match(captured[0].text, /Interner Logo-Bezug: bucket-a:event-sponsoring\/wacken-2027\/requests\/request-1\/logo-1.png/);
   assert.equal(saved?.emailDelivery.state, 'sent');
 });
 
-test('Mailfehler werden bereinigt gespeichert und koennen nach einem Fehler erneut versendet werden', async () => {
+test('Mailfehler werden bereinigt gespeichert und können nach einem Fehler erneut versendet werden', async () => {
   process.env.EVENT_SPONSORING_RECIPIENT_EMAIL = 'team@example.com';
   const store = createInMemoryEventSponsoringStore({
     configs: [buildConfig()],
@@ -479,7 +479,7 @@ test('bereits versendete Anfrage-Mails werden nicht doppelt versendet', async ()
   assert.equal('reason' in second ? second.reason : undefined, 'already-sent');
 });
 
-test('parallele Versandversuche erzeugen keine Doppelmail und festhaengende Claims sind uebernehmbar', async () => {
+test('parallele Versandversuche erzeugen keine Doppelmail und festhängende Claims sind übernehmbar', async () => {
   process.env.EVENT_SPONSORING_RECIPIENT_EMAIL = 'team@example.com';
   const store = createInMemoryEventSponsoringStore({
     configs: [buildConfig()],
@@ -536,7 +536,7 @@ test('parallele Versandversuche erzeugen keine Doppelmail und festhaengende Clai
   assert.equal(sends, 1);
 });
 
-test('oeffentliche und Admin-Pfade importieren keine Serverdienste in Client-Komponenten', () => {
+test('öffentliche und Admin-Pfade importieren keine Serverdienste in Client-Komponenten', () => {
   const publicPageSource = readFileSync(new URL('../app/veranstaltungen/[eventId]/sponsoring/page.tsx', import.meta.url), 'utf8');
   const requestPageSource = readFileSync(new URL('../app/veranstaltungen/[eventId]/sponsoring/anfrage/page.tsx', import.meta.url), 'utf8');
   const publicComponentSource = readFileSync(new URL('../components/event-sponsoring-public-page.tsx', import.meta.url), 'utf8');
@@ -546,7 +546,7 @@ test('oeffentliche und Admin-Pfade importieren keine Serverdienste in Client-Kom
   assert.doesNotMatch(publicPageSource, /stripe|checkout/i);
 });
 
-test('oeffentliche Anfragepfade und Stripe-Seiten sind im Event-Sponsoring nicht mehr verdrahtet', () => {
+test('öffentliche Anfragepfade und Stripe-Seiten sind im Event-Sponsoring nicht mehr verdrahtet', () => {
   const publicSource = readFileSync(new URL('../lib/event-sponsoring/public.ts', import.meta.url), 'utf8');
   const requestSource = readFileSync(new URL('../app/veranstaltungen/[eventId]/sponsoring/anfrage/page.tsx', import.meta.url), 'utf8');
 

@@ -1,6 +1,6 @@
 // Generiert das Favicon von Headbang Handwerk e. V. aus dem Original-SVG-Logo.
-// Ergebnis: 512x512 PNG, vollstaendig schwarzer Hintergrund (#000000),
-// Logo mittig und unveraendert, maximal gross aber vollstaendig sichtbar.
+// Ergebnis: 512x512 PNG, vollständig schwarzer Hintergrund (#000000),
+// Logo mittig und unverändert, maximal groß aber vollständig sichtbar.
 // Aufruf: node scripts/generate-favicon.mjs
 
 import { readFile, writeFile } from 'node:fs/promises';
@@ -21,18 +21,18 @@ const BACKGROUND = '#000000';
 const svg = await readFile(svgPath, 'utf8');
 
 // Einzige Anpassung: das Vollbild-Hintergrund-Rechteck des SVG (Original: #030303)
-// auf reines Schwarz (#000000) setzen. Alle Logo-Pfade bleiben unveraendert.
+// auf reines Schwarz (#000000) setzen. Alle Logo-Pfade bleiben unverändert.
 const backgroundPathPattern = /<path\s+id="Path 0"[^>]*\/>/;
 if (!backgroundPathPattern.test(svg)) {
-  throw new Error('Hintergrund-Pfad im SVG nicht gefunden – Abbruch, um das Logo nicht zu veraendern.');
+  throw new Error('Hintergrund-Pfad im SVG nicht gefunden – Abbruch, um das Logo nicht zu verändern.');
 }
 const svgBlack = svg.replace(
   backgroundPathPattern,
   '<path id="Path 0" fill="#000000" d="m0 359.5v359.5h778v-719h-778z"/>'
 );
 
-// SVG hochaufloesend rastern (Dichte skaliert die 778x719-Zeichenflaeche hoch),
-// anschliessend verlustfrei und unverzerrt in 512x512 einpassen (fit: contain)
+// SVG hochauflösend rastern (Dichte skaliert die 778x719-Zeichenfläche hoch),
+// anschließend verlustfrei und unverzerrt in 512x512 einpassen (fit: contain)
 // und auf opaken Schwarzhintergrund legen.
 const png = await sharp(Buffer.from(svgBlack), { density: 200 })
   .resize(SIZE, SIZE, { fit: 'contain', background: BACKGROUND, kernel: 'lanczos3' })
@@ -45,7 +45,7 @@ for (const target of targets) {
   console.log(`geschrieben: ${path.relative(root, target)} (${png.length} Bytes)`);
 }
 
-// Verifizierung: Abmessungen und Eckpixel (muessen rein schwarz sein)
+// Verifizierung: Abmessungen und Eckpixel (müssen rein schwarz sein)
 const meta = await sharp(png).metadata();
 const { data, info } = await sharp(png).raw().toBuffer({ resolveWithObject: true });
 const px = (x, y) => {

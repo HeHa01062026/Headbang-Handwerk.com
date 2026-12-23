@@ -54,7 +54,7 @@ export async function removeOrArchiveZollhausProduct(
   options?: ZollhausProductLifecycleOptions,
 ): Promise<ZollhausProductLifecycleResult> {
   if (!isValidZollhausProductId(productId)) {
-    throw new Error('Das ausgewaehlte Produkt wurde nicht gefunden.');
+    throw new Error('Das ausgewählte Produkt wurde nicht gefunden.');
   }
 
   const store = await resolveProductStore(options?.store);
@@ -64,7 +64,7 @@ export async function removeOrArchiveZollhausProduct(
     const currentProduct = (await transaction.getProducts([productId])).get(productId) || null;
 
     if (!currentProduct) {
-      throw new Error('Das ausgewaehlte Produkt wurde nicht gefunden.');
+      throw new Error('Das ausgewählte Produkt wurde nicht gefunden.');
     }
 
     const orders = await transaction.listOrders();
@@ -96,7 +96,7 @@ export async function archiveZollhausProductForAdmin(
   options?: ZollhausProductLifecycleOptions,
 ) {
   if (!isValidZollhausProductId(productId)) {
-    throw new Error('Das ausgewaehlte Produkt wurde nicht gefunden.');
+    throw new Error('Das ausgewählte Produkt wurde nicht gefunden.');
   }
 
   const store = await resolveProductStore(options?.store);
@@ -106,7 +106,7 @@ export async function archiveZollhausProductForAdmin(
     const currentProduct = (await transaction.getProducts([productId])).get(productId) || null;
 
     if (!currentProduct) {
-      throw new Error('Das ausgewaehlte Produkt wurde nicht gefunden.');
+      throw new Error('Das ausgewählte Produkt wurde nicht gefunden.');
     }
 
     const archivedProduct = buildArchivedProduct(currentProduct, actor, nowIso);
@@ -121,7 +121,7 @@ export async function restoreZollhausProductForAdmin(
   options?: ZollhausProductLifecycleOptions,
 ) {
   if (!isValidZollhausProductId(productId)) {
-    throw new Error('Das ausgewaehlte Produkt wurde nicht gefunden.');
+    throw new Error('Das ausgewählte Produkt wurde nicht gefunden.');
   }
 
   const store = await resolveProductStore(options?.store);
@@ -131,11 +131,11 @@ export async function restoreZollhausProductForAdmin(
     const currentProduct = (await transaction.getProducts([productId])).get(productId) || null;
 
     if (!currentProduct) {
-      throw new Error('Das ausgewaehlte Produkt wurde nicht gefunden.');
+      throw new Error('Das ausgewählte Produkt wurde nicht gefunden.');
     }
 
     if (currentProduct.status !== 'archived') {
-      throw new Error('Nur archivierte Produkte koennen wiederhergestellt werden.');
+      throw new Error('Nur archivierte Produkte können wiederhergestellt werden.');
     }
 
     const restoredProduct = normalizeZollhausProduct(

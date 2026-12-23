@@ -35,14 +35,14 @@ function createMemoryStore(): LoginAttemptStore {
   };
 }
 
-test('gueltiger Passwort-Hash wird akzeptiert', async () => {
+test('gültiger Passwort-Hash wird akzeptiert', async () => {
   const hash = await createPasswordHash('Testpasswort-123!');
 
   assert.equal(await verifyPasswordHash('Testpasswort-123!', hash), true);
   assert.equal(await verifyPasswordHash('falsch', hash), false);
 });
 
-test('ungueltiges Hash-Format wird abgewiesen', async () => {
+test('ungültiges Hash-Format wird abgewiesen', async () => {
   assert.equal(await verifyPasswordHash('Testpasswort-123!', 'ungueltig'), false);
 });
 
@@ -87,7 +87,7 @@ test('Zugriffsmatrix beider Rollen ist korrekt', () => {
   assert.equal(canAccessZollhausAdmin(zollhausSession), true);
 });
 
-test('Login-Limit sperrt nach wiederholten Fehlversuchen und laesst Reset zu', async () => {
+test('Login-Limit sperrt nach wiederholten Fehlversuchen und lässt Reset zu', async () => {
   const store = createMemoryStore();
   const key = createLoginAttemptKey('zollhaus-admin', 'zh-admin', '203.0.113.42', 'secret');
   const now = 1_000;
@@ -105,7 +105,7 @@ test('Login-Limit sperrt nach wiederholten Fehlversuchen und laesst Reset zu', a
   assert.equal(afterReset.allowed, true);
 });
 
-test('Logout-Cookie loescht die Session', () => {
+test('Logout-Cookie löscht die Session', () => {
   const active = buildAdminSessionCookieOptions(true);
   const expired = buildExpiredAdminSessionCookieOptions(true);
 

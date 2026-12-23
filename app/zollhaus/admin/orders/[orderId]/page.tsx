@@ -17,7 +17,7 @@ function getSavedMessage(saved?: string) {
   }
 
   if (saved === 'stock-restored') {
-    return 'Der Bestand wurde erfolgreich zurueckgebucht.';
+    return 'Der Bestand wurde erfolgreich zurückgebucht.';
   }
 
   if (saved?.startsWith('status-')) {

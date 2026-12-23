@@ -46,7 +46,7 @@ function normalizeIsoTimestamp(input: unknown, fallback: string) {
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) {
-    throw new Error('Ungueltiger Zeitstempel.');
+    throw new Error('Ungültiger Zeitstempel.');
   }
 
   return date.toISOString();
@@ -112,7 +112,7 @@ function normalizeInteger(input: unknown, label: string, options?: { min?: numbe
   }
 
   if (typeof options?.max === 'number' && value > options.max) {
-    throw new Error(`${label} ist zu gross.`);
+    throw new Error(`${label} ist zu groß.`);
   }
 
   return value;
@@ -122,7 +122,7 @@ function normalizeNumber(input: unknown, label: string, options?: { min?: number
   const value = typeof input === 'number' ? input : Number(String(input ?? '').trim());
 
   if (!Number.isFinite(value)) {
-    throw new Error(`${label} ist ungueltig.`);
+    throw new Error(`${label} ist ungültig.`);
   }
 
   if (typeof options?.min === 'number') {
@@ -132,7 +132,7 @@ function normalizeNumber(input: unknown, label: string, options?: { min?: number
   }
 
   if (typeof options?.max === 'number' && value > options.max) {
-    throw new Error(`${label} ist zu gross.`);
+    throw new Error(`${label} ist zu groß.`);
   }
 
   return value;
@@ -142,7 +142,7 @@ function normalizeCurrencyCode(input: unknown, fallback = DEFAULT_EVENT_SPONSORI
   const value = String(input || fallback).trim().toUpperCase();
 
   if (!/^[A-Z]{3}$/.test(value)) {
-    throw new Error('Waehrungscode ist ungueltig.');
+    throw new Error('Währungscode ist ungültig.');
   }
 
   return value;
@@ -156,7 +156,7 @@ function normalizeEmail(input: unknown) {
   const value = normalizeBoundedText(input, 'E-Mail', { maxLength: 320 });
 
   if (!EMAIL_REGEX.test(value)) {
-    throw new Error('E-Mail ist ungueltig.');
+    throw new Error('E-Mail ist ungültig.');
   }
 
   return value;
@@ -174,7 +174,7 @@ function normalizeStringArray(input: unknown, label: string, options: { maxItems
   }
 
   if (entries.length > options.maxItems) {
-    throw new Error(`${label} hat zu viele Eintraege.`);
+    throw new Error(`${label} hat zu viele Einträge.`);
   }
 
   return entries.map((entry) => normalizeBoundedText(entry, label, { maxLength: options.maxLength }));
@@ -193,7 +193,7 @@ function normalizePackageKind(input: unknown): EventSponsoringPackageKind {
     return value;
   }
 
-  throw new Error('Paketart ist ungueltig.');
+  throw new Error('Paketart ist ungültig.');
 }
 
 function normalizeLogoSlotSize(input: unknown): EventSponsoringLogoSlotSize {
@@ -203,7 +203,7 @@ function normalizeLogoSlotSize(input: unknown): EventSponsoringLogoSlotSize {
     return value;
   }
 
-  throw new Error('Logo-Slot-Groesse ist ungueltig.');
+  throw new Error('Logo-Slot-Größe ist ungültig.');
 }
 
 function normalizeSlotSize(input: unknown): EventSponsoringSlotSize {
@@ -213,7 +213,7 @@ function normalizeSlotSize(input: unknown): EventSponsoringSlotSize {
     return value;
   }
 
-  throw new Error('Slot-Groesse ist ungueltig.');
+  throw new Error('Slot-Größe ist ungültig.');
 }
 
 function normalizeSlotStatus(input: unknown): EventSponsoringSlotStatus {
@@ -223,7 +223,7 @@ function normalizeSlotStatus(input: unknown): EventSponsoringSlotStatus {
     return value;
   }
 
-  throw new Error('Slot-Status ist ungueltig.');
+  throw new Error('Slot-Status ist ungültig.');
 }
 
 function normalizeBookingType(input: unknown): EventSponsoringBookingType {
@@ -233,7 +233,7 @@ function normalizeBookingType(input: unknown): EventSponsoringBookingType {
     return value;
   }
 
-  throw new Error('Buchungstyp ist ungueltig.');
+  throw new Error('Buchungstyp ist ungültig.');
 }
 
 function normalizeBookingStatus(input: unknown): EventSponsoringBookingStatus {
@@ -257,7 +257,7 @@ function normalizeBookingStatus(input: unknown): EventSponsoringBookingStatus {
     return value;
   }
 
-  throw new Error('Buchungsstatus ist ungueltig.');
+  throw new Error('Buchungsstatus ist ungültig.');
 }
 
 function normalizePaymentProvider(input: unknown): EventSponsoringPaymentProvider {
@@ -267,7 +267,7 @@ function normalizePaymentProvider(input: unknown): EventSponsoringPaymentProvide
     return value;
   }
 
-  throw new Error('Zahlungsanbieter ist ungueltig.');
+  throw new Error('Zahlungsanbieter ist ungültig.');
 }
 
 function normalizePaymentStatus(input: unknown): EventSponsoringPaymentStatus {
@@ -284,7 +284,7 @@ function normalizePaymentStatus(input: unknown): EventSponsoringPaymentStatus {
     return value;
   }
 
-  throw new Error('Zahlungsstatus ist ungueltig.');
+  throw new Error('Zahlungsstatus ist ungültig.');
 }
 
 function normalizeRequestStatus(input: unknown): EventSponsoringRequestStatus {
@@ -294,7 +294,7 @@ function normalizeRequestStatus(input: unknown): EventSponsoringRequestStatus {
     return value;
   }
 
-  throw new Error('Anfragestatus ist ungueltig.');
+  throw new Error('Anfragestatus ist ungültig.');
 }
 
 function normalizeRequestEmailState(input: unknown): EventSponsoringRequestEmailState {
@@ -304,7 +304,7 @@ function normalizeRequestEmailState(input: unknown): EventSponsoringRequestEmail
     return value;
   }
 
-  throw new Error('E-Mail-Status ist ungueltig.');
+  throw new Error('E-Mail-Status ist ungültig.');
 }
 
 function normalizeRequestEmailErrorCategory(input: unknown): EventSponsoringRequestEmailErrorCategory {
@@ -314,7 +314,7 @@ function normalizeRequestEmailErrorCategory(input: unknown): EventSponsoringRequ
     return value;
   }
 
-  throw new Error('E-Mail-Fehlerkategorie ist ungueltig.');
+  throw new Error('E-Mail-Fehlerkategorie ist ungültig.');
 }
 
 function normalizeRequestEmailErrorMessage(input: unknown) {
@@ -337,7 +337,7 @@ function normalizeRequestSupportType(input: unknown): EventSponsoringRequestSupp
     return value;
   }
 
-  throw new Error('Unterstuetzungsart ist ungueltig.');
+  throw new Error('Unterstützungsart ist ungültig.');
 }
 
 function normalizeLogoUploadStatus(input: unknown): EventSponsoringLogoUploadStatus {
@@ -347,7 +347,7 @@ function normalizeLogoUploadStatus(input: unknown): EventSponsoringLogoUploadSta
     return value;
   }
 
-  throw new Error('Logo-Upload-Status ist ungueltig.');
+  throw new Error('Logo-Upload-Status ist ungültig.');
 }
 
 function normalizeOptionalBillingAddress(input: unknown): EventSponsoringBookingBillingAddress | undefined {
@@ -359,7 +359,7 @@ function normalizeOptionalBillingAddress(input: unknown): EventSponsoringBooking
   const next: EventSponsoringBookingBillingAddress = {};
 
   const company = normalizeOptionalText(candidate.company, 'Rechnungsadresse Unternehmen', 160);
-  const street = normalizeOptionalText(candidate.street, 'Rechnungsadresse Strasse', 160);
+  const street = normalizeOptionalText(candidate.street, 'Rechnungsadresse Straße', 160);
   const houseNumber = normalizeOptionalText(candidate.houseNumber, 'Rechnungsadresse Hausnummer', 40);
   const postalCode = normalizeOptionalText(candidate.postalCode, 'Rechnungsadresse Postleitzahl', 20);
   const city = normalizeOptionalText(candidate.city, 'Rechnungsadresse Ort', 120);
@@ -382,7 +382,7 @@ function normalizeOptionalBillingAddress(input: unknown): EventSponsoringBooking
   }
   if (countryCode) {
     if (!/^[A-Z]{2}$/.test(countryCode)) {
-      throw new Error('Laendercode der Rechnungsadresse ist ungueltig.');
+      throw new Error('Ländercode der Rechnungsadresse ist ungültig.');
     }
     next.countryCode = countryCode;
   }
@@ -400,7 +400,7 @@ function normalizeOptionalWebsite(input: unknown) {
   const resolved = normalizeExternalUrl(normalized);
 
   if (!/^https?:\/\//i.test(resolved)) {
-    throw new Error('Die Unternehmens-Website ist ungueltig.');
+    throw new Error('Die Unternehmens-Website ist ungültig.');
   }
 
   return resolved;
@@ -410,7 +410,7 @@ export function normalizeEventSponsoringCheckoutIdempotencyKey(input: unknown) {
   const value = normalizeBoundedText(input, 'Checkout-Idempotency-Key', { maxLength: 200 });
 
   if (!CHECKOUT_IDEMPOTENCY_KEY_REGEX.test(value)) {
-    throw new Error('Der Checkout-Vorgang konnte nicht bestaetigt werden.');
+    throw new Error('Der Checkout-Vorgang konnte nicht bestätigt werden.');
   }
 
   return value;
@@ -428,19 +428,19 @@ export function normalizeEventSponsoringCheckoutSponsorDetails(input: unknown): 
   const publicDisplayConsent = normalizeBoolean(candidate.publicDisplayConsent, false);
 
   if (!confirmDataAccurate) {
-    throw new Error('Bitte bestaetigt die Richtigkeit eurer Angaben.');
+    throw new Error('Bitte bestätigt die Richtigkeit eurer Angaben.');
   }
 
   if (!acceptDataProcessing) {
-    throw new Error('Bitte stimmt der Verarbeitung der Daten fuer die Sponsoringabwicklung zu.');
+    throw new Error('Bitte stimmt der Verarbeitung der Daten für die Sponsoringabwicklung zu.');
   }
 
   if (!acceptPostPaymentFlow) {
-    throw new Error('Bitte bestaetigt, dass die Logo- und Platzauswahl erst nach bestaetigter Zahlung erfolgt.');
+    throw new Error('Bitte bestätigt, dass die Logo- und Platzauswahl erst nach bestätigter Zahlung erfolgt.');
   }
 
   if (!publicDisplayConsent) {
-    throw new Error('Bitte bestaetigt die spaetere oeffentliche Logodarstellung.');
+    throw new Error('Bitte bestätigt die spätere öffentliche Logodarstellung.');
   }
 
   const companyWebsite = normalizeOptionalWebsite(candidate.companyWebsite);
@@ -453,7 +453,7 @@ export function normalizeEventSponsoringCheckoutSponsorDetails(input: unknown): 
     contactLastName: normalizeBoundedText(candidate.contactLastName, 'Nachname', { maxLength: 80 }),
     email: normalizeEmail(candidate.email),
     ...(phone ? { phone } : {}),
-    billingStreet: normalizeBoundedText(candidate.billingStreet, 'Strasse', { maxLength: 160 }),
+    billingStreet: normalizeBoundedText(candidate.billingStreet, 'Straße', { maxLength: 160 }),
     billingHouseNumber: normalizeBoundedText(candidate.billingHouseNumber, 'Hausnummer', { maxLength: 40 }),
     billingPostalCode: normalizeBoundedText(candidate.billingPostalCode, 'Postleitzahl', { maxLength: 20 }),
     billingCity: normalizeBoundedText(candidate.billingCity, 'Ort', { maxLength: 120 }),
@@ -508,19 +508,19 @@ export function normalizeEventSponsoringConfig(input: unknown, options?: { now?:
   const anonymousSupportEnabled = normalizeBoolean(candidate.anonymousSupportEnabled ?? existing?.anonymousSupportEnabled, false);
   const anonymousMinimumAmountCents = normalizeInteger(
     candidate.anonymousMinimumAmountCents ?? existing?.anonymousMinimumAmountCents ?? 0,
-    'Mindestbetrag fuer anonyme Unterstuetzung',
+    'Mindestbetrag für anonyme Unterstützung',
     { min: 0, max: 100_000_000 },
   );
 
   if (!anonymousSupportEnabled && anonymousMinimumAmountCents !== 0) {
-    throw new Error('Der Mindestbetrag fuer anonyme Unterstuetzung darf nur gesetzt sein, wenn anonyme Unterstuetzung aktiviert ist.');
+    throw new Error('Der Mindestbetrag für anonyme Unterstützung darf nur gesetzt sein, wenn anonyme Unterstützung aktiviert ist.');
   }
 
   return {
     eventId: normalizeId(candidate.eventId ?? existing?.eventId, 'Veranstaltungs-ID'),
     enabled: normalizeBoolean(candidate.enabled ?? existing?.enabled, false),
-    publicTitle: normalizeBoundedText(candidate.publicTitle ?? existing?.publicTitle, 'Oeffentlicher Titel', { maxLength: 160 }),
-    publicDescription: normalizeBoundedText(candidate.publicDescription ?? existing?.publicDescription, 'Oeffentliche Beschreibung', {
+    publicTitle: normalizeBoundedText(candidate.publicTitle ?? existing?.publicTitle, 'Öffentlicher Titel', { maxLength: 160 }),
+    publicDescription: normalizeBoundedText(candidate.publicDescription ?? existing?.publicDescription, 'Öffentliche Beschreibung', {
       maxLength: 4_000,
       allowMultiline: true,
     }),
@@ -550,15 +550,15 @@ export function normalizeEventSponsoringPackage(input: unknown, options?: { now?
   const priceCents = normalizeInteger(candidate.priceCents ?? existing?.priceCents ?? 0, 'Paketpreis', { min: 0, max: 100_000_000 });
 
   if (logoSlotSize !== expectedSlotSize) {
-    throw new Error('Paketart und Logo-Slot-Groesse passen fachlich nicht zusammen.');
+    throw new Error('Paketart und Logo-Slot-Größe passen fachlich nicht zusammen.');
   }
 
   if (grantsBannerPlacement !== (kind === 'small_logo' || kind === 'medium_logo' || kind === 'large_logo')) {
-    throw new Error('Nur Logopakete duerfen Bannerplatzierung erhalten.');
+    throw new Error('Nur Logopakete dürfen Bannerplatzierung erhalten.');
   }
 
   if ((kind === 'custom_request' || kind === 'anonymous_support') && priceCents < 0) {
-    throw new Error('Negative Preise sind unzulaessig.');
+    throw new Error('Negative Preise sind unzulässig.');
   }
 
   return {
@@ -594,7 +594,7 @@ export function normalizeEventSponsoringBanner(input: unknown, options?: { now?:
     eventId: normalizeId(candidate.eventId ?? existing?.eventId, 'Veranstaltungs-ID'),
     name: normalizeBoundedText(candidate.name ?? existing?.name, 'Bannername', { maxLength: 160 }),
     widthMm: normalizeInteger(candidate.widthMm ?? existing?.widthMm ?? DEFAULT_EVENT_SPONSORING_BANNER_WIDTH_MM, 'Bannerbreite', { min: 1, max: 20_000 }),
-    heightMm: normalizeInteger(candidate.heightMm ?? existing?.heightMm ?? DEFAULT_EVENT_SPONSORING_BANNER_HEIGHT_MM, 'Bannerhoehe', { min: 1, max: 20_000 }),
+    heightMm: normalizeInteger(candidate.heightMm ?? existing?.heightMm ?? DEFAULT_EVENT_SPONSORING_BANNER_HEIGHT_MM, 'Bannerhöhe', { min: 1, max: 20_000 }),
     sortOrder: normalizeInteger(candidate.sortOrder ?? existing?.sortOrder ?? 0, 'Sortierreihenfolge', { min: 0, max: 10_000 }),
     active: normalizeBoolean(candidate.active ?? existing?.active, true),
     layoutVersion: normalizeInteger(candidate.layoutVersion ?? existing?.layoutVersion ?? 1, 'Layout-Version', { min: 1, max: 10_000 }),
@@ -607,7 +607,7 @@ export function assertMaxTwoActiveBannersPerEvent(banners: EventSponsoringBanner
   const activeCount = banners.filter((banner) => banner.eventId === eventId && banner.active).length;
 
   if (activeCount > MAX_ACTIVE_EVENT_SPONSORING_BANNERS_PER_EVENT) {
-    throw new Error('Eine Veranstaltung darf hoechstens zwei aktive Banner besitzen.');
+    throw new Error('Eine Veranstaltung darf höchstens zwei aktive Banner besitzen.');
   }
 }
 
@@ -624,14 +624,14 @@ export function normalizeEventSponsoringSlot(input: unknown, options?: { now?: s
   const x = normalizeNumber(candidate.x ?? existing?.x, 'Slot X', { min: 0, max: 1 });
   const y = normalizeNumber(candidate.y ?? existing?.y, 'Slot Y', { min: 0, max: 1 });
   const width = normalizeNumber(candidate.width ?? existing?.width, 'Slot-Breite', { min: 0, max: 1, exclusiveMin: true });
-  const height = normalizeNumber(candidate.height ?? existing?.height, 'Slot-Hoehe', { min: 0, max: 1, exclusiveMin: true });
+  const height = normalizeNumber(candidate.height ?? existing?.height, 'Slot-Höhe', { min: 0, max: 1, exclusiveMin: true });
 
   if (x + width > 1) {
-    throw new Error('Slot-Breite laeuft aus dem Banner heraus.');
+    throw new Error('Slot-Breite läuft aus dem Banner heraus.');
   }
 
   if (y + height > 1) {
-    throw new Error('Slot-Hoehe laeuft aus dem Banner heraus.');
+    throw new Error('Slot-Höhe läuft aus dem Banner heraus.');
   }
 
   if (status === 'assigned' && !bookingId) {
@@ -639,7 +639,7 @@ export function normalizeEventSponsoringSlot(input: unknown, options?: { now?: s
   }
 
   if (status === 'available' && bookingId) {
-    throw new Error('Ein verfuegbarer Slot darf keine Buchungs-ID besitzen.');
+    throw new Error('Ein verfügbarer Slot darf keine Buchungs-ID besitzen.');
   }
 
   return {
@@ -676,7 +676,7 @@ export function normalizeEventSponsoringBooking(input: unknown, options?: { now?
   const expectedSlotSize = getExpectedLogoSlotSizeForPackageKind(packageKind);
   const expectedBookingType = getExpectedBookingTypeForPackageKind(packageKind);
   const anonymousSupport = normalizeBoolean(candidate.anonymousSupport ?? existing?.anonymousSupport, bookingType === 'anonymous_support');
-  const selectedSlotId = normalizeOptionalText(candidate.selectedSlotId ?? existing?.selectedSlotId, 'Ausgewaehlter Slot', 120);
+  const selectedSlotId = normalizeOptionalText(candidate.selectedSlotId ?? existing?.selectedSlotId, 'Ausgewählter Slot', 120);
   const stripeCheckoutSessionId = normalizeOptionalText(candidate.stripeCheckoutSessionId ?? existing?.stripeCheckoutSessionId, 'Stripe Checkout Session ID', 240);
   const stripePaymentIntentId = normalizeOptionalText(candidate.stripePaymentIntentId ?? existing?.stripePaymentIntentId, 'Stripe Payment Intent ID', 240);
   const companyWebsite = normalizeOptionalWebsite(candidate.companyWebsite ?? existing?.companyWebsite);
@@ -684,12 +684,12 @@ export function normalizeEventSponsoringBooking(input: unknown, options?: { now?
   const contactLastName = normalizeOptionalText(candidate.contactLastName ?? existing?.contactLastName, 'Nachname', 80);
   const checkoutIdempotencyKeyHash = normalizeOptionalText(candidate.checkoutIdempotencyKeyHash ?? existing?.checkoutIdempotencyKeyHash, 'Checkout-Idempotency-Hash', 256);
   const checkoutRequestHash = normalizeOptionalText(candidate.checkoutRequestHash ?? existing?.checkoutRequestHash, 'Checkout-Request-Hash', 256);
-  const capacityHoldExpiresAt = normalizeOptionalText(candidate.capacityHoldExpiresAt ?? existing?.capacityHoldExpiresAt, 'Ablauf des Kapazitaetsanspruchs', 64);
+  const capacityHoldExpiresAt = normalizeOptionalText(candidate.capacityHoldExpiresAt ?? existing?.capacityHoldExpiresAt, 'Ablauf des Kapazitätsanspruchs', 64);
   const stripeCheckoutExpiresAt = normalizeOptionalText(candidate.stripeCheckoutExpiresAt ?? existing?.stripeCheckoutExpiresAt, 'Ablauf der Stripe-Checkout-Session', 64);
-  const secureAccessTokenHash = normalizeOptionalText(candidate.secureAccessTokenHash ?? existing?.secureAccessTokenHash, 'Hash fuer den sicheren Zugriffslink', 256);
+  const secureAccessTokenHash = normalizeOptionalText(candidate.secureAccessTokenHash ?? existing?.secureAccessTokenHash, 'Hash für den sicheren Zugriffslink', 256);
 
   if (slotSize !== expectedSlotSize) {
-    throw new Error('Paketart und Slot-Groesse der Buchung passen nicht zusammen.');
+    throw new Error('Paketart und Slot-Größe der Buchung passen nicht zusammen.');
   }
 
   if (bookingType !== expectedBookingType) {
@@ -697,15 +697,15 @@ export function normalizeEventSponsoringBooking(input: unknown, options?: { now?
   }
 
   if ((bookingType === 'custom_request' || bookingType === 'anonymous_support') && slotSize !== 'none') {
-    throw new Error('Individuelle oder anonyme Buchungen duerfen keinen Slot beanspruchen.');
+    throw new Error('Individuelle oder anonyme Buchungen dürfen keinen Slot beanspruchen.');
   }
 
   if (bookingType === 'paid_logo' && slotSize === 'none') {
-    throw new Error('Bezahlte Logobuchungen brauchen eine Slot-Groesse.');
+    throw new Error('Bezahlte Logobuchungen brauchen eine Slot-Größe.');
   }
 
   if (selectedSlotId && slotSize === 'none') {
-    throw new Error('Buchungen ohne Slot-Groesse duerfen keinen Slot auswaehlen.');
+    throw new Error('Buchungen ohne Slot-Größe dürfen keinen Slot auswählen.');
   }
 
   if (anonymousSupport !== (bookingType === 'anonymous_support')) {
@@ -713,19 +713,19 @@ export function normalizeEventSponsoringBooking(input: unknown, options?: { now?
   }
 
   if (secureAccessTokenHash && !HASH_HEX_REGEX.test(secureAccessTokenHash)) {
-    throw new Error('Der Hash fuer den sicheren Zugriffslink ist ungueltig.');
+    throw new Error('Der Hash für den sicheren Zugriffslink ist ungültig.');
   }
 
   if (checkoutIdempotencyKeyHash && !HASH_HEX_REGEX.test(checkoutIdempotencyKeyHash)) {
-    throw new Error('Der Checkout-Idempotency-Hash ist ungueltig.');
+    throw new Error('Der Checkout-Idempotency-Hash ist ungültig.');
   }
 
   if (checkoutRequestHash && !HASH_HEX_REGEX.test(checkoutRequestHash)) {
-    throw new Error('Der Checkout-Request-Hash ist ungueltig.');
+    throw new Error('Der Checkout-Request-Hash ist ungültig.');
   }
 
   if ((contactFirstName && !contactLastName) || (!contactFirstName && contactLastName)) {
-    throw new Error('Vorname und Nachname muessen gemeinsam gesetzt werden.');
+    throw new Error('Vorname und Nachname müssen gemeinsam gesetzt werden.');
   }
 
   return {
@@ -785,7 +785,7 @@ export function normalizeEventSponsoringPayment(input: unknown, options?: { now?
   const metadataSnapshot = candidate.metadataSnapshot ?? existing?.metadataSnapshot ?? {};
 
   if (!metadataSnapshot || typeof metadataSnapshot !== 'object' || Array.isArray(metadataSnapshot)) {
-    throw new Error('Zahlungs-Metadaten sind ungueltig.');
+    throw new Error('Zahlungs-Metadaten sind ungültig.');
   }
 
   const processedWebhookEventIdsSource = candidate.processedWebhookEventIds ?? existing?.processedWebhookEventIds;
@@ -808,7 +808,7 @@ export function normalizeEventSponsoringPayment(input: unknown, options?: { now?
     processedWebhookEventIds,
     metadataSnapshot: Object.fromEntries(
       Object.entries(metadataSnapshot as Record<string, unknown>).map(([key, value]) => [
-        normalizeBoundedText(key, 'Metadaten-Schluessel', { maxLength: 120 }),
+        normalizeBoundedText(key, 'Metadaten-Schlüssel', { maxLength: 120 }),
         normalizeBoundedText(value, `Metadatenwert ${key}`, { maxLength: 500, allowEmpty: true }),
       ]),
     ),
@@ -838,11 +838,11 @@ export function normalizeEventSponsoringRequest(input: unknown, options?: { now?
   const emailDeliverySource = candidate.emailDelivery ?? existing?.emailDelivery ?? {};
 
   if (idempotencyKeyHash && !HASH_HEX_REGEX.test(idempotencyKeyHash)) {
-    throw new Error('Der Idempotency-Key-Hash ist ungueltig.');
+    throw new Error('Der Idempotency-Key-Hash ist ungültig.');
   }
 
   if (requestHash && !HASH_HEX_REGEX.test(requestHash)) {
-    throw new Error('Der Request-Hash ist ungueltig.');
+    throw new Error('Der Request-Hash ist ungültig.');
   }
 
   const supportTypes = Array.from(new Set(rawSupportTypes.map((entry) => normalizeRequestSupportType(entry))));
@@ -857,7 +857,7 @@ export function normalizeEventSponsoringRequest(input: unknown, options?: { now?
   const packageFeaturesSnapshot = normalizeStringArray(candidate.packageFeaturesSnapshot ?? existing?.packageFeaturesSnapshot, 'Paketleistungen', { maxItems: 20, maxLength: 240, allowEmpty: true });
 
   if (packageKind === 'custom_request' && supportTypes.length === 0) {
-    throw new Error('Mindestens eine Unterstuetzungsart muss gesetzt sein.');
+    throw new Error('Mindestens eine Unterstützungsart muss gesetzt sein.');
   }
 
   if (packageKind === 'custom_request' && !message) {
@@ -865,11 +865,11 @@ export function normalizeEventSponsoringRequest(input: unknown, options?: { now?
   }
 
   if (packageKind !== 'custom_request' && supportTypes.length > 0) {
-    throw new Error('Unterstuetzungsarten sind nur fuer individuelles Sponsoring zulaessig.');
+    throw new Error('Unterstützungsarten sind nur für individuelles Sponsoring zulässig.');
   }
 
   if (packageKind === 'anonymous_support' && publicDisplayEnabled) {
-    throw new Error('Anonyme Unterstuetzung darf nicht fuer eine oeffentliche Darstellung markiert werden.');
+    throw new Error('Anonyme Unterstützung darf nicht für eine öffentliche Darstellung markiert werden.');
   }
 
   if (!acceptDataProcessing) {
@@ -885,7 +885,7 @@ export function normalizeEventSponsoringRequest(input: unknown, options?: { now?
   }
 
   if (!billingAddress?.street || !billingAddress.houseNumber || !billingAddress.postalCode || !billingAddress.city || !billingAddress.countryCode) {
-    throw new Error('Die Firmenadresse ist unvollstaendig.');
+    throw new Error('Die Firmenadresse ist unvollständig.');
   }
 
   if (!phone) {
@@ -904,7 +904,7 @@ export function normalizeEventSponsoringRequest(input: unknown, options?: { now?
     packageNameSnapshot: normalizeBoundedText(candidate.packageNameSnapshot ?? existing?.packageNameSnapshot, 'Paketname', { maxLength: 160 }),
     packageFeaturesSnapshot,
     ...(candidate.packagePriceCents ?? existing?.packagePriceCents ? { packagePriceCents: normalizeInteger(candidate.packagePriceCents ?? existing?.packagePriceCents, 'Paketpreis', { min: 0, max: 100_000_000 }) } : {}),
-    ...(normalizeOptionalText(candidate.currencyCode ?? existing?.currencyCode, 'Waehrung', 3) ? { currencyCode: normalizeCurrencyCode(candidate.currencyCode ?? existing?.currencyCode) } : {}),
+    ...(normalizeOptionalText(candidate.currencyCode ?? existing?.currencyCode, 'Währung', 3) ? { currencyCode: normalizeCurrencyCode(candidate.currencyCode ?? existing?.currencyCode) } : {}),
     companyName: normalizeBoundedText(candidate.companyName ?? existing?.companyName, 'Firmenname', { maxLength: 160 }),
     ...(companyWebsite ? { companyWebsite } : {}),
     contactFirstName: normalizeBoundedText(candidate.contactFirstName ?? existing?.contactFirstName, 'Vorname', { maxLength: 80 }),
@@ -983,9 +983,9 @@ export function normalizeEventSponsoringLogoUpload(input: unknown, options?: { n
     storagePath: normalizeBoundedText(candidate.storagePath ?? existing?.storagePath, 'Storage-Pfad', { maxLength: 512 }),
     originalFileName: normalizeBoundedText(candidate.originalFileName ?? existing?.originalFileName, 'Originaldateiname', { maxLength: 240 }),
     contentType: normalizeBoundedText(candidate.contentType ?? existing?.contentType, 'Content-Type', { maxLength: 160 }),
-    sizeBytes: normalizeInteger(candidate.sizeBytes ?? existing?.sizeBytes, 'Dateigroesse', { min: 0, max: 100_000_000 }),
+    sizeBytes: normalizeInteger(candidate.sizeBytes ?? existing?.sizeBytes, 'Dateigröße', { min: 0, max: 100_000_000 }),
     ...(candidate.imageWidth ?? existing?.imageWidth ? { imageWidth: normalizeInteger(candidate.imageWidth ?? existing?.imageWidth, 'Bildbreite', { min: 1, max: 100_000 }) } : {}),
-    ...(candidate.imageHeight ?? existing?.imageHeight ? { imageHeight: normalizeInteger(candidate.imageHeight ?? existing?.imageHeight, 'Bildhoehe', { min: 1, max: 100_000 }) } : {}),
+    ...(candidate.imageHeight ?? existing?.imageHeight ? { imageHeight: normalizeInteger(candidate.imageHeight ?? existing?.imageHeight, 'Bildhöhe', { min: 1, max: 100_000 }) } : {}),
     status: normalizeLogoUploadStatus(candidate.status ?? existing?.status ?? 'pending'),
     uploadedAt: normalizeIsoTimestamp(candidate.uploadedAt ?? existing?.uploadedAt, now),
     ...(candidate.approvedAt || existing?.approvedAt ? { approvedAt: normalizeIsoTimestamp(candidate.approvedAt ?? existing?.approvedAt, now) } : {}),

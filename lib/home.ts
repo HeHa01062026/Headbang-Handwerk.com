@@ -287,7 +287,7 @@ export function validateHomeImageFile(file: File) {
   }
 
   if (file.size > HOME_IMAGE_MAX_UPLOAD_BYTES) {
-    return 'Die Datei ist zu gross. Erlaubt sind maximal 3,5 MB.';
+    return 'Die Datei ist zu groß. Erlaubt sind maximal 3,5 MB.';
   }
 
   return null;

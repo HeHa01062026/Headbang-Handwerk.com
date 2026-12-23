@@ -225,13 +225,13 @@ export function EventSponsoringBannerEditor({ eventId, banner, initialSlots, sav
     const position = findFreePosition(slots, size);
 
     if (!position) {
-      setLocalError('Es konnte kein freier Bereich fuer eine neue Position dieser Groesse gefunden werden.');
+      setLocalError('Es konnte kein freier Bereich für eine neue Position dieser Größe gefunden werden.');
       return;
     }
 
     const draftId = `draft-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const slotCode = getNextDraftCode(slots, banner, size);
-    const displayLabel = size === 'small' ? 'Neue kleine Position' : size === 'medium' ? 'Neue mittlere Position' : 'Neue grosse Position';
+    const displayLabel = size === 'small' ? 'Neue kleine Position' : size === 'medium' ? 'Neue mittlere Position' : 'Neue große Position';
 
     setSlots((current) => [
       ...current,
@@ -261,7 +261,7 @@ export function EventSponsoringBannerEditor({ eventId, banner, initialSlots, sav
     }
 
     if (isProtected(selectedSlot)) {
-      setLocalError('Zugewiesene Positionen koennen nicht entfernt werden.');
+      setLocalError('Zugewiesene Positionen können nicht entfernt werden.');
       return;
     }
 

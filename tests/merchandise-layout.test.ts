@@ -31,7 +31,7 @@ function renderBox(options: { isAdmin?: boolean; growWithContent?: boolean; appl
   }));
 }
 
-test('Shop-Layout verwendet getrennte Desktop- und Mobile-Schluessel ohne andere Seiten zu aendern', () => {
+test('Shop-Layout verwendet getrennte Desktop- und Mobile-Schlüssel ohne andere Seiten zu ändern', () => {
   const saved = structuredClone(boxStyles);
   const next = {
     ...saved,
@@ -45,7 +45,7 @@ test('Shop-Layout verwendet getrennte Desktop- und Mobile-Schluessel ohne andere
   });
 });
 
-test('Inhaltsbasierte Shophoehe bleibt automatisch und begrenzt die Breite auf den Elterncontainer', () => {
+test('Inhaltsbasierte Shophöhe bleibt automatisch und begrenzt die Breite auf den Elterncontainer', () => {
   const html = renderBox({ growWithContent: true });
   assert.match(html, /--live-box-width-desktop:720px/);
   assert.match(html, /--live-box-width-mobile:340px/);
@@ -59,7 +59,7 @@ test('Inhaltsbasierte Shophoehe bleibt automatisch und begrenzt die Breite auf d
   assert.doesNotMatch(html, /h-full/);
 });
 
-test('Nur der Admin sieht Resize-Griffe, andere Boxen behalten ihre bisherige Hoehensteuerung', () => {
+test('Nur der Admin sieht Resize-Griffe, andere Boxen behalten ihre bisherige Höhensteuerung', () => {
   assert.doesNotMatch(renderBox({ growWithContent: true }), /aria-label="(Größe ändern|Breite und Höhe ändern)"/);
   const adminHtml = renderBox({ isAdmin: true, growWithContent: true });
   assert.match(adminHtml, /aria-label="Größe ändern"/);
@@ -75,7 +75,7 @@ test('Nur der Admin sieht Resize-Griffe, andere Boxen behalten ihre bisherige Ho
   assert.doesNotMatch(autoHtml, /aria-label="Größe ändern"/);
 });
 
-test('Verschachtelte Textboxen erben keine Shopgroessen oder Positionswerte', () => {
+test('Verschachtelte Textboxen erben keine Shopgrößen oder Positionswerte', () => {
   const html = renderToStaticMarkup(createElement(LiveResizableBox, {
     boxKey: 'merchandise.support.box',
     className: 'support',
@@ -92,7 +92,7 @@ test('Verschachtelte Textboxen erben keine Shopgroessen oder Positionswerte', ()
   }
 });
 
-test('Standard: gespeicherte Masse und Verschiebungen werden nicht angewendet, die Box hat keine Griffe', () => {
+test('Standard: gespeicherte Maße und Verschiebungen werden nicht angewendet, die Box hat keine Griffe', () => {
   const html = renderToStaticMarkup(createElement(LiveResizableBox, {
     boxKey: 'merchandise.shop.box',
     className: 'shop-content',
@@ -112,7 +112,7 @@ test('Standard: gespeicherte Masse und Verschiebungen werden nicht angewendet, d
   assert.doesNotMatch(html, /title=/);
 });
 
-test('Produktraster waehlt die Spaltenzahl mit den wenigsten leeren Plaetzen', () => {
+test('Produktraster wählt die Spaltenzahl mit den wenigsten leeren Plätzen', () => {
   assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9].map(getShopGridColumns), [3, 3, 3, 4, 3, 3, 4, 4, 3]);
 });
 
@@ -142,7 +142,7 @@ test('Produktdaten und Shop-Steuerelemente bleiben erhalten und das Layout verwe
   assert.match(html, /Anzahl/);
 });
 
-test('Warenkorbvarianten, Summen und Checkoutvalidierung bleiben unveraendert', () => {
+test('Warenkorbvarianten, Summen und Checkoutvalidierung bleiben unverändert', () => {
   const products = defaultCmsContent.site.merchandise.products;
   const product = products[0];
   assert.ok(product);

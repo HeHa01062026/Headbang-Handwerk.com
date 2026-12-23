@@ -181,7 +181,7 @@ export function MerchandiseShop({ products, isAdmin, liveEditor }: MerchandiseSh
           </div>
         ) : (
           <div className="mt-6 rounded-[1.2rem] border border-dashed border-[color:var(--color-border)] px-5 py-6 text-left">
-            <p className="body-copy">Ihr Warenkorb ist noch leer. Legen Sie unten die gewünschten Artikel hinein.</p>
+            <p className="body-copy">Dein Warenkorb ist noch leer. Leg unten die gewünschten Artikel hinein.</p>
           </div>
         )}
       </section>

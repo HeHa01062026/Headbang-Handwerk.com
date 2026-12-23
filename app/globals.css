@@ -36,7 +36,7 @@
 }
 
 /* Kein eigener *-Reset: Tailwind-Preflight setzt box-sizing, margin und padding
-   bereits in @layer base. Ein Reset ausserhalb einer Layer schlaegt jede
+   bereits in @layer base. Ein Reset außerhalb einer Layer schlägt jede
    Utility-Klasse (px-6, mt-8, mx-auto ...) und setzt sie effektiv auf 0. */
 
 html {

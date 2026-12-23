@@ -185,7 +185,7 @@ export default async function HomePage({
   const membershipImageSrc = home.membershipImage.assetUrl;
   const backgroundImageSrc = home.backgroundImage.assetUrl || wackenBackgroundImage.src;
   // Startseiten-Termine: alle kommenden Veranstaltungen mit Status "Bestätigt", ohne Begrenzung.
-  // Die vollstaendige Uebersicht auf /veranstaltungen bleibt davon unberuehrt.
+  // Die vollständige Übersicht auf /veranstaltungen bleibt davon unberührt.
   const upcomingEvents = getUpcomingEvents(cms.site.events, { status: 'confirmed' });
   const visibleNewsItems = getVisibleHomeNewsItems(home.newsItems, 3);
   const savedMessage = getSavedMessage(params?.homeSaved);
@@ -594,7 +594,7 @@ export default async function HomePage({
                   {home.newsSectionIntro ? <p className="body-copy mt-4 whitespace-pre-line">{home.newsSectionIntro}</p> : null}
                 </div>
                 {visibleNewsItems.length ? (
-                  // News untereinander: eine Karte pro Zeile in voller Inhaltsbreite, auf allen Bildschirmgroessen.
+                  // News untereinander: eine Karte pro Zeile in voller Inhaltsbreite, auf allen Bildschirmgrößen.
                   <div className="grid grid-cols-1" style={{ gap: `${layoutSettings.cardGap}px` }}>
                     {visibleNewsItems.map((item) => <HomeNewsPreviewCard key={item.id} item={item} imageHeight={layoutSettings.newsImageHeight} />)}
                   </div>

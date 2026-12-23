@@ -42,7 +42,7 @@ function warnLegacyHeadbangCredentials() {
   }
 
   warnedLegacyCredentials = true;
-  console.warn('Legacy Headbang-Admin-Credentials aktiv. Bitte auf HEADBANG_ADMIN_USERNAME und HEADBANG_ADMIN_PASSWORD_HASH umstellen und CMS_ADMIN_PASSWORD anschliessend entfernen.');
+  console.warn('Legacy Headbang-Admin-Credentials aktiv. Bitte auf HEADBANG_ADMIN_USERNAME und HEADBANG_ADMIN_PASSWORD_HASH umstellen und CMS_ADMIN_PASSWORD anschließend entfernen.');
 }
 
 function getCookieOptions() {

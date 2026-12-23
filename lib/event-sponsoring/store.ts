@@ -38,7 +38,7 @@ function normalizeStoredDocumentId<T extends { id?: string; eventId?: string }>(
   const storedValue = typeof data[label] === 'string' ? data[label] : '';
 
   if (storedValue && storedValue !== snapshotId) {
-    throw new Error(`Gespeicherte ${label === 'id' ? 'Dokument-ID' : 'Event-ID'} und Dokumentpfad stimmen nicht ueberein.`);
+    throw new Error(`Gespeicherte ${label === 'id' ? 'Dokument-ID' : 'Event-ID'} und Dokumentpfad stimmen nicht überein.`);
   }
 
   return snapshotId;
@@ -95,7 +95,7 @@ function normalizeLegacyPackageKind(value: unknown): EventSponsoringPackage['kin
     return candidate;
   }
 
-  throw new Error('Ungueltige Paketart in Legacy-Dokument.');
+  throw new Error('Ungültige Paketart in Legacy-Dokument.');
 }
 
 function getExpectedLegacyLogoSlotSize(kind: EventSponsoringPackage['kind']): EventSponsoringPackage['logoSlotSize'] {
@@ -282,7 +282,7 @@ function createMemoryTransaction(state: InMemoryState): EventSponsoringTransacti
     const overlaps = findOverlappingActiveSlots([...siblings, slot]);
 
     if (overlaps.length > 0) {
-      throw new Error('Aktive Slots eines Banners duerfen sich nicht ueberschneiden.');
+      throw new Error('Aktive Slots eines Banners dürfen sich nicht überschneiden.');
     }
   }
 
@@ -522,7 +522,7 @@ class FirestoreEventSponsoringStore implements EventSponsoringStore {
           const overlaps = findOverlappingActiveSlots([...siblings.filter((entry) => entry.id !== normalized.id), normalized]);
 
           if (overlaps.length > 0) {
-            throw new Error('Aktive Slots eines Banners duerfen sich nicht ueberschneiden.');
+            throw new Error('Aktive Slots eines Banners dürfen sich nicht überschneiden.');
           }
 
           await firestoreTransaction.set(db.collection(getEventSponsoringCollectionName('slots')).doc(normalized.id), normalized, { merge: false });

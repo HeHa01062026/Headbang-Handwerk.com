@@ -127,7 +127,7 @@ test('Float-Preise und negativer Bestand werden abgewiesen', () => {
   );
 });
 
-test('Bestellpositionen enthalten unveraenderlichen Produktsnapshot und korrekten Gesamtpreis', () => {
+test('Bestellpositionen enthalten unveränderlichen Produktsnapshot und korrekten Gesamtpreis', () => {
   const product = normalizeZollhausProduct({
     id: 'shirt-1',
     name: 'Zollhaus Shirt',
@@ -199,7 +199,7 @@ test('Shop-Einstellungen werden strikt normalisiert', () => {
   assert.equal(settings.currencyCode, 'EUR');
 });
 
-test('Checkout-Idempotency-Key ist sofort lang genug fuer den ersten Submit', () => {
+test('Checkout-Idempotency-Key ist sofort lang genug für den ersten Submit', () => {
   const key = createZollhausCheckoutIdempotencyKey();
 
   assert.equal(typeof key, 'string');
@@ -222,7 +222,7 @@ test('Idempotente Bestellanfragen erlauben nur definierte Stati', () => {
         requestHash: 'hash-12345678',
         status: 'unknown',
       }),
-    /ungueltig/,
+    /ungültig/,
   );
 });
 
@@ -238,25 +238,25 @@ test('Headbang-Admin darf Zollhaus-Produkte verwalten', () => {
   assert.equal(canAccessZollhausAdmin(session), true);
 });
 
-test('nicht angemeldete Benutzer werden fuer Zollhaus-Produkte abgewiesen', () => {
+test('nicht angemeldete Benutzer werden für Zollhaus-Produkte abgewiesen', () => {
   assert.equal(canAccessZollhausAdmin(null), false);
 });
 
-test('ungueltige Preise und Mengen werden abgewiesen und Menge 0 bleibt erlaubt', () => {
+test('ungültige Preise und Mengen werden abgewiesen und Menge 0 bleibt erlaubt', () => {
   assert.throws(() => parseEuroAmountToCents('12,345'), /maximal zwei Nachkommastellen/);
   assert.throws(() => parseNonNegativeInteger('-1', 'Menge'), /nichtnegative ganze Zahl/);
   assert.equal(parseNonNegativeInteger('0', 'Menge'), 0);
 });
 
-test('ungueltige Bilder und SVG werden serverseitig abgewiesen', async () => {
+test('ungültige Bilder und SVG werden serverseitig abgewiesen', async () => {
   const invalidFile = new File([new Uint8Array([0x00, 0x01, 0x02])], 'produkt.png', { type: 'image/png' });
   const svgFile = new File([Buffer.from('<svg></svg>', 'utf8')], 'produkt.svg', { type: 'image/svg+xml' });
 
-  await assert.rejects(() => validateZollhausProductImageUpload(invalidFile), /kein gueltiges Dateiformat/);
+  await assert.rejects(() => validateZollhausProductImageUpload(invalidFile), /kein gültiges Dateiformat/);
   await assert.rejects(() => validateZollhausProductImageUpload(svgFile), /SVG-Dateien/);
 });
 
-test('gueltige PNG-Bilder werden akzeptiert', async () => {
+test('gültige PNG-Bilder werden akzeptiert', async () => {
   const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
   const file = new File([pngBytes], 'produkt.png', { type: 'image/png' });
   const result = await validateZollhausProductImageUpload(file);
@@ -265,7 +265,7 @@ test('gueltige PNG-Bilder werden akzeptiert', async () => {
   assert.equal(result.contentType, 'image/png');
 });
 
-test('Archivierung veraendert keine Headbang-Daten', () => {
+test('Archivierung verändert keine Headbang-Daten', () => {
   const headbangSnapshot = {
     merchandise: [{ id: 'festival-shirt-black', price: 29 }],
   };
@@ -302,7 +302,7 @@ test('inaktive Produkte werden normalisiert und als inaktiv gekennzeichnet', () 
   assert.equal(getPublicAvailabilityLabel(product), 'Nicht öffentlich verfügbar');
 });
 
-test('Zollhaus-Admin kann keine Headbang-Action ausfuehren', () => {
+test('Zollhaus-Admin kann keine Headbang-Action ausführen', () => {
   const session = buildAdminSession({ username: 'zollhaus', role: 'zollhaus-admin' });
 
   assert.equal(canAccessHeadbangAdmin(session), false);
@@ -391,7 +391,7 @@ test('öffentliche Nutzer erhalten keine internen Produktfelder', () => {
   const product = normalizeZollhausProduct({
     id: 'public-sanitized',
     name: 'Sichtbar',
-    description: 'Beschreibung fuer die Öffentlichkeit',
+    description: 'Beschreibung für die Öffentlichkeit',
     priceCents: 1000,
     stockQuantity: 5,
     status: 'active',
@@ -716,7 +716,7 @@ test('archivierte Produkte werden im Checkout abgewiesen', async () => {
 
   await assert.rejects(
     () => submitZollhausCheckout({ idempotencyKey: 'archived-12345', customer: buildCheckoutCustomer(), items: [{ productId: 'checkout-product', quantity: 1 }] }, { store }),
-    /nicht mehr verfuegbar/,
+    /nicht mehr verfügbar/,
   );
 });
 
@@ -725,7 +725,7 @@ test('inaktive Produkte werden im Checkout ebenfalls abgewiesen', async () => {
 
   await assert.rejects(
     () => submitZollhausCheckout({ idempotencyKey: 'inactive-12345', customer: buildCheckoutCustomer(), items: [{ productId: 'checkout-product', quantity: 1 }] }, { store }),
-    /nicht mehr verfuegbar/,
+    /nicht mehr verfügbar/,
   );
 });
 
@@ -842,7 +842,7 @@ test('Adminseite enthält starke Bestätigungen für Entfernen und Wiederherstel
   assert.equal(adminActionSource.includes('removeOrArchiveZollhausProduct'), true);
 });
 
-test('Bestand 0 und Mengen groesser als Bestand werden abgewiesen', async () => {
+test('Bestand 0 und Mengen größer als Bestand werden abgewiesen', async () => {
   const soldOutStore = new InMemoryCheckoutStore({ products: [buildCheckoutProduct({ stockQuantity: 0 })] });
   await assert.rejects(
     () => submitZollhausCheckout({ idempotencyKey: 'soldout-12345', customer: buildCheckoutCustomer(), items: [{ productId: 'checkout-product', quantity: 1 }] }, { store: soldOutStore }),
@@ -852,7 +852,7 @@ test('Bestand 0 und Mengen groesser als Bestand werden abgewiesen', async () => 
   const limitedStore = new InMemoryCheckoutStore({ products: [buildCheckoutProduct({ stockQuantity: 1 })] });
   await assert.rejects(
     () => submitZollhausCheckout({ idempotencyKey: 'stock-12345', customer: buildCheckoutCustomer(), items: [{ productId: 'checkout-product', quantity: 2 }] }, { store: limitedStore }),
-    /nicht mehr vollstaendig verfuegbar/,
+    /nicht mehr vollständig verfügbar/,
   );
 
   assert.equal(limitedStore.products.get('checkout-product')?.stockQuantity, 1);
@@ -878,7 +878,7 @@ test('mehrere Positionen desselben Produktes werden serverseitig zusammengeführ
   assert.equal(store.orders.get('order-merged-lines')?.items[0]?.quantity, 3);
 });
 
-test('zwei parallele Kaeufe bei Bestand 1 lassen nur eine Bestellung durch', async () => {
+test('zwei parallele Käufe bei Bestand 1 lassen nur eine Bestellung durch', async () => {
   const store = new InMemoryCheckoutStore({ products: [buildCheckoutProduct({ stockQuantity: 1 })] });
   const customer = buildCheckoutCustomer();
 
@@ -893,12 +893,12 @@ test('zwei parallele Kaeufe bei Bestand 1 lassen nur eine Bestellung durch', asy
   assert.equal(store.products.get('checkout-product')?.stockQuantity, 0);
 });
 
-test('fehlgeschlagene Bestellung veraendert keinen Bestand und keine Teilbestellung', async () => {
+test('fehlgeschlagene Bestellung verändert keinen Bestand und keine Teilbestellung', async () => {
   const store = new InMemoryCheckoutStore({ products: [buildCheckoutProduct({ stockQuantity: 1 })] });
 
   await assert.rejects(
     () => submitZollhausCheckout({ idempotencyKey: 'rollback-12345', customer: buildCheckoutCustomer(), items: [{ productId: 'checkout-product', quantity: 3 }] }, { store }),
-    /nicht mehr vollstaendig verfuegbar/,
+    /nicht mehr vollständig verfügbar/,
   );
 
   assert.equal(store.products.get('checkout-product')?.stockQuantity, 1);
@@ -906,7 +906,7 @@ test('fehlgeschlagene Bestellung veraendert keinen Bestand und keine Teilbestell
   assert.equal(store.orderRequests.size, 0);
 });
 
-test('Produktsnapshot bleibt nach spaeteren Produktaenderungen unveraenderlich', async () => {
+test('Produktsnapshot bleibt nach späteren Produktänderungen unveränderlich', async () => {
   const store = new InMemoryCheckoutStore({ products: [buildCheckoutProduct()] });
   await submitZollhausCheckout(
     { idempotencyKey: 'snapshot-12345', customer: buildCheckoutCustomer(), items: [{ productId: 'checkout-product', quantity: 1 }] },
@@ -915,7 +915,7 @@ test('Produktsnapshot bleibt nach spaeteren Produktaenderungen unveraenderlich',
 
   const updatedProduct = normalizeZollhausProduct({
     ...store.products.get('checkout-product')!,
-    name: 'Geaenderter Name',
+    name: 'Geänderter Name',
   });
   store.products.set(updatedProduct.id, updatedProduct);
 
@@ -936,16 +936,16 @@ test('doppelter Idempotency-Key erzeugt keine zweite Bestellung', async () => {
   assert.equal(store.products.get('checkout-product')?.stockQuantity, 3);
 });
 
-test('ungueltige Kundendaten werden abgewiesen', async () => {
+test('ungültige Kundendaten werden abgewiesen', async () => {
   const store = new InMemoryCheckoutStore({ products: [buildCheckoutProduct()] });
 
   await assert.rejects(
     () => submitZollhausCheckout({ idempotencyKey: 'customer-12345', customer: buildCheckoutCustomer({ email: 'ungueltig' }), items: [{ productId: 'checkout-product', quantity: 1 }] }, { store }),
-    /E-Mail ist ungueltig/,
+    /E-Mail ist ungültig/,
   );
 });
 
-test('Zollhaus-Bestellungen veraendern keine Headbang-Daten', async () => {
+test('Zollhaus-Bestellungen verändern keine Headbang-Daten', async () => {
   const store = new InMemoryCheckoutStore({ products: [buildCheckoutProduct()] });
   const snapshotBefore = structuredClone(store.headbangSnapshot);
 
@@ -1030,7 +1030,7 @@ test('interne Zollhaus-Bestellmail wird genau einmal versendet und Status wird f
   assert.equal(second.reason, 'already-sent');
 });
 
-test('Kundenbestaetigung nutzt Bestellsnapshot, sicheren Absender und Reply-To', async () => {
+test('Kundenbestätigung nutzt Bestellsnapshot, sicheren Absender und Reply-To', async () => {
   const store = new InMemoryCheckoutStore({ products: [buildCheckoutProduct({ name: 'Poster <b>XL</b>' })] });
 
   await submitZollhausCheckout(
@@ -1091,7 +1091,7 @@ test('Kundenbestaetigung nutzt Bestellsnapshot, sicheren Absender und Reply-To',
   assert.equal(order?.email.state, 'pending');
 });
 
-test('interne Mail und Kundenbestaetigung behandeln Fehler unabhaengig voneinander', async () => {
+test('interne Mail und Kundenbestätigung behandeln Fehler unabhängig voneinander', async () => {
   const store = new InMemoryCheckoutStore({ products: [buildCheckoutProduct()] });
 
   await submitZollhausCheckout(
@@ -1136,7 +1136,7 @@ test('interne Mail und Kundenbestaetigung behandeln Fehler unabhaengig voneinand
   assert.equal(order?.status, 'new');
 });
 
-test('kombinierter Zollhaus-Mailversand versendet pro Bestellung beide Mails hoechstens einmal', async () => {
+test('kombinierter Zollhaus-Mailversand versendet pro Bestellung beide Mails höchstens einmal', async () => {
   const store = new InMemoryCheckoutStore({ products: [buildCheckoutProduct()] });
 
   await submitZollhausCheckout(
@@ -1290,7 +1290,7 @@ test('interne Zollhaus-Bestellmail nutzt supportEmail aus den Shop-Einstellungen
   assert.deepEqual(deliveries, [{ to: 'support@zollhaus.test' }]);
 });
 
-test('parallele Versandversuche fuehren hoechstens einen realen Mailtransport aus', async () => {
+test('parallele Versandversuche führen höchstens einen realen Mailtransport aus', async () => {
   const store = new InMemoryCheckoutStore({ products: [buildCheckoutProduct()] });
 
   await submitZollhausCheckout(
@@ -1456,7 +1456,7 @@ test('Statusänderungen werden serverseitig validiert und auditiert', async () =
 
   await assert.rejects(
     () => updateZollhausManagedOrderStatus('order-status-change', 'unknown', { username: 'z-admin', role: 'zollhaus-admin' }, { store }),
-    /ungueltig/,
+    /ungültig/,
   );
 
   const updated = await updateZollhausManagedOrderStatus('order-status-change', 'invoiced', { username: 'z-admin', role: 'zollhaus-admin' }, { store, now: () => new Date('2026-09-13T13:00:00.000Z') });
@@ -1510,7 +1510,7 @@ test('fehlgeschlagene Mail kann erneut gesendet werden', async () => {
   assert.equal(store.orders.get('order-retry-mail')?.email.attemptCount, 2);
 });
 
-test('fehlgeschlagene Kundenbestaetigung kann unabhaengig erneut gesendet werden', async () => {
+test('fehlgeschlagene Kundenbestätigung kann unabhängig erneut gesendet werden', async () => {
   const store = new InMemoryCheckoutStore({ products: [buildCheckoutProduct()] });
 
   await submitZollhausCheckout(
@@ -1618,7 +1618,7 @@ test('Bestand wird nur einmal zurückgebucht', async () => {
 
   await assert.rejects(
     () => restoreZollhausOrderStock('order-restore-once', { username: 'z-admin', role: 'zollhaus-admin' }, { store }),
-    /bereits zurueckgebucht/,
+    /bereits zurückgebucht/,
   );
 });
 

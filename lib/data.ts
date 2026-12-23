@@ -43,7 +43,7 @@ export const events: Event[] = [
     location: 'Nürburgring, Rheinland-Pfalz',
     festivalName: 'Rock am Ring',
     description:
-      'Deutschlands legendärstes Rock-Festival. Headbang Handwerk bringt Ihre Marke vor 90.000 begeisterte Festivalbesucher.',
+      'Deutschlands legendärstes Rock-Festival. Headbang Handwerk bringt eure Marke vor 90.000 begeisterte Festivalbesucher.',
     status: 'planned',
     ctaText: 'Mehr erfahren',
     ctaUrl: '/sponsoren',

@@ -108,15 +108,15 @@ export async function validateEventSponsoringLogoUpload(file: File): Promise<Val
   const contentType = String(file.type || '').trim().toLowerCase();
 
   if (extension === 'svg' || contentType === 'image/svg+xml') {
-    throw new Error('SVG-Dateien sind fuer Sponsoring-Logos nicht erlaubt.');
+    throw new Error('SVG-Dateien sind für Sponsoring-Logos nicht erlaubt.');
   }
 
   if (file.size <= 0) {
-    throw new Error('Die ausgewaehlte Datei ist leer.');
+    throw new Error('Die ausgewählte Datei ist leer.');
   }
 
   if (file.size > MAX_LOGO_BYTES) {
-    throw new Error('Logo-Dateien duerfen maximal 5 MB gross sein.');
+    throw new Error('Logo-Dateien dürfen maximal 5 MB groß sein.');
   }
 
   const expectedKind = normalizeExpectedKind(extension, contentType);
@@ -129,7 +129,7 @@ export async function validateEventSponsoringLogoUpload(file: File): Promise<Val
   const detectedKind = detectLogoKind(bytes);
 
   if (!detectedKind) {
-    throw new Error('Die Datei hat kein gueltiges Logo-Format.');
+    throw new Error('Die Datei hat kein gültiges Logo-Format.');
   }
 
   if (detectedKind !== expectedKind) {

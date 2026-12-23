@@ -47,7 +47,7 @@ export default async function SpendenPage({
         <div className="grid gap-6 md:grid-cols-2">
           <LiveResizableBox fill boxKey="donation.transparency.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'donation.transparency.box')} isAdmin={isAdmin} className="section-shell content-box">
             <LiveEditableText as="h2" className="section-title" editorKey="donation.transparencyTitle" initialHtml={resolveLiveHtml(liveEditor, 'donation.transparencyTitle', 'Spendenkonto')} isAdmin={isAdmin} title="Spenden Transparenz Titel" normalizeTypography />
-            <LiveEditableText as="div" className={BODY_CLASS} editorKey="donation.transparencyBody" initialHtml={resolveLiveRichHtml(liveEditor, 'donation.transparencyBody', '<p>Unsere Bankverbindung nennen wir euch gern auf Anfrage über das Kontaktformular.</p>')} isAdmin={isAdmin} title="Spenden Transparenz Text" normalizeTypography allowLists />
+            <LiveEditableText as="div" className={BODY_CLASS} editorKey="donation.transparencyBody" initialHtml={resolveLiveRichHtml(liveEditor, 'donation.transparencyBody', '<p>Unsere Bankverbindung nennen wir euch gern auf Anfrage über das Kontaktformular.</p><p>Als gemeinnützig anerkannter Verein stellen wir für eure Spende eine Spendenquittung aus. Schickt uns dafür bitte eure Kontaktdaten.</p>')} isAdmin={isAdmin} title="Spenden Transparenz Text" normalizeTypography allowLists />
           </LiveResizableBox>
 
           <LiveResizableBox fill boxKey="donation.status.box" initialStyle={resolveLiveBoxStyle(liveEditor, 'donation.status.box')} isAdmin={isAdmin} className="section-shell content-box">

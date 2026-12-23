@@ -251,7 +251,7 @@ export function validateStructuredEventDates(startDate: string, endDate: string)
   }
 
   if (!isValidIsoDateString(startDate)) {
-    return 'Das Startdatum muss ein gueltiges Datum im Format JJJJ-MM-TT sein.';
+    return 'Das Startdatum muss ein gültiges Datum im Format JJJJ-MM-TT sein.';
   }
 
   if (!endDate) {
@@ -259,7 +259,7 @@ export function validateStructuredEventDates(startDate: string, endDate: string)
   }
 
   if (!isValidIsoDateString(endDate)) {
-    return 'Das Enddatum muss leer bleiben oder ein gueltiges Datum im Format JJJJ-MM-TT sein.';
+    return 'Das Enddatum muss leer bleiben oder ein gültiges Datum im Format JJJJ-MM-TT sein.';
   }
 
   if (endDate < startDate) {
@@ -287,7 +287,7 @@ export function validateEventImageFile(file: File) {
   }
 
   if (file.size > EVENT_IMAGE_MAX_UPLOAD_BYTES) {
-    return 'Das Veranstaltungsbild ist zu gross. Erlaubt sind maximal 3,5 MB.';
+    return 'Das Veranstaltungsbild ist zu groß. Erlaubt sind maximal 3,5 MB.';
   }
 
   return null;
